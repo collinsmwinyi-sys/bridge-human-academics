@@ -160,9 +160,9 @@ function RealMessages() {
 /* ----------------------------- demo mode ----------------------------- */
 
 const threads = [
-  { id: 1, name: "Dr. Amara Okafor", role: "Research Guidance", unread: 2 },
+  { id: 1, name: "Dr. Amara Okafor", role: "Essay & Paper Writing", unread: 2 },
   { id: 2, name: "Liu (Editor)", role: "Proofreading", unread: 0 },
-  { id: 3, name: "Marco S.", role: "Tutoring · Stats", unread: 1 },
+  { id: 3, name: "Marco S.", role: "Data Analysis & Maths", unread: 1 },
 ];
 
 const initial = [

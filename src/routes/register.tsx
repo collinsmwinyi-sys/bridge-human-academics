@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PageShell, PageHeader } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { useState } from "react";
+import { cloneElement, isValidElement, useId, useState } from "react";
 import { signUpWithEmail } from "@/lib/data";
 
 export const Route = createFileRoute("/register")({
@@ -19,6 +19,7 @@ export const Route = createFileRoute("/register")({
 });
 
 function Register() {
+  const navigate = useNavigate();
   const [agree, setAgree] = useState(false);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -40,6 +41,7 @@ function Register() {
       return toast.success("Account created — check your email to confirm it, then log in.");
     }
     toast.success("Account created — welcome to StudyHuman!");
+    navigate({ to: "/request-help" });
   };
 
   return (
@@ -76,10 +78,15 @@ function Register() {
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  /* Associate the label with its control via a generated id. */
+  const id = `f-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const child = isValidElement(children)
+    ? cloneElement(children as React.ReactElement<Record<string, unknown>>, { id: (children as React.ReactElement<Record<string, unknown>>).props.id ?? id })
+    : children;
   return (
     <div className="space-y-2">
-      <Label className="text-sm font-medium">{label}</Label>
-      {children}
+      <Label htmlFor={id} className="text-sm font-medium">{label}</Label>
+      {child}
     </div>
   );
 }
