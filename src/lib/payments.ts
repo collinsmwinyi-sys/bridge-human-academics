@@ -9,8 +9,9 @@ import { recordPayment } from "./data";
  * (the client ID from the PayPal developer dashboard — sandbox for
  * testing, live for production) and the buttons appear in the request
  * flow. Without it, `isPaypalConfigured` is false, no SDK is loaded,
- * and the site keeps its previous behaviour (local test states +
- * email enquiry) exactly.
+ * and the site keeps its previous behaviour (local test states)
+ * exactly. Submissions themselves are on-site only — the data layer
+ * has no email fallback.
  *
  * Currency is always USD: PayPal does not transact in KES, and
  * StudyHuman's prices are quoted in USD.
