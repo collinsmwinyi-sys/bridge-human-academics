@@ -8,9 +8,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Upload } from "lucide-react";
 import { toast } from "sonner";
-import { useEffect, useRef, useState } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState } from "react";
 import { PriceCalculator } from "@/components/PriceCalculator";
 import { submitHelpRequest } from "@/lib/data";
+import { isPastDate, todayISO } from "@/lib/dates";
 import { isPaypalConfigured, renderPaypalButtons } from "@/lib/payments";
 
 export const Route = createFileRoute("/request-help")({
@@ -38,6 +39,7 @@ function Page() {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ok) return toast.error("Please confirm the integrity statement.");
+    if (isPastDate(deadline)) return toast.error("Please pick a deadline that is a real date, today or later.");
     setSubmitting(true);
     const result = await submitHelpRequest({
       academicLevel: level,
@@ -85,7 +87,7 @@ function Page() {
 
   return (
     <PageShell>
-      <PageHeader eyebrow="Request academic help" title="Tell us what you need — we'll match you with a real expert" description="Tutoring, editing, research guidance, formatting, data analysis support, and more." />
+      <PageHeader eyebrow="Request academic help" title="Tell us what you need — we'll match you with a real expert" description="Writing from scratch, editing, survey participants, presentations, data analysis and maths, and more." />
       <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
         <form onSubmit={onSubmit} className="space-y-6 rounded-3xl border border-border bg-card p-8 shadow-card">
           <div className="grid gap-5 sm:grid-cols-2">
@@ -97,10 +99,10 @@ function Page() {
             <Wrap label="Subject"><Input placeholder="e.g. Sociology" value={subject} onChange={(e) => setSubject(e.target.value)} /></Wrap>
             <Wrap label="Type of help">
               <Select value={service} onValueChange={setService}><SelectTrigger><SelectValue placeholder="Select service" /></SelectTrigger>
-                <SelectContent>{["Tutoring","Editing","Proofreading","Research Guidance","Formatting","Data Analysis Guidance","Study Coaching","Presentation Help"].map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
+                <SelectContent>{["Essay & Paper Writing","Survey Participants","Editing & Proofreading","PowerPoint Presentations","Data Analysis & Maths","AI Check & Humanizing"].map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
               </Select>
             </Wrap>
-            <Wrap label="Deadline"><Input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Wrap>
+            <Wrap label="Deadline"><Input type="date" min={todayISO()} value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Wrap>
             <Wrap label="Budget (USD)"><Input type="number" placeholder="e.g. 50" value={budget} onChange={(e) => setBudget(e.target.value)} /></Wrap>
           </div>
           <Wrap label="Instructions"><Textarea rows={5} placeholder="Describe what you need help with. Share context, requirements, and goals." value={instructions} onChange={(e) => setInstructions(e.target.value)} /></Wrap>
@@ -114,7 +116,7 @@ function Page() {
           </div>
           <label className="flex items-start gap-3 rounded-xl bg-primary/5 p-4 text-sm">
             <Checkbox checked={ok} onCheckedChange={(v) => setOk(Boolean(v))} className="mt-0.5" />
-            <span>I understand that StudyHuman provides learning support, tutoring, editing, and guidance only. I will not use this service for academic dishonesty.</span>
+            <span>I understand that StudyHuman's helpers produce original, human-written work, and that I am responsible for how I use the work I receive.</span>
           </label>
           <Button type="submit" size="lg" disabled={submitting} className="w-full gradient-hero text-primary-foreground shadow-elegant">{submitting ? "Submitting…" : "Submit request"}</Button>
         </form>
@@ -150,5 +152,12 @@ function Page() {
 }
 
 function Wrap({ label, children }: { label: string; children: React.ReactNode }) {
-  return (<div className="space-y-2"><Label className="text-sm font-medium">{label}</Label>{children}</div>);
+  /* Associate the label with its control: clone the child with a
+     generated id and point the label's htmlFor at it. */
+  const rawId = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const id = `f-${rawId}`;
+  const child = isValidElement(children)
+    ? cloneElement(children as React.ReactElement<Record<string, unknown>>, { id: (children as React.ReactElement<Record<string, unknown>>).props.id ?? id })
+    : children;
+  return (<div className="space-y-2"><Label htmlFor={id} className="text-sm font-medium">{label}</Label>{child}</div>);
 }

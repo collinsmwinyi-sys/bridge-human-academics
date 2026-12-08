@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { cloneElement, isValidElement, useId, useState } from "react";
 import { PageShell, PageHeader } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,13 +15,14 @@ import {
 import { toast } from "sonner";
 import { PriceCalculator } from "@/components/PriceCalculator";
 import { submitWritingCheck } from "@/lib/data";
+import { isPastDate, todayISO } from "@/lib/dates";
 
 export const Route = createFileRoute("/ai-writing-check")({
   head: () => ({
     meta: [
-      { title: "AI Writing Check — StudyHuman" },
-      { name: "description", content: "Get a human review of your writing to identify AI-like patterns, weak originality, citation issues, and areas that need stronger human voice." },
-      { property: "og:title", content: "AI Writing Check — StudyHuman" },
+      { title: "AI Check & Humanizing — StudyHuman" },
+      { name: "description", content: "Get a human review of your writing to identify AI-like patterns, weak originality, citation issues, and areas that need stronger human voice — or have a real person humanize AI-sounding text." },
+      { property: "og:title", content: "AI Check & Humanizing — StudyHuman" },
       { property: "og:description", content: "Human review of writing for AI-like patterns, originality concerns, and citation quality." },
       { property: "og:url", content: "/ai-writing-check" },
     ],
@@ -40,7 +41,7 @@ function Page() {
       <Disclaimer />
       <WhoCanUse />
       <PricingPreview />
-      <PriceCalculator defaultService="AI Writing Check" />
+      <PriceCalculator defaultService="AI Check & Humanizing" />
       <IntegrityNote />
     </PageShell>
   );
@@ -56,11 +57,11 @@ function Hero() {
           Human review, not blind AI detector results.
         </div>
         <h1 className="mt-5 text-5xl leading-[1.05] sm:text-6xl">
-          Check If Your Work<br />
-          <span className="italic text-primary">Sounds AI-Written</span>
+          AI Check &<br />
+          <span className="italic text-primary">Humanizing</span>
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-muted-foreground">
-          Get a human review of your writing to identify AI-like patterns, weak originality, unclear arguments, citation issues, and areas that need stronger human voice.
+          Get a human review of your writing to identify AI-like patterns, weak originality, unclear arguments, citation issues, and areas that need stronger human voice — or have a real person humanize AI-sounding text so it reads naturally, in your own voice.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Button asChild size="lg" className="gradient-hero text-primary-foreground shadow-elegant">
@@ -139,6 +140,8 @@ function WhatWeCheck() {
 }
 
 function SubmitForm() {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [ok, setOk] = useState(false);
   const [level, setLevel] = useState("");
   const [subject, setSubject] = useState("");
@@ -155,9 +158,14 @@ function SubmitForm() {
      are the ones this form has always shown. */
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!reviewType) return toast.error("Please choose a review type.");
+    if (!text.trim()) return toast.error("Please paste the writing you want reviewed.");
     if (!ok) return toast.error("Please confirm you understand the review scope.");
+    if (isPastDate(deadline)) return toast.error("Please pick a deadline that is a real date, today or later.");
     setSubmitting(true);
     const result = await submitWritingCheck({
+      name,
+      email,
       academicLevel: level,
       subject,
       reviewType,
@@ -174,14 +182,14 @@ function SubmitForm() {
   };
 
   return (
-    <Section id="submit" eyebrow="Submit" title="Submit writing for AI review">
+    <Section id="submit" eyebrow="Submit" title="Submit writing for check or humanizing">
       <form
         onSubmit={onSubmit}
         className="mx-auto max-w-3xl space-y-6 rounded-3xl border border-border bg-card p-8 shadow-card"
       >
         <div className="grid gap-5 sm:grid-cols-2">
-          <Wrap label="Full name"><Input placeholder="Your full name" required /></Wrap>
-          <Wrap label="Email address"><Input type="email" placeholder="you@example.com" required /></Wrap>
+          <Wrap label="Full name"><Input placeholder="Your full name" required value={name} onChange={(e) => setName(e.target.value)} /></Wrap>
+          <Wrap label="Email address"><Input type="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} /></Wrap>
           <Wrap label="Academic level">
             <Select value={level} onValueChange={setLevel}>
               <SelectTrigger><SelectValue placeholder="Select level" /></SelectTrigger>
@@ -195,11 +203,11 @@ function SubmitForm() {
             <Select value={reviewType} onValueChange={setReviewType}>
               <SelectTrigger><SelectValue placeholder="Select review" /></SelectTrigger>
               <SelectContent>
-                {["Quick AI Writing Check","Detailed Human Originality Review","Citation and Source Review","Academic Tone Improvement","Full Writing Feedback"].map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+                {["Quick AI Writing Check","Detailed Human Originality Review","Citation and Source Review","Academic Tone Improvement","Full Writing Feedback","AI Humanizing"].map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
               </SelectContent>
             </Select>
           </Wrap>
-          <Wrap label="Deadline"><Input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Wrap>
+          <Wrap label="Deadline"><Input type="date" min={todayISO()} value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Wrap>
           <Wrap label="Budget (USD)"><Input type="number" placeholder="e.g. 25" value={budget} onChange={(e) => setBudget(e.target.value)} /></Wrap>
         </div>
         <Wrap label="Paste text"><Textarea rows={8} placeholder="Paste the writing you'd like reviewed..." value={text} onChange={(e) => setText(e.target.value)} /></Wrap>
@@ -223,7 +231,14 @@ function SubmitForm() {
 }
 
 function Wrap({ label, children }: { label: string; children: React.ReactNode }) {
-  return (<div className="space-y-2"><Label className="text-sm font-medium">{label}</Label>{children}</div>);
+  /* Associate the label with its control: clone the child with a
+     generated id and point the label's htmlFor at it. */
+  const rawId = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const id = `f-${rawId}`;
+  const child = isValidElement(children)
+    ? cloneElement(children as React.ReactElement<Record<string, unknown>>, { id: (children as React.ReactElement<Record<string, unknown>>).props.id ?? id })
+    : children;
+  return (<div className="space-y-2"><Label htmlFor={id} className="text-sm font-medium">{label}</Label>{child}</div>);
 }
 
 function Disclaimer() {
@@ -274,6 +289,7 @@ function PricingPreview() {
     { t: "Detailed Human Originality Review", p: "Custom Quote" },
     { t: "Citation and Source Review", p: "Starting from $15" },
     { t: "Full Writing Feedback", p: "Custom Quote" },
+    { t: "AI Humanizing", p: "Starting from $10" },
   ];
   return (
     <Section eyebrow="Pricing preview" title="Transparent, scoped to your review">
@@ -299,7 +315,7 @@ function IntegrityNote() {
         <ShieldCheck className="mx-auto h-8 w-8 text-primary" />
         <h2 className="mt-3 text-2xl sm:text-3xl">An ethical tool for better writing</h2>
         <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
-          StudyHuman's AI Writing Check is designed to support responsible learning, originality, and better writing. It should not be used to falsely accuse others, bypass school policies, or hide dishonest academic conduct.
+          StudyHuman's AI Check & Humanizing is designed to support responsible learning, originality, and better writing. It should not be used to falsely accuse others, bypass school policies, or hide dishonest academic conduct.
         </p>
       </div>
     </Section>

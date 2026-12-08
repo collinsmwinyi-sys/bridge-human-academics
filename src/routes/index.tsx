@@ -13,7 +13,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "StudyHuman — Human Academic Support for Every Level of Learning" },
-      { name: "description", content: "Connect with real academic experts for tutoring, editing, research guidance, and ethical survey recruitment — from high school to PhD." },
+      { name: "description", content: "Connect with real human writers and experts for essays and papers written from scratch, editing, presentations, data analysis, and ethical survey recruitment — from high school to PhD." },
       { property: "og:title", content: "StudyHuman — Human Academic Support" },
       { property: "og:description", content: "Ethical, human academic support for students worldwide." },
     ],
@@ -50,14 +50,14 @@ function Hero() {
         <div>
           <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
             <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-            Real people. Real guidance. No AI-written shortcuts.
+            Real people. Original human work — never AI-generated.
           </div>
           <h1 className="mt-5 text-5xl leading-[1.05] sm:text-6xl lg:text-7xl">
             Get Real Human<br />
             <span className="italic text-primary">Academic Support</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-            StudyHuman connects students from high school to PhD level with verified human academic helpers for tutoring, editing, proofreading, research guidance, study coaching, data analysis guidance, presentation support, and survey participant recruitment.
+            StudyHuman connects students from high school to PhD level with verified human helpers for essay and paper writing, editing and proofreading, survey participants, PowerPoint presentations, data analysis and maths, and AI check & humanizing.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg" className="gradient-hero text-primary-foreground shadow-elegant">
@@ -81,7 +81,7 @@ function Hero() {
             <div className="flex items-center gap-2"><Clock className="h-3.5 w-3.5 text-accent" /> Human support available 24/7</div>
             <div className="flex items-center gap-2"><BadgeCheck className="h-3.5 w-3.5 text-success" /> Verified helpers</div>
             <div className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5 text-primary" /> Price confirmed before work begins</div>
-            <div className="flex items-center gap-2"><Bot className="h-3.5 w-3.5 text-primary" /> No AI-written work</div>
+            <div className="flex items-center gap-2"><Bot className="h-3.5 w-3.5 text-primary" /> Written by humans — never AI-generated</div>
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
             <div className="flex items-center gap-2"><Globe2 className="h-4 w-4 text-primary" /> Learners worldwide</div>
@@ -186,14 +186,12 @@ function Levels() {
 
 function Services() {
   const services = [
-    { icon: BookOpen, t: "Tutoring & Study Coaching", d: "1:1 sessions with subject experts to deepen understanding." },
-    { icon: PenLine, t: "Editing & Proofreading", d: "Polish grammar, clarity, structure, and academic tone." },
-    { icon: FlaskConical, t: "Research Guidance", d: "Proposals, methodology, literature reviews, frameworks." },
-    { icon: Sigma, t: "Data Analysis Guidance", d: "SPSS, R, Stata, Python — interpret your own results." },
-    { icon: FileText, t: "Formatting & Citations", d: "APA, MLA, Chicago, Harvard — done right, every time." },
-    { icon: Presentation, t: "Presentation Support", d: "Slides, narrative, and delivery feedback." },
-    { icon: Users, t: "Survey Participant Recruitment", d: "Connect with willing, ethical participants worldwide." },
-    { icon: ShieldCheck, t: "Integrity-First Feedback", d: "Constructive critique — never written-for-you work." },
+    { icon: PenLine, t: "Essay & Paper Writing", d: "Original essays and papers written from scratch by a human writer, to your brief." },
+    { icon: Users, t: "Survey Participants", d: "Connect with willing, ethical participants worldwide." },
+    { icon: FileText, t: "Editing & Proofreading", d: "Polish grammar, clarity, structure, and academic tone." },
+    { icon: Presentation, t: "PowerPoint Presentations", d: "Clear, well-structured slides with speaker notes, built around your topic." },
+    { icon: Sigma, t: "Data Analysis & Maths", d: "SPSS, R, Stata, Python, and maths — analysis worked through and explained." },
+    { icon: ShieldCheck, t: "AI Check & Humanizing", d: "A human check for AI-like patterns, and humanizing that keeps your own voice." },
   ];
   return (
     <Section eyebrow="Services" title="Everything you need — ethically delivered">
@@ -212,9 +210,9 @@ function Services() {
 
 function WhyHuman() {
   const reasons = [
-    { t: "Real expertise", d: "Helpers are verified academics, tutors, and researchers — not chatbots." },
+    { t: "Real expertise", d: "Helpers are verified academics, writers, and researchers — not chatbots." },
     { t: "Personalized guidance", d: "Feedback shaped to your level, topic, and goals." },
-    { t: "Ethical by design", d: "We coach learning. We do not write or submit work for you." },
+    { t: "Human, not AI", d: "Every piece of work is written and checked by a real person — never generated by AI." },
     { t: "Accountability", d: "Track conversations, deliverables, and milestones transparently." },
   ];
   return (
@@ -240,7 +238,7 @@ function SurveyCTA() {
       <div className="overflow-hidden rounded-3xl border border-border gradient-hero p-8 text-primary-foreground shadow-elegant sm:p-12">
         <div className="grid items-center gap-8 lg:grid-cols-[1.4fr_1fr]">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground/80">Survey Participant Recruitment</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground/80">Survey Participants</p>
             <h2 className="mt-3 text-3xl text-primary-foreground sm:text-4xl">Find real participants for your academic research</h2>
             <p className="mt-3 max-w-xl text-primary-foreground/85">
               Ethically recruit students and adults across countries — with informed consent, privacy protection, and clear incentives.
@@ -274,9 +272,9 @@ function SurveyCTA() {
 
 function PricingOverview() {
   const tiers = [
-    { t: "Tutoring Support", d: "Live, 1:1 subject coaching.", p: "Starting from $10/hr" },
+    { t: "Essay & Paper Writing", d: "Original writing from scratch, to your brief.", p: "Custom quote" },
     { t: "Editing & Proofreading", d: "Detailed academic feedback.", p: "Custom quote" },
-    { t: "Research Guidance", d: "Methodology, literature, framing.", p: "Custom quote" },
+    { t: "PowerPoint Presentations", d: "Slides and speaker notes.", p: "Custom quote" },
   ];
   return (
     <Section eyebrow="Pricing" title="Fair, transparent, scoped to your needs">
@@ -308,9 +306,9 @@ function Integrity() {
         <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Ethical human academic support</p>
-            <h2 className="mt-3 text-3xl sm:text-4xl">We coach learners. We never replace them.</h2>
+            <h2 className="mt-3 text-3xl sm:text-4xl">Original work, written by real people.</h2>
             <p className="mt-4 text-muted-foreground">
-              StudyHuman provides ethical human support for tutoring, feedback, editing, research guidance, and survey recruitment. Students remain responsible for their own final submissions.
+              StudyHuman's helpers write original essays and papers from scratch, edit and proofread, build presentations, work through data analysis and maths, recruit survey participants, and check and humanize writing. Every piece of work is produced by a real person. You remain responsible for how you use the work you receive.
             </p>
             <Button asChild variant="link" className="mt-3 px-0">
               <Link to="/request-help">Learn How StudyHuman Works <ChevronRight className="h-4 w-4" /></Link>
@@ -318,12 +316,12 @@ function Integrity() {
           </div>
           <ul className="grid gap-3 sm:grid-cols-2">
             {[
-              "No ghost-written assignments",
+              "100% original — checked for plagiarism",
+              "Written by humans — never AI-generated",
               "No exam impersonation",
               "No guaranteed grades",
-              "No plagiarized content",
-              "Constructive feedback only",
               "Clear scope on every request",
+              "Private and confidential",
             ].map((x) => (
               <li key={x} className="flex items-center gap-2 rounded-xl border border-border bg-background p-3 text-sm">
                 <ShieldCheck className="h-4 w-4 text-primary" /> {x}
@@ -339,7 +337,7 @@ function Integrity() {
 
 function FAQ() {
   const faqs = [
-    { q: "Will you write my essay for me?", a: "No. StudyHuman provides guidance, tutoring, editing, and feedback. Students are responsible for their own submissions." },
+    { q: "Will you write my essay for me?", a: "Yes. A verified human writer writes your essay or paper from scratch, to your brief — original work, never AI-generated or copied. You remain responsible for how you use the work you receive." },
     { q: "Are helpers real people?", a: "Yes. Every helper is verified through credentials and an experience review." },
     { q: "How do payments work?", a: "Every request starts with a free estimate. You confirm the scope and the final price before any paid work begins, and payment is arranged with you at that point — no surprise charges, and nothing is taken before you agree." },
     { q: "Can I get survey participants ethically?", a: "Yes. Our recruitment workflow includes informed consent, privacy controls, and optional ethics approval verification." },
@@ -391,7 +389,7 @@ function FinalCTA() {
           <span className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-accent" /> Human support 24/7</span>
           <span className="flex items-center gap-1.5"><BadgeCheck className="h-3.5 w-3.5 text-success" /> Verified helpers</span>
           <span className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-primary" /> Price confirmed before work begins</span>
-          <span className="flex items-center gap-1.5"><Bot className="h-3.5 w-3.5 text-primary" /> No AI-written work</span>
+          <span className="flex items-center gap-1.5"><Bot className="h-3.5 w-3.5 text-primary" /> Written by humans — never AI-generated</span>
         </div>
       </div>
     </Section>
@@ -421,10 +419,10 @@ function LiveStats() {
   // Launch-stage honesty: no invented learner counts, ratings, or match
   // times. This band states what the service is, not numbers we don't have.
   const stats = [
-    { icon: Users, k: "Real people — never AI-written work", v: "100% human" },
+    { icon: Users, k: "Real people — never AI-generated work", v: "100% human" },
     { icon: UserCheck, k: "Helpers reviewed before they can help", v: "Verified" },
     { icon: BookOpen, k: "High school through to PhD", v: "5 levels" },
-    { icon: ShieldCheck, k: "Guidance and feedback — never done for you", v: "Integrity first" },
+    { icon: ShieldCheck, k: "Original work — written for you by humans", v: "Integrity first" },
   ];
   return (
     <section className="border-b border-border bg-card/40">

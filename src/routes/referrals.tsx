@@ -41,7 +41,7 @@ function ReferralsPage() {
   // visitors to /register with a "create an account to get your link" message.
   const referralUrl = typeof window !== "undefined"
     ? `${window.location.origin}/register?ref=${MOCK_CODE}`
-    : `https://studyhuman.app/register?ref=${MOCK_CODE}`;
+    : `https://getstudyhuman.com/register?ref=${MOCK_CODE}`;
 
   const [copied, setCopied] = useState(false);
 
@@ -69,6 +69,9 @@ function ReferralsPage() {
       />
 
       <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8">
+        <p className="mb-6 rounded-xl border border-dashed border-border bg-background p-4 text-sm text-muted-foreground" role="note">
+          Preview: referral tracking is launching soon. The link and the invite list below use example data until your personal link is activated.
+        </p>
         <div className="rounded-2xl border border-border bg-card p-6 shadow-card sm:p-8">
           <div className="flex items-start gap-3">
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
