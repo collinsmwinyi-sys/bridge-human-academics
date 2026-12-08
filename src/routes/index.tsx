@@ -109,7 +109,7 @@ function ReferralBanner() {
             </span>
             <span className="font-medium">Invite Friends. Earn Study Credits.</span>
             <span className="ml-2 hidden text-muted-foreground sm:inline">
-              Share StudyHuman and earn up to <span className="font-medium text-foreground">$10 in credits</span> per successful referral.
+              Share StudyHuman and earn <span className="font-medium text-foreground">credits worth 15%</span> of what your referred friend pays.
             </span>
           </div>
         </div>
