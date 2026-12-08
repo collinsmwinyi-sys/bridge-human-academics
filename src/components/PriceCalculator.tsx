@@ -10,16 +10,13 @@ import { Calculator, ChevronDown, MessageCircle, ShieldCheck } from "lucide-reac
 
 type Mode = "standard" | "survey";
 
-const SERVICES: { label: string; base: number; unit: "page" | "session" | "slide" | "project" | "participant" }[] = [
-  { label: "Tutoring", base: 10, unit: "session" },
-  { label: "Editing and Proofreading", base: 5, unit: "page" },
-  { label: "Research Guidance", base: 8, unit: "page" },
-  { label: "Citation and Formatting", base: 4, unit: "page" },
-  { label: "Data Analysis Guidance", base: 15, unit: "project" },
-  { label: "Presentation Support", base: 6, unit: "slide" },
-  { label: "Study Coaching", base: 10, unit: "session" },
-  { label: "AI Writing Check", base: 5, unit: "page" },
-  { label: "Survey Participant Recruitment", base: 1.5, unit: "participant" },
+const SERVICES: { label: string; base: number; unit: "page" | "hour" | "slide" | "participant" }[] = [
+  { label: "Essay & Paper Writing", base: 12, unit: "page" },
+  { label: "Survey Participants", base: 0.75, unit: "participant" },
+  { label: "Editing & Proofreading", base: 6, unit: "page" },
+  { label: "PowerPoint Presentations", base: 8, unit: "slide" },
+  { label: "Data Analysis & Maths", base: 15, unit: "hour" },
+  { label: "AI Check & Humanizing", base: 6, unit: "page" },
 ];
 
 const LEVELS: Record<string, number> = {
@@ -57,7 +54,7 @@ export function PriceCalculator({
   mode = "standard",
   compact = false,
 }: { defaultService?: string; mode?: Mode; compact?: boolean }) {
-  const initial = defaultService ?? (mode === "survey" ? "Survey Participant Recruitment" : "Editing and Proofreading");
+  const initial = defaultService ?? (mode === "survey" ? "Survey Participants" : "Editing & Proofreading");
   const [service, setService] = useState<string>(initial);
   const [level, setLevel] = useState<string>("Undergraduate");
   const [quantity, setQuantity] = useState<number>(1);
@@ -75,8 +72,7 @@ export function PriceCalculator({
   const unitLabel = useMemo(() => {
     switch (svc.unit) {
       case "slide": return "Number of Slides";
-      case "session": return "Number of Sessions";
-      case "project": return "Number of Projects";
+      case "hour": return "Number of Hours";
       case "participant": return "Number of Participants";
       default: return "Number of Pages";
     }
@@ -340,7 +336,7 @@ export function PriceCalculator({
         <div className="flex items-start gap-3">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
           <p>
-            StudyHuman provides ethical human academic support, including tutoring, feedback, editing, research guidance, and survey recruitment. Students remain responsible for their own final submissions.
+            StudyHuman provides original human academic work: writing from scratch, editing, presentations, data analysis and maths, AI check & humanizing, and survey recruitment. You remain responsible for how you use the work you receive.
           </p>
         </div>
       </div>

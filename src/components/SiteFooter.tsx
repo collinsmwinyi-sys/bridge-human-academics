@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { GraduationCap, Twitter, Linkedin, Instagram, Facebook } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 
 export function SiteFooter() {
   const cols = [
@@ -16,7 +16,7 @@ export function SiteFooter() {
       links: [
         { to: "/request-help", label: "Services" },
         { to: "/survey-recruitment", label: "Find survey participants" },
-        { to: "/ai-writing-check", label: "AI Writing Check" },
+        { to: "/ai-writing-check", label: "AI Check & Humanizing" },
       ],
     },
     {
@@ -44,12 +44,6 @@ export function SiteFooter() {
             <p className="mt-4 max-w-sm text-sm text-muted-foreground">
               Ethical, human academic support for students worldwide — from high school to PhD.
             </p>
-            <div className="mt-5 flex gap-3 text-muted-foreground">
-              <a href="#" aria-label="Twitter" className="rounded-full border border-border p-2 hover:text-foreground"><Twitter className="h-4 w-4" /></a>
-              <a href="#" aria-label="LinkedIn" className="rounded-full border border-border p-2 hover:text-foreground"><Linkedin className="h-4 w-4" /></a>
-              <a href="#" aria-label="Instagram" className="rounded-full border border-border p-2 hover:text-foreground"><Instagram className="h-4 w-4" /></a>
-              <a href="#" aria-label="Facebook" className="rounded-full border border-border p-2 hover:text-foreground"><Facebook className="h-4 w-4" /></a>
-            </div>
           </div>
           {cols.map((c) => (
             <div key={c.title}>
