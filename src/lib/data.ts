@@ -134,6 +134,7 @@ export async function submitHelpRequest(input: HelpRequestInput): Promise<WriteR
     .select("id")
     .single();
   if (error) return { ok: false, mode: "supabase", error: error.message };
+  notifyRequestReceived(data.id);
   if (input.file) {
     const upload = await uploadRequestFile(data.id, input.file, userId);
     if (!upload.ok) {
@@ -208,6 +209,7 @@ export async function submitSurveyRequest(input: SurveyRequestInput): Promise<Wr
     screening_requirements: input.notes?.trim() || null,
   });
   if (surveyError) return { ok: false, mode: "supabase", error: surveyError.message };
+  notifyRequestReceived(request.id);
   return { ok: true, mode: "supabase", id: request.id };
 }
 
@@ -288,6 +290,7 @@ export async function submitWritingCheck(input: WritingCheckInput): Promise<Writ
     file_name: input.fileName?.trim() || input.file?.name || null,
   });
   if (checkError) return { ok: false, mode: "supabase", error: checkError.message };
+  notifyRequestReceived(data.id);
   if (input.file) {
     const upload = await uploadRequestFile(data.id, input.file, userId);
     if (!upload.ok) {
@@ -344,6 +347,32 @@ export async function uploadRequestFile(
     return { ok: false, error: insertError.message };
   }
   return { ok: true };
+}
+
+/* --------------------------- notifications --------------------------- */
+
+/**
+ * Asks the notify-client Edge Function to email the client "We've
+ * received your request" (sent from hello@getstudyhuman.com,
+ * Reply-To support@getstudyhuman.com). Fire-and-forget by design:
+ * the function is config-gated (no Zoho secrets → it answers
+ * "not_configured" and nothing is sent), and whether the email goes
+ * out or not must never affect the submission's own result — the
+ * confirmation the client sees is the on-site one. Only the request
+ * reference crosses the wire; the function loads everything else
+ * server-side from the stored submission.
+ */
+export function notifyRequestReceived(requestId: string): void {
+  if (!isSupabaseConfigured || !supabase || !requestId) return;
+  try {
+    void supabase.functions
+      .invoke("notify-client", {
+        body: { kind: "request_received", request_id: requestId },
+      })
+      .catch(() => undefined);
+  } catch {
+    // Fire-and-forget: even a synchronous failure is swallowed.
+  }
 }
 
 /* ------------------------------ payments ----------------------------- */
@@ -843,4 +872,172 @@ export async function sendSupportMessage(body: string): Promise<boolean> {
     message_body: body,
   });
   return !error;
+}
+
+/* -------------------------------- jobs ------------------------------- */
+
+/**
+ * The writers' jobs board (migration 008). A request becomes a JOB
+ * only when a payment against it is 'verified' — before that it is
+ * invisible to writers. The board itself is the `job_board` view,
+ * which exposes only work fields (service, subject, level, quantity,
+ * deadline, description, estimate) and only to approved helpers:
+ * signed-in users whose profile role is 'helper' with a verified
+ * helpers row — the same test the database's is_helper() makes.
+ * Client names and emails never reach this layer.
+ */
+
+export interface ApprovedHelper {
+  helperId: string;
+  displayName?: string;
+}
+
+/**
+ * The signed-in user's approved-helper identity, or null when they
+ * are not an approved writer (the normal case — most visitors are
+ * clients). Mirrors public.is_helper() / current_helper_id() in
+ * migration 008. Local demo mode has no writers: always null.
+ */
+export async function getApprovedHelper(): Promise<ApprovedHelper | null> {
+  if (!isSupabaseConfigured || !supabase) return null;
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return null;
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (!profile || profile.role !== "helper") return null;
+  const { data: helper } = await supabase
+    .from("helpers")
+    .select("id, display_name, is_verified")
+    .eq("profile_id", user.id)
+    .maybeSingle();
+  if (!helper || !helper.is_verified) return null;
+  return { helperId: helper.id, displayName: helper.display_name ?? undefined };
+}
+
+export interface JobRecord {
+  requestId: string;
+  service?: string;
+  subject?: string;
+  academicLevel?: string;
+  quantityType?: string;
+  quantity?: number;
+  participantCount?: number;
+  deadline?: string;
+  description?: string;
+  estimatedMin?: number;
+  estimatedMax?: number;
+  finalPrice?: number;
+  /** The verified payment amount for this request (migration 009). */
+  paidAmount?: number;
+  /** The writer's pay: 30% of paidAmount, computed by the view. */
+  helperPay?: number;
+  createdAt?: string;
+}
+
+/** Paid, unclaimed jobs from the job_board view (helpers only —
+ *  the view itself returns nothing to anyone else). Newest first. */
+export async function listAvailableJobs(): Promise<JobRecord[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from("job_board")
+    .select(
+      "request_id, service, subject, academic_level, quantity_type, quantity, participant_count, deadline, description, estimated_min_price, estimated_max_price, final_price, created_at, paid_amount, helper_pay",
+    )
+    .order("created_at", { ascending: false });
+  if (error || !data) return [];
+  return data.map((r) => ({
+    requestId: r.request_id,
+    service: r.service ?? undefined,
+    subject: r.subject ?? undefined,
+    academicLevel: r.academic_level ?? undefined,
+    quantityType: r.quantity_type ?? undefined,
+    quantity: r.quantity ?? undefined,
+    participantCount: r.participant_count ?? undefined,
+    deadline: r.deadline ?? undefined,
+    description: r.description ?? undefined,
+    estimatedMin: r.estimated_min_price != null ? Number(r.estimated_min_price) : undefined,
+    estimatedMax: r.estimated_max_price != null ? Number(r.estimated_max_price) : undefined,
+    finalPrice: r.final_price != null ? Number(r.final_price) : undefined,
+    paidAmount: r.paid_amount != null ? Number(r.paid_amount) : undefined,
+    helperPay: r.helper_pay != null ? Number(r.helper_pay) : undefined,
+    createdAt: r.created_at ?? undefined,
+  }));
+}
+
+export interface MyJobRecord {
+  id: string;
+  title: string;
+  service?: string;
+  academicLevel?: string;
+  deadline?: string;
+  status: string;
+  claimedAt?: string;
+  finalPrice?: number;
+  estimatedMin?: number;
+  estimatedMax?: number;
+}
+
+/** Jobs the given helper has claimed, newest claim first. RLS lets
+ *  a helper read requests they claimed (migration 008). */
+export async function listMyJobs(helperId: string): Promise<MyJobRecord[]> {
+  if (!isSupabaseConfigured || !supabase || !helperId) return [];
+  const { data, error } = await supabase
+    .from("requests")
+    .select("id, subject, academic_level, deadline, status, claimed_at, final_price, estimated_min_price, estimated_max_price, service_categories(name)")
+    .eq("claimed_by", helperId)
+    .order("claimed_at", { ascending: false });
+  if (error || !data) return [];
+  return data.map((r) => {
+    const category = (r as { service_categories?: { name?: string } | null }).service_categories;
+    return {
+      id: r.id,
+      title: r.subject || category?.name || "Request",
+      service: category?.name ?? undefined,
+      academicLevel: r.academic_level ?? undefined,
+      deadline: r.deadline ?? undefined,
+      status: r.status ?? "in_progress",
+      claimedAt: r.claimed_at ?? undefined,
+      finalPrice: r.final_price != null ? Number(r.final_price) : undefined,
+      estimatedMin: r.estimated_min_price != null ? Number(r.estimated_min_price) : undefined,
+      estimatedMax: r.estimated_max_price != null ? Number(r.estimated_max_price) : undefined,
+    };
+  });
+}
+
+/**
+ * Claims a job for the helper. The update is filtered to rows that
+ * are still unclaimed, so two writers racing get exactly one winner;
+ * RLS (migration 008) additionally requires the job to be paid and
+ * the claimer to be an approved helper claiming for themselves.
+ * Claiming also assigns the request to the helper and moves it to
+ * 'in_progress' — work starts once a job is paid AND claimed.
+ */
+export async function claimJob(
+  requestId: string,
+  helperId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: "Jobs need the backend to be connected." };
+  }
+  if (!requestId || !helperId) return { ok: false, error: "Missing job or writer." };
+  const { data, error } = await supabase
+    .from("requests")
+    .update({
+      claimed_by: helperId,
+      helper_id: helperId,
+      claimed_at: new Date().toISOString(),
+      status: "in_progress",
+    })
+    .eq("id", requestId)
+    .is("claimed_by", null)
+    .select("id");
+  if (error) return { ok: false, error: error.message };
+  if (!data || data.length === 0) {
+    return { ok: false, error: "That job has just been claimed by another writer." };
+  }
+  return { ok: true };
 }
