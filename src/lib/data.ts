@@ -400,6 +400,40 @@ export async function recordPayment(input: PaymentInput): Promise<WriteResult> {
   return { ok: true, mode: "supabase", id: data.id };
 }
 
+export interface PaymentVerification {
+  /** The payments row's status after the check. */
+  status: string;
+  reason?: string;
+}
+
+/**
+ * Asks the verify-paypal Edge Function to re-check a recorded capture
+ * against PayPal's API (the secret key lives only in the function).
+ * Resolves with the function's verdict; any failure — function
+ * unreachable, not deployed yet, local demo mode — resolves as
+ * 'pending_verification', never as verified.
+ */
+export async function verifyPayment(paymentId: string): Promise<PaymentVerification> {
+  if (!isSupabaseConfigured || !supabase || !paymentId) {
+    return { status: "pending_verification" };
+  }
+  try {
+    const { data, error } = await supabase.functions.invoke("verify-paypal", {
+      body: { payment_id: paymentId },
+    });
+    if (error || !data || typeof data !== "object") {
+      return { status: "pending_verification" };
+    }
+    const verdict = data as { status?: unknown; reason?: unknown };
+    return {
+      status: typeof verdict.status === "string" ? verdict.status : "pending_verification",
+      reason: typeof verdict.reason === "string" ? verdict.reason : undefined,
+    };
+  } catch {
+    return { status: "pending_verification" };
+  }
+}
+
 export interface PaymentRecord {
   id?: string;
   amount: number;
