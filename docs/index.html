@@ -1902,6 +1902,8 @@ function init(C){
       try { localStorage.removeItem(SB_SESSION_KEY); } catch (e) {}
     }
     shSetAccount(null);
+    /* Signing out returns to the homepage view. */
+    showView("home");
   }
   Array.prototype.forEach.call(document.querySelectorAll(".auth-signout"), function(b){
     b.addEventListener("click", function(){ shSignOut(); });
