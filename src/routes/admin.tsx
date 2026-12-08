@@ -63,7 +63,7 @@ function Admin() {
   const onSignOut = async () => {
     await signOutUser();
     setUser(null);
-    navigate({ to: "/login" });
+    navigate({ to: "/" });
   };
 
   useEffect(() => {

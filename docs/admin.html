@@ -703,6 +703,8 @@ $("btnSignOut").addEventListener("click", function(){
   }
   clearAdminSession();
   lockPanel();
+  /* Signing out of the Control Panel returns to the site homepage. */
+  window.location.href = "index.html";
 });
 /* Init: fail closed — the gate shows first, and the panel unlocks
    only if a stored admin session checks out (fresh, or refreshed
