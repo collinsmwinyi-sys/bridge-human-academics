@@ -25,9 +25,9 @@
   below is used, so the page never renders empty.
   BACKEND (optional): if content.json's "supabase" block carries a
   project url + anon key, the request form and the Writing Check form
-  also store submissions in the Supabase backend (see
-  BACKEND_SETUP.md). Left empty, submissions are prepared as email
-  enquiries — the original demo behaviour.
+  store submissions in the Supabase backend (see BACKEND_SETUP.md).
+  Submissions are on-site only — there is no email path. Left empty,
+  the forms explain that online requests are not open yet.
   PAYMENTS (optional): if content.json's "paypalClientId" is set, the
   request confirmation offers PayPal Checkout — PayPal account or
   guest card, always USD. Empty = no payment UI, exactly as before.
@@ -772,7 +772,6 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
         <button type="button" id="c-sumToggle" aria-expanded="false">See breakdown ▾</button>
         <div style="display:grid;gap:10px;margin-top:16px">
           <button class="btn btn-grad btn-block" type="button" id="c-request">Request this exact help</button>
-          <a class="btn btn-outline btn-block" id="c-mail" href="#">Email this estimate</a>
         </div>
       </div>
     </div>
@@ -831,11 +830,10 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
         <div style="margin-top:18px"><label class="flabel" for="hp-areas">Areas of expertise</label><input id="hp-areas" placeholder="e.g. Statistics, English Literature, Public Health"></div>
         <div style="margin-top:18px"><label class="flabel" for="hp-exp">Experience</label><textarea id="hp-exp" rows="4" placeholder="Briefly describe your teaching, tutoring, editing, or research experience."></textarea></div>
         <div style="margin-top:18px"><label class="flabel" for="hp-services">Preferred services</label><input id="hp-services" placeholder="e.g. Tutoring, Editing, Research Guidance"></div>
-        <p class="hint" style="margin-top:14px">CV / resume: attach it in your email app when the application opens there — this static site can't receive uploads.</p>
+        <p class="hint" style="margin-top:14px">CV / resume: keep it ready — we will ask for it when your application is reviewed.</p>
         <label class="check" style="margin-top:14px"><input type="checkbox" id="hp-ok"><span id="hpOkText"></span></label>
         <div style="display:flex;gap:11px;flex-wrap:wrap;margin-top:22px">
-          <button class="btn btn-grad" type="submit" style="flex:1">Submit application (opens email)</button>
-          <button class="btn btn-outline" type="button" id="hp-copy" style="flex:1">Copy application text</button>
+          <button class="btn btn-grad" type="submit" style="flex:1">Submit application</button>
         </div>
         <p class="note" id="hp-done" style="margin-top:10px" aria-live="polite"></p>
       </form>
@@ -863,7 +861,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 
     <div class="card" style="max-width:840px;margin:46px auto 0">
       <h3 style="font-size:26px">Submit writing for review</h3>
-      <p class="note" style="margin:6px 0 20px" id="wcModeNote">This static site can't receive uploads — submitting opens your email app with the review request pre-written. Paste or attach your document there.</p>
+      <p class="note" style="margin:6px 0 20px" id="wcModeNote">Submit your writing here on the site — a verified human reviewer reads every submission.</p>
       <div class="err" id="wc-err" role="alert"></div>
       <form id="wcForm" novalidate>
         <div class="fgrid">
@@ -879,8 +877,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
         <div style="margin-top:18px"><label class="flabel" for="wc-notes">Additional instructions</label><textarea id="wc-notes" rows="3" placeholder="Anything specific you want the reviewer to focus on?"></textarea></div>
         <label class="check" style="margin-top:18px"><input type="checkbox" id="wc-ok"><span id="wcConsentText"></span></label>
         <div style="display:flex;gap:11px;flex-wrap:wrap;margin-top:22px">
-          <button class="btn btn-grad" type="submit" style="flex:1">Submit for Human Review (opens email)</button>
-          <button class="btn btn-outline" type="button" id="wc-copy" style="flex:1">Copy request text</button>
+          <button class="btn btn-grad" type="submit" style="flex:1">Submit for Human Review</button>
         </div>
         <p class="note" id="wc-done" style="margin-top:10px" aria-live="polite"></p>
       </form>
@@ -922,7 +919,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
         </div>
         <div style="margin-top:18px"><label class="flabel" for="rq-notes">Instructions</label><textarea id="rq-notes" rows="5" placeholder="Describe what you need help with. Share context, requirements, and goals."></textarea></div>
         <div style="margin-top:18px"><label class="flabel" for="rq-budget">Budget (USD, optional)</label><input id="rq-budget" type="number" min="0" placeholder="e.g. 50"></div>
-        <p class="hint">Have a file to share? You can attach it in your email app at the final step — this static site can't receive uploads.</p>
+        <p class="hint">Have a file to share? Mention it in your instructions — your helper will arrange the best way to send it.</p>
       </div>
 
       <!-- survey fields (revealed when Survey Participant Recruitment is chosen) -->
@@ -963,12 +960,11 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 
       <!-- confirmation -->
       <div id="rq-confirm" hidden style="margin-top:26px">
-        <h3 style="font-size:24px" id="rq-confirmTitle">✅ Your request is ready to send</h3>
-        <p style="color:var(--muted-fg);margin:8px 0 14px;font-size:14.5px" id="rq-confirmText">A static website has no inbox of its own, so your request travels by email — the same way the original site prepared enquiries. Open your email app with everything pre-written, or copy the text and send it yourself.</p>
+        <h3 style="font-size:24px" id="rq-confirmTitle">✅ Your request has been submitted</h3>
+        <p style="color:var(--muted-fg);margin:8px 0 14px;font-size:14.5px" id="rq-confirmText">Your request went straight to the StudyHuman team — a helper will reply to the email address you gave.</p>
         <pre class="enquiry" id="rq-text"></pre>
-        <div style="display:flex;gap:11px;flex-wrap:wrap;margin-top:18px">
-          <a class="btn btn-grad" id="rq-mail" href="#" style="flex:1">Open email app &amp; send</a>
-          <button class="btn btn-outline" type="button" id="rq-copy" style="flex:1">Copy enquiry text</button>
+        <div id="rq-retryWrap" hidden style="margin-top:18px">
+          <button class="btn btn-grad" type="button" id="rq-retry">Try submitting again</button>
         </div>
         <!-- PayPal payment step — only appears when content.json sets paypalClientId -->
         <div id="rq-pay" hidden style="margin-top:20px">
@@ -1174,7 +1170,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 /* Embedded fallback copy of content.json — used only if the fetch of
    content.json fails (e.g. this file is opened via file://). It is generated
    from content.json and must stay identical to it. */
-var EMBEDDED_CONTENT = {"bannerText":"Share StudyHuman and earn up to $10 in credits per successful referral.","calc":{"deadlines":{"24-48 Hours":1.5,"3-6 Days":1.2,"7+ Days":1,"Under 24 Hours":2},"extras":[{"cost":5,"label":"Plagiarism and originality review"},{"cost":5,"label":"Citation review"},{"cost":5,"label":"Formatting support"},{"cost":10,"label":"Detailed feedback report"},{"cost":10,"label":"Presentation notes"},{"cost":15,"label":"Data interpretation guidance"}],"levels":{"College":0.9,"High School":0.8,"Master's":1.25,"PhD":1.5,"Undergraduate":1},"minFloor":5,"note":"This is an estimate. Final pricing is confirmed by a human helper after review.","pageHint":"Use 275 words as one page.","rangeFactor":1.35,"services":[{"base":10,"name":"Tutoring support","unit":"hours"},{"base":6,"name":"Editing and Proofreading","unit":"pages"},{"base":12,"name":"Research Guidance","unit":"pages"},{"base":15,"name":"Data Analysis Guidance","unit":"hours"},{"base":5,"name":"Formatting and Citations","unit":"pages"},{"base":8,"name":"Presentation Support","unit":"slides"},{"base":0.75,"name":"Survey Participant Recruitment","survey":true,"unit":"participants"},{"base":6,"name":"Writing Check","unit":"pages"}],"support":{"Advanced":1.25,"Standard":1,"Urgent Review":1.5}},"contactEmail":"hello@getstudyhuman.com","faqSection":{"eyebrow":"FAQ","heading":"Answers to common questions"},"faqs":[{"a":"No. StudyHuman provides guidance, tutoring, editing, and feedback. Students are responsible for their own submissions.","q":"Will you write my essay for me?"},{"a":"Yes. Every helper is verified through credentials and an experience review.","q":"Are helpers real people?"},{"q":"How do payments work?","a":"Every request starts with a free estimate. You confirm the scope and the final price before any paid work begins, and payment is arranged with you at that point — no surprise charges, and nothing is taken before you agree."},{"a":"Yes. Our recruitment workflow includes informed consent, privacy controls, and optional ethics approval verification.","q":"Can I get survey participants ethically?"}],"finalCta":{"heading":"Ready to learn with a real human expert?","note":"Human support 24/7 · Verified helpers · Price confirmed before work begins · No AI-written work","text":"Submit your first request in minutes. Real people. Real academic support."},"footer":{"baseLeft":"© 2026 StudyHuman. All rights reserved.","baseRight":"Made for learners worldwide.","blurb":"Ethical, human academic support for students worldwide — from high school to PhD."},"helperLevels":["Bachelor's","Master's","PhD","Postdoc","Professional"],"helperSection":{"eyebrow":"Apply as a helper","heading":"Share your expertise. Help students learn ethically.","policyCheck":"I agree to StudyHuman's academic integrity and quality policy — I will provide guidance, feedback, and tutoring, never complete assignments on behalf of students.","text":"Tutors, editors, researchers, and academic mentors — join our verified global community."},"helpers":[{"name":"Research Methods Specialist","role":"Example profile · PhD-level support","tags":["Literature Reviews","APA","Qualitative"]},{"name":"Statistics & Data Coach","role":"Example profile · MSc-level support","tags":["SPSS","R","Regression"]},{"name":"Academic Writing Editor","role":"Example profile · MA-level support","tags":["Editing","Structure","Clarity"]}],"helpersSection":{"eyebrow":"Meet the helpers","heading":"The kinds of helpers you can request"},"hero":{"badge":"🛡 Real people. Real guidance. No AI-written shortcuts.","ctas":[{"href":"#calculator","label":"Estimate Price →","style":"grad"},{"href":"#request","label":"Request Human Help","style":"outline"},{"href":"#survey","label":"Find Survey Participants","style":"outline"},{"href":"#become-helper","label":"Become a Helper","style":"outline"}],"headlineEm":"Academic Support","headlineTop":"Get Real Human","lede":"StudyHuman connects students from high school to PhD level with verified human academic helpers for tutoring, editing, proofreading, research guidance, study coaching, data analysis guidance, presentation support, and survey participant recruitment.","points":["Human support available 24/7","Verified helpers","Price confirmed before work begins","No AI-written work","Support for learners worldwide"]},"howItWorks":{"eyebrow":"How matching works","heading":"From request to real human help in minutes","steps":[{"d":"Share your subject, level, deadline, and the type of support.","n":"01","t":"Tell us what you need"},{"d":"Get a transparent price before you commit.","n":"02","t":"See an instant estimate"},{"d":"We connect you to a real expert who fits your topic.","n":"03","t":"Match with a verified human helper"},{"d":"Approve the plan, then pay securely once scope is set.","n":"04","t":"Confirm scope, deadline, and payment"}]},"integrity":{"eyebrow":"Ethical human academic support","heading":"We coach learners. We never replace them.","items":["No ghost-written assignments","No exam impersonation","No guaranteed grades","No plagiarized content","Constructive feedback only","Clear scope on every request"],"text":"StudyHuman provides ethical human support for tutoring, feedback, editing, research guidance, and survey recruitment. Students remain responsible for their own final submissions."},"levelsInfo":[{"d":"Core subjects, exam prep, study skills.","t":"High School"},{"d":"Coursework guidance, technical concepts, projects.","t":"College"},{"d":"Essays, lab reports, citations, research methods.","t":"Undergraduate"},{"d":"Thesis structure, literature reviews, data analysis.","t":"Master's"},{"d":"Dissertation coaching, methodology, publication support.","t":"PhD"}],"levelsSection":{"eyebrow":"Academic Levels","heading":"Support for every stage of learning"},"paypalClientId":"","pricingSection":{"eyebrow":"Pricing","heading":"Transparent pricing, scoped to your needs","text":"We never sell finished assignments. You pay for human guidance, feedback, and expert time."},"requestSection":{"eyebrow":"Request academic help","heading":"Tell us what you need — we'll match you with a real expert","integrityCheck":"I understand that StudyHuman provides learning support, tutoring, editing, and guidance only. I will not use this service for academic dishonesty.","steps":["1 · Choose service","2 · Add details","3 · Review estimate","4 · Your details","5 · Confirmation"],"text":"Tutoring, editing, research guidance, formatting, data analysis support, and more."},"services":[{"blurb":"1:1 sessions with subject experts to deepen understanding.","icon":"📖","title":"Tutoring & Study Coaching"},{"blurb":"Polish grammar, clarity, structure, and academic tone.","icon":"✒️","title":"Editing & Proofreading"},{"blurb":"Proposals, methodology, literature reviews, frameworks.","icon":"🔬","title":"Research Guidance"},{"blurb":"SPSS, R, Stata, Python — interpret your own results.","icon":"📊","title":"Data Analysis Guidance"},{"blurb":"APA, MLA, Chicago, Harvard — done right, every time.","icon":"📄","title":"Formatting & Citations"},{"blurb":"Slides, narrative, and delivery feedback.","icon":"🖥️","title":"Presentation Support"},{"blurb":"Connect with willing, ethical participants worldwide.","icon":"👥","title":"Survey Participant Recruitment"},{"blurb":"Constructive critique — never written-for-you work.","icon":"🛡️","title":"Integrity-First Feedback"}],"servicesSection":{"eyebrow":"Services","heading":"Everything you need — ethically delivered"},"stats":[{"value":"100% human","label":"Real helpers — never AI-written work"},{"value":"Verified","label":"Helpers reviewed before they can help"},{"value":"5 levels","label":"High school through to PhD"},{"value":"Integrity first","label":"Guidance and feedback — never done for you"}],"supabase":{"anonKey":"","url":""},"surveyBand":{"eyebrow":"Survey Participant Recruitment","heading":"Find real participants for your academic research","text":"Ethically recruit students and adults across countries — with informed consent, privacy protection, and clear incentives."},"surveyLevels":["Undergraduate","Master's","PhD","Independent Researcher"],"surveySection":{"consentCheck":"I will provide participants with informed consent, allow withdrawal at any time, and protect their privacy.","ethicsCheck":"My research has ethics approval (or does not require one).","ethicsNote":"All recruitment campaigns follow informed-consent and data-privacy standards. Participants opt in voluntarily and may withdraw at any time.","eyebrow":"Survey participants","heading":"Find Survey Participants","intro":"Need participants for your academic survey? StudyHuman helps students and researchers connect with real human participants for ethical, consent-based survey research. All survey participation must be voluntary, privacy-respecting, and based on clear informed consent."},"surveyStats":[{"k":"Consent","v":"Informed, always"},{"k":"Participation","v":"Voluntary — withdraw anytime"},{"k":"Privacy","v":"Protected by design"}],"testimonials":[{"q":"A real subject expert reads your work and explains their feedback, step by step — so you understand it, not just receive it.","a":""},{"q":"Clear scope and a confirmed price before any paid work begins. No surprise charges, ever.","a":""},{"q":"Guidance that keeps the work yours: tutoring, editing, and feedback — never a finished assignment handed over.","a":""}],"testimonialsSection":{"eyebrow":"Our promise","heading":"What you can expect"},"theme":"scholar","tiers":[{"d":"Live, 1:1 subject coaching across all academic levels.","f":["Verified subject experts","Flexible scheduling","Session recordings on request"],"p":"Starting from $10/hr","t":"Tutoring Support"},{"d":"Polish grammar, clarity, structure, and academic tone.","f":["Track-changes feedback","Style guide compliance","Two revision rounds"],"p":"Custom quote","t":"Editing & Proofreading"},{"badge":"Most popular","d":"Methodology, literature, and framing support.","f":["Topic refinement","Source curation","Outline & structure"],"featured":true,"p":"Custom quote","t":"Research Guidance"},{"d":"Walkthroughs in SPSS, R, Stata, Python.","f":["Test selection guidance","Interpretation coaching","Visualization advice"],"p":"Custom quote","t":"Data Analysis Guidance"},{"d":"Ethical recruitment across regions.","f":["Informed consent flow","Targeted demographics","Quality screening"],"p":"Starting from $50","t":"Survey Participant Recruitment"},{"d":"Fast-tracked matching for tight deadlines.","f":["Priority queue","24/7 helper availability","Senior reviewer"],"p":"Custom quote based on level, deadline, and complexity","t":"Premium Urgent Support"}],"trust":["High School","Diploma","Undergraduate","Master's","PhD","Researchers"],"wcLevels":["High School","College or Certificate","Undergraduate","Master's","PhD"],"whyHuman":{"eyebrow":"Why human support","heading":"Because learning still happens between people","points":[{"d":"Helpers are verified academics, tutors, and researchers — not chatbots.","t":"Real expertise"},{"d":"Feedback shaped to your level, topic, and goals.","t":"Personalized guidance"},{"d":"We coach learning. We do not write or submit work for you.","t":"Ethical by design"},{"d":"Track conversations, deliverables, and milestones transparently.","t":"Accountability"}]},"writingCheck":{"badge":"🛡 Human review, not blind AI detector results.","checks":[{"d":"Sentence rhythms and phrasing that often signal generated text.","icon":"🤖","t":"AI-like writing patterns"},{"d":"Overused stock phrases and recycled structures.","icon":"🔁","t":"Repetitive or generic phrasing"},{"d":"Writing that lacks a clear authorial perspective.","icon":"💬","t":"Weak personal voice"},{"d":"Logic gaps, weak transitions, and unfocused paragraphs.","icon":"🧭","t":"Unclear argument flow"},{"d":"Missing, inconsistent, or incorrectly formatted sources.","icon":"❝","t":"Citation and referencing issues"},{"d":"Text that reads unnaturally smooth or detached.","icon":"✨","t":"Overly polished or robotic tone"},{"d":"Claims that aren't backed by data, examples, or sources.","icon":"❓","t":"Missing evidence"},{"d":"Patterns that may concern instructors or reviewers.","icon":"🛡️","t":"Academic integrity risks"}],"consent":"I understand that StudyHuman does not guarantee 100% AI detection accuracy. This service provides human feedback on writing style, originality concerns, citation quality, structure, and academic integrity.","disclaimer":"AI detection tools can produce false positives and false negatives. StudyHuman does not claim to prove whether a text was written by AI. Instead, our reviewers provide careful human feedback on whether the writing sounds overly generic, robotic, unsupported, poorly cited, or inconsistent with academic expectations.","disclaimerTitle":"⚠ AI Detection Is Not Always Accurate","eyebrow":"Writing Check","headingEm":"Sounds AI-Written","headingTop":"Check If Your Work","intro":"Get a human review of your writing to identify AI-like patterns, weak originality, unclear arguments, citation issues, and areas that need stronger human voice.","reviewTypes":["Quick AI Writing Check","Detailed Human Originality Review","Citation and Source Review","Academic Tone Improvement","Full Writing Feedback"],"steps":[{"d":"Share the text you'd like reviewed — paste it directly or upload a document.","n":"01","t":"Upload or paste your writing"},{"d":"Tell us your level and what kind of human review you want.","n":"02","t":"Choose your academic level and review type"},{"d":"A real academic reviewer reads the writing carefully — no blind AI detector.","n":"03","t":"A verified human reviewer checks the work"},{"d":"Get notes on originality, tone, structure, citations, and improvement areas.","n":"04","t":"Receive structured feedback"}],"stepsEyebrow":"What we check","stepsHeading":"Eight angles, reviewed by a real person","tiers":[{"p":"Starting from $10","t":"Quick AI Writing Check"},{"p":"Custom Quote","t":"Detailed Human Originality Review"},{"p":"Starting from $15","t":"Citation and Source Review"},{"p":"Custom Quote","t":"Full Writing Feedback"}],"tiersEyebrow":"Pricing preview","tiersHeading":"Transparent, scoped to your review","tiersNote":"Pricing depends on document length, academic level, deadline, and review depth."}};
+var EMBEDDED_CONTENT = {"bannerText":"Share StudyHuman and earn up to $10 in credits per successful referral.","calc":{"deadlines":{"24-48 Hours":1.5,"3-6 Days":1.2,"7+ Days":1,"Under 24 Hours":2},"extras":[{"cost":5,"label":"Plagiarism and originality review"},{"cost":5,"label":"Citation review"},{"cost":5,"label":"Formatting support"},{"cost":10,"label":"Detailed feedback report"},{"cost":10,"label":"Presentation notes"},{"cost":15,"label":"Data interpretation guidance"}],"levels":{"College":0.9,"High School":0.8,"Master's":1.25,"PhD":1.5,"Undergraduate":1},"minFloor":5,"note":"This is an estimate. Final pricing is confirmed by a human helper after review.","pageHint":"Use 275 words as one page.","rangeFactor":1.35,"services":[{"base":10,"name":"Tutoring support","unit":"hours"},{"base":6,"name":"Editing and Proofreading","unit":"pages"},{"base":12,"name":"Research Guidance","unit":"pages"},{"base":15,"name":"Data Analysis Guidance","unit":"hours"},{"base":5,"name":"Formatting and Citations","unit":"pages"},{"base":8,"name":"Presentation Support","unit":"slides"},{"base":0.75,"name":"Survey Participant Recruitment","survey":true,"unit":"participants"},{"base":6,"name":"Writing Check","unit":"pages"}],"support":{"Advanced":1.25,"Standard":1,"Urgent Review":1.5}},"contactEmail":"hello@getstudyhuman.com","faqSection":{"eyebrow":"FAQ","heading":"Answers to common questions"},"faqs":[{"a":"No. StudyHuman provides guidance, tutoring, editing, and feedback. Students are responsible for their own submissions.","q":"Will you write my essay for me?"},{"a":"Yes. Every helper is verified through credentials and an experience review.","q":"Are helpers real people?"},{"q":"How do payments work?","a":"Every request starts with a free estimate. You confirm the scope and the final price before any paid work begins, and payment is arranged with you at that point — no surprise charges, and nothing is taken before you agree."},{"a":"Yes. Our recruitment workflow includes informed consent, privacy controls, and optional ethics approval verification.","q":"Can I get survey participants ethically?"}],"finalCta":{"heading":"Ready to learn with a real human expert?","note":"Human support 24/7 · Verified helpers · Price confirmed before work begins · No AI-written work","text":"Submit your first request in minutes. Real people. Real academic support."},"footer":{"baseLeft":"© 2026 StudyHuman. All rights reserved.","baseRight":"Made for learners worldwide.","blurb":"Ethical, human academic support for students worldwide — from high school to PhD."},"helperLevels":["Bachelor's","Master's","PhD","Postdoc","Professional"],"helperSection":{"eyebrow":"Apply as a helper","heading":"Share your expertise. Help students learn ethically.","policyCheck":"I agree to StudyHuman's academic integrity and quality policy — I will provide guidance, feedback, and tutoring, never complete assignments on behalf of students.","text":"Tutors, editors, researchers, and academic mentors — join our verified global community."},"helpers":[{"name":"Research Methods Specialist","role":"Example profile · PhD-level support","tags":["Literature Reviews","APA","Qualitative"]},{"name":"Statistics & Data Coach","role":"Example profile · MSc-level support","tags":["SPSS","R","Regression"]},{"name":"Academic Writing Editor","role":"Example profile · MA-level support","tags":["Editing","Structure","Clarity"]}],"helpersSection":{"eyebrow":"Meet the helpers","heading":"The kinds of helpers you can request"},"hero":{"badge":"🛡 Real people. Real guidance. No AI-written shortcuts.","ctas":[{"href":"#calculator","label":"Estimate Price →","style":"grad"},{"href":"#request","label":"Request Human Help","style":"outline"},{"href":"#survey","label":"Find Survey Participants","style":"outline"},{"href":"#become-helper","label":"Become a Helper","style":"outline"}],"headlineEm":"Academic Support","headlineTop":"Get Real Human","lede":"StudyHuman connects students from high school to PhD level with verified human academic helpers for tutoring, editing, proofreading, research guidance, study coaching, data analysis guidance, presentation support, and survey participant recruitment.","points":["Human support available 24/7","Verified helpers","Price confirmed before work begins","No AI-written work","Support for learners worldwide"]},"howItWorks":{"eyebrow":"How matching works","heading":"From request to real human help in minutes","steps":[{"d":"Share your subject, level, deadline, and the type of support.","n":"01","t":"Tell us what you need"},{"d":"Get a transparent price before you commit.","n":"02","t":"See an instant estimate"},{"d":"We connect you to a real expert who fits your topic.","n":"03","t":"Match with a verified human helper"},{"d":"Approve the plan, then pay securely once scope is set.","n":"04","t":"Confirm scope, deadline, and payment"}]},"integrity":{"eyebrow":"Ethical human academic support","heading":"We coach learners. We never replace them.","items":["No ghost-written assignments","No exam impersonation","No guaranteed grades","No plagiarized content","Constructive feedback only","Clear scope on every request"],"text":"StudyHuman provides ethical human support for tutoring, feedback, editing, research guidance, and survey recruitment. Students remain responsible for their own final submissions."},"levelsInfo":[{"d":"Core subjects, exam prep, study skills.","t":"High School"},{"d":"Coursework guidance, technical concepts, projects.","t":"College"},{"d":"Essays, lab reports, citations, research methods.","t":"Undergraduate"},{"d":"Thesis structure, literature reviews, data analysis.","t":"Master's"},{"d":"Dissertation coaching, methodology, publication support.","t":"PhD"}],"levelsSection":{"eyebrow":"Academic Levels","heading":"Support for every stage of learning"},"paypalClientId":"","pricingSection":{"eyebrow":"Pricing","heading":"Transparent pricing, scoped to your needs","text":"We never sell finished assignments. You pay for human guidance, feedback, and expert time."},"requestSection":{"eyebrow":"Request academic help","heading":"Tell us what you need — we'll match you with a real expert","integrityCheck":"I understand that StudyHuman provides learning support, tutoring, editing, and guidance only. I will not use this service for academic dishonesty.","steps":["1 · Choose service","2 · Add details","3 · Review estimate","4 · Your details","5 · Confirmation"],"text":"Tutoring, editing, research guidance, formatting, data analysis support, and more."},"services":[{"blurb":"1:1 sessions with subject experts to deepen understanding.","icon":"📖","title":"Tutoring & Study Coaching"},{"blurb":"Polish grammar, clarity, structure, and academic tone.","icon":"✒️","title":"Editing & Proofreading"},{"blurb":"Proposals, methodology, literature reviews, frameworks.","icon":"🔬","title":"Research Guidance"},{"blurb":"SPSS, R, Stata, Python — interpret your own results.","icon":"📊","title":"Data Analysis Guidance"},{"blurb":"APA, MLA, Chicago, Harvard — done right, every time.","icon":"📄","title":"Formatting & Citations"},{"blurb":"Slides, narrative, and delivery feedback.","icon":"🖥️","title":"Presentation Support"},{"blurb":"Connect with willing, ethical participants worldwide.","icon":"👥","title":"Survey Participant Recruitment"},{"blurb":"Constructive critique — never written-for-you work.","icon":"🛡️","title":"Integrity-First Feedback"}],"servicesSection":{"eyebrow":"Services","heading":"Everything you need — ethically delivered"},"stats":[{"value":"100% human","label":"Real helpers — never AI-written work"},{"value":"Verified","label":"Helpers reviewed before they can help"},{"value":"5 levels","label":"High school through to PhD"},{"value":"Integrity first","label":"Guidance and feedback — never done for you"}],"supabase":{"anonKey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9iemtneHVsaXVzcWlyeHN3Z2ZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxMzY2NDMsImV4cCI6MjA5ODcxMjY0M30.-EqBjhK31LNK4n7Y2GmoJ2U2F8SSug9Rm0KZOEOQdVo","url":"https://obzkgxuliusqirxswgfg.supabase.co"},"surveyBand":{"eyebrow":"Survey Participant Recruitment","heading":"Find real participants for your academic research","text":"Ethically recruit students and adults across countries — with informed consent, privacy protection, and clear incentives."},"surveyLevels":["Undergraduate","Master's","PhD","Independent Researcher"],"surveySection":{"consentCheck":"I will provide participants with informed consent, allow withdrawal at any time, and protect their privacy.","ethicsCheck":"My research has ethics approval (or does not require one).","ethicsNote":"All recruitment campaigns follow informed-consent and data-privacy standards. Participants opt in voluntarily and may withdraw at any time.","eyebrow":"Survey participants","heading":"Find Survey Participants","intro":"Need participants for your academic survey? StudyHuman helps students and researchers connect with real human participants for ethical, consent-based survey research. All survey participation must be voluntary, privacy-respecting, and based on clear informed consent."},"surveyStats":[{"k":"Consent","v":"Informed, always"},{"k":"Participation","v":"Voluntary — withdraw anytime"},{"k":"Privacy","v":"Protected by design"}],"testimonials":[{"q":"A real subject expert reads your work and explains their feedback, step by step — so you understand it, not just receive it.","a":""},{"q":"Clear scope and a confirmed price before any paid work begins. No surprise charges, ever.","a":""},{"q":"Guidance that keeps the work yours: tutoring, editing, and feedback — never a finished assignment handed over.","a":""}],"testimonialsSection":{"eyebrow":"Our promise","heading":"What you can expect"},"theme":"scholar","tiers":[{"d":"Live, 1:1 subject coaching across all academic levels.","f":["Verified subject experts","Flexible scheduling","Session recordings on request"],"p":"Starting from $10/hr","t":"Tutoring Support"},{"d":"Polish grammar, clarity, structure, and academic tone.","f":["Track-changes feedback","Style guide compliance","Two revision rounds"],"p":"Custom quote","t":"Editing & Proofreading"},{"badge":"Most popular","d":"Methodology, literature, and framing support.","f":["Topic refinement","Source curation","Outline & structure"],"featured":true,"p":"Custom quote","t":"Research Guidance"},{"d":"Walkthroughs in SPSS, R, Stata, Python.","f":["Test selection guidance","Interpretation coaching","Visualization advice"],"p":"Custom quote","t":"Data Analysis Guidance"},{"d":"Ethical recruitment across regions.","f":["Informed consent flow","Targeted demographics","Quality screening"],"p":"Starting from $50","t":"Survey Participant Recruitment"},{"d":"Fast-tracked matching for tight deadlines.","f":["Priority queue","24/7 helper availability","Senior reviewer"],"p":"Custom quote based on level, deadline, and complexity","t":"Premium Urgent Support"}],"trust":["High School","Diploma","Undergraduate","Master's","PhD","Researchers"],"wcLevels":["High School","College or Certificate","Undergraduate","Master's","PhD"],"whyHuman":{"eyebrow":"Why human support","heading":"Because learning still happens between people","points":[{"d":"Helpers are verified academics, tutors, and researchers — not chatbots.","t":"Real expertise"},{"d":"Feedback shaped to your level, topic, and goals.","t":"Personalized guidance"},{"d":"We coach learning. We do not write or submit work for you.","t":"Ethical by design"},{"d":"Track conversations, deliverables, and milestones transparently.","t":"Accountability"}]},"writingCheck":{"badge":"🛡 Human review, not blind AI detector results.","checks":[{"d":"Sentence rhythms and phrasing that often signal generated text.","icon":"🤖","t":"AI-like writing patterns"},{"d":"Overused stock phrases and recycled structures.","icon":"🔁","t":"Repetitive or generic phrasing"},{"d":"Writing that lacks a clear authorial perspective.","icon":"💬","t":"Weak personal voice"},{"d":"Logic gaps, weak transitions, and unfocused paragraphs.","icon":"🧭","t":"Unclear argument flow"},{"d":"Missing, inconsistent, or incorrectly formatted sources.","icon":"❝","t":"Citation and referencing issues"},{"d":"Text that reads unnaturally smooth or detached.","icon":"✨","t":"Overly polished or robotic tone"},{"d":"Claims that aren't backed by data, examples, or sources.","icon":"❓","t":"Missing evidence"},{"d":"Patterns that may concern instructors or reviewers.","icon":"🛡️","t":"Academic integrity risks"}],"consent":"I understand that StudyHuman does not guarantee 100% AI detection accuracy. This service provides human feedback on writing style, originality concerns, citation quality, structure, and academic integrity.","disclaimer":"AI detection tools can produce false positives and false negatives. StudyHuman does not claim to prove whether a text was written by AI. Instead, our reviewers provide careful human feedback on whether the writing sounds overly generic, robotic, unsupported, poorly cited, or inconsistent with academic expectations.","disclaimerTitle":"⚠ AI Detection Is Not Always Accurate","eyebrow":"Writing Check","headingEm":"Sounds AI-Written","headingTop":"Check If Your Work","intro":"Get a human review of your writing to identify AI-like patterns, weak originality, unclear arguments, citation issues, and areas that need stronger human voice.","reviewTypes":["Quick AI Writing Check","Detailed Human Originality Review","Citation and Source Review","Academic Tone Improvement","Full Writing Feedback"],"steps":[{"d":"Share the text you'd like reviewed — paste it directly or upload a document.","n":"01","t":"Upload or paste your writing"},{"d":"Tell us your level and what kind of human review you want.","n":"02","t":"Choose your academic level and review type"},{"d":"A real academic reviewer reads the writing carefully — no blind AI detector.","n":"03","t":"A verified human reviewer checks the work"},{"d":"Get notes on originality, tone, structure, citations, and improvement areas.","n":"04","t":"Receive structured feedback"}],"stepsEyebrow":"What we check","stepsHeading":"Eight angles, reviewed by a real person","tiers":[{"p":"Starting from $10","t":"Quick AI Writing Check"},{"p":"Custom Quote","t":"Detailed Human Originality Review"},{"p":"Starting from $15","t":"Citation and Source Review"},{"p":"Custom Quote","t":"Full Writing Feedback"}],"tiersEyebrow":"Pricing preview","tiersHeading":"Transparent, scoped to your review","tiersNote":"Pricing depends on document length, academic level, deadline, and review depth."}};
 </script>
 <script>
 /* ---------- router + chrome (works before content loads) ---------- */
@@ -1366,18 +1362,6 @@ function init(C){
     var min = baseMin + extrasTotal + Math.round(incentiveTotal);
     var max = Math.round(baseMin * C.calc.rangeFactor) + extrasTotal + Math.round(incentiveTotal);
     return { min: min, max: max, extrasTotal: extrasTotal, qty: qty, svc: svc };
-  }
-  function enquiryMailto(subject, body){
-    return "mailto:" + C.contactEmail + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
-  }
-  function copyText(text, doneEl){
-    function ok(){ if (doneEl) doneEl.textContent = "Copied — paste it into an email to " + C.contactEmail + "."; }
-    function fallback(){
-      var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta);
-      ta.select(); try { document.execCommand("copy"); ok(); } catch(e){ if (doneEl) doneEl.textContent = "Copy failed — select the text manually instead."; }
-      document.body.removeChild(ta);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(ok, fallback); } else fallback();
   }
   function setText(id, txt){ var el = $(id); if (el) el.textContent = txt; }
   function setHTML(id, html){ var el = $(id); if (el) el.innerHTML = html; }
@@ -1575,9 +1559,6 @@ function init(C){
     $("c-amount").textContent = money(est.min) + " – " + money(est.max);
     $("c-lines").innerHTML = breakdown(CS).map(function(l){ return "<div><dt>" + esc(l.d) + "</dt><dd>" + esc(l.v) + "</dd></div>"; }).join("");
     $("c-note").textContent = C.calc.note;
-    var body = "StudyHuman price estimate\n\n" + breakdown(CS).map(function(l){ return l.d + ": " + l.v; }).join("\n") +
-      "\nEstimated cost: " + money(est.min) + " – " + money(est.max) + " USD\n\n" + C.calc.note;
-    $("c-mail").href = enquiryMailto("StudyHuman — price estimate", body);
   }
   $("c-qtyRange").max = QTY_MAX[svcByName(CS.service).unit] || 100;
   renderCalc();
@@ -1590,10 +1571,11 @@ function init(C){
      belong to an auth user, user_id = auth.uid()), then an insert into
      "requests" — plus "survey_requests" for survey recruitment. The
      visitor's name/email ride along in the description text because the
-     static edition has no accounts to attach them to. When the block is
-     missing or empty — or a submission fails for any reason — the form
-     keeps the original behaviour: the request is prepared as an email
-     enquiry, and in the unconfigured case nothing leaves the browser. */
+     static edition has no accounts to attach them to. Submissions are
+     on-site only: when the block is missing or empty the forms explain
+     that online requests are not open yet, and when a submission fails
+     the visitor gets an honest error with a retry — nothing is ever
+     sent by email. */
   var SB = (C.supabase && C.supabase.url && C.supabase.anonKey)
     ? { url: String(C.supabase.url).replace(/\/+$/, ""), anonKey: String(C.supabase.anonKey) }
     : null;
@@ -1719,8 +1701,7 @@ function init(C){
      submitWritingCheck (src/lib/data.ts): a "requests" row under the
      seeded "Writing Check" category, with the review payload in the
      "writing_checks" detail table (migration 004). The static form
-     has no file input (files still travel by email), so file_name
-     is null here. */
+     has no file input, so file_name is null here. */
   function sbSubmitWriting(input){
     return sbSession().then(function(session){
       if (!session) throw new Error("no session");
@@ -1977,12 +1958,12 @@ function init(C){
               $("rq-payNote").textContent = "Payment completed — thank you. It is recorded as pending verification; we will confirm it with PayPal and email you.";
             }).catch(function(){
               renderMyPayments();
-              $("rq-payNote").textContent = "Payment completed with PayPal, but we could not record it automatically — please email us your PayPal confirmation so we can match it to your request.";
+              $("rq-payNote").textContent = "Payment completed with PayPal, but we could not record it automatically — please contact us with your PayPal confirmation so we can match it to your request.";
             });
           });
         },
         onError: function(){
-          $("rq-payNote").textContent = "PayPal could not complete the payment — no charge was made. You can try again, or send your request by email and we will arrange payment with you.";
+          $("rq-payNote").textContent = "PayPal could not complete the payment — no charge was made. You can try again; your request itself is already with our team, and we will arrange payment with you.";
         }
       }).render(box);
     }).catch(function(){ wrap.hidden = true; });
@@ -2071,44 +2052,78 @@ function init(C){
       deadline: $("sv-deadline").value, surveyLink: $("sv-link").value.trim(),
       notes: $("sv-notes").value.trim() };
   }
-  var RQ_CONFIRM_TITLE = $("rq-confirmTitle").textContent;
-  var RQ_CONFIRM_TEXT = $("rq-confirmText").textContent;
   var lastRqBackendId = null;
+  /* The confirmation block has three states and no email path:
+     "sent" (stored in the backend), "error" (the submission failed —
+     honest message plus a retry button, never an email fallback),
+     and "closed" (no backend configured — online requests are not
+     open yet, and nothing was sent). */
   function rqShowConfirm(state, refId, amount){
     lastRqBackendId = refId || null;
     $("rq-text").textContent = lastRqText;
-    $("rq-mail").href = enquiryMailto("StudyHuman — Request: " + rqService.value, lastRqText);
+    $("rq-text").style.display = state === "closed" ? "none" : "";
+    $("rq-retryWrap").hidden = state !== "error";
     if (state === "sent") {
       $("rq-confirmTitle").textContent = "✅ Your request has been submitted";
-      $("rq-confirmText").textContent = "Your request went straight to the StudyHuman team — a helper will reply to the email address you gave. The full text is below if you want to keep a copy or email it as well.";
-      $("rq-mail").style.display = "none";
+      $("rq-confirmText").textContent = "Your request went straight to the StudyHuman team — a helper will reply to the email address you gave. Here's what you sent:";
       $("rq-done").textContent = refId ? "Reference: " + refId : "";
+    } else if (state === "error") {
+      $("rq-confirmTitle").textContent = "⚠️ We couldn't submit your request";
+      $("rq-confirmText").textContent = "Something went wrong and your request did not reach us — nothing was sent. Please check your connection and try again. Your details are still here:";
+      $("rq-done").textContent = "";
     } else {
-      $("rq-confirmTitle").textContent = RQ_CONFIRM_TITLE;
-      $("rq-confirmText").textContent = RQ_CONFIRM_TEXT;
-      $("rq-mail").style.display = "";
-      $("rq-done").textContent = state === "fallback"
-        ? "We couldn't submit your request directly just now, so it's ready to send by email instead — nothing is lost."
-        : "";
+      $("rq-confirmTitle").textContent = "🕐 Online requests open very soon";
+      $("rq-confirmText").textContent = "We're finishing our setup — please check back shortly. Nothing was sent.";
+      $("rq-done").textContent = "";
     }
     $("rq-confirm").hidden = false;
     $("rq-confirm").scrollIntoView({ behavior: "smooth", block: "center" });
-    rqRenderPaypal(amount);
+    if (state === "sent") rqRenderPaypal(amount); else $("rq-pay").hidden = true;
   }
+  var lastRqInput = null, lastRqMode = "general";
   function rqFinish(input, mode){
     /* Amount offered at the PayPal step: the visitor's budget when one
        was given, otherwise the low end of the estimate. */
     var budget = mode === "general" ? parseFloat(input.budget) : 0;
     var amount = budget > 0 ? budget : calcEstimate(rqInput()).min;
-    if (!SB) { rqShowConfirm("demo", null, amount); return; }
+    lastRqInput = input; lastRqMode = mode;
+    if (!SB) { rqShowConfirm("closed", null, amount); return; }
     var btn = $("rq-submit");
     var label = btn.textContent;
     btn.disabled = true; btn.textContent = "Sending…";
     var send = (mode === "survey") ? sbSubmitSurvey(input) : sbSubmitHelp(input);
     send.then(function(id){ rqShowConfirm("sent", id, amount); })
-      .catch(function(){ rqShowConfirm("fallback", null, amount); })
+      .catch(function(){ rqShowConfirm("error", null, amount); })
       .then(function(){ btn.disabled = false; btn.textContent = label; });
   }
+  $("rq-retry").addEventListener("click", function(){
+    if (lastRqInput) rqFinish(lastRqInput, lastRqMode);
+  });
+  /* ---------- date guards ----------
+     Target/deadline dates must be real calendar dates, today or
+     later. The min attribute is set at runtime so it is always
+     "today", and submissions re-check the value — a hand-typed
+     year like 52026, or a date already in the past, is blocked
+     with a clear field error. */
+  function todayISO(){
+    var d = new Date(), m = String(d.getMonth() + 1), day = String(d.getDate());
+    if (m.length < 2) m = "0" + m;
+    if (day.length < 2) day = "0" + day;
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+  function dateOk(value){
+    if (!value) return true; /* the fields are optional */
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    var p = value.split("-");
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    if (isNaN(d.getTime())) return false;
+    if (d.getFullYear() !== Number(p[0]) || d.getMonth() !== Number(p[1]) - 1 || d.getDate() !== Number(p[2])) return false;
+    return value >= todayISO();
+  }
+  ["rq-date", "sv-deadline", "wc-deadline"].forEach(function(id){
+    var el = $(id); if (el) el.min = todayISO();
+  });
+
   var lastRqText = "";
   $("rq-submit").addEventListener("click", function(){
     hideErr("rq-err");
@@ -2119,16 +2134,17 @@ function init(C){
     if (mode === "survey") {
       if (!$("sv-ethics").checked) return showErr("rq-err", "Please confirm the ethics statement.");
       if (!$("sv-consent").checked) return showErr("rq-err", "Please confirm the consent statement.");
+      if (!dateOk($("sv-deadline").value)) return showErr("rq-err", "Please pick a deadline that is a real date, today or later.");
       lastRqText = rqSurveyText();
     } else {
       if (!$("rq-subject").value.trim() && !$("rq-notes").value.trim())
         return showErr("rq-err", "Please add a subject or a few words about what you need help with.");
       if (!$("rq-ok").checked) return showErr("rq-err", "Please confirm the integrity statement.");
+      if (!dateOk($("rq-date").value)) return showErr("rq-err", "Please pick a target date that is a real date, today or later.");
       lastRqText = rqGeneralText();
     }
     rqFinish(mode === "survey" ? rqSurveyInput() : rqGeneralInput(), mode);
   });
-  $("rq-copy").addEventListener("click", function(){ copyText(lastRqText, $("rq-done")); });
 
   /* calculator -> request prefill, helper/tier picks, presets */
   function gotoRequest(serviceName){
@@ -2170,15 +2186,6 @@ function init(C){
   /* ---------- writing check form ---------- */
   fillSelect($("wc-level"), C.wcLevels); if (C.wcLevels.indexOf("Undergraduate") >= 0) $("wc-level").value = "Undergraduate";
   fillSelect($("wc-type"), WC.reviewTypes, true);
-  function wcText(){
-    var L = ["StudyHuman — Writing Check submission", "",
-      "Name: " + $("wc-name").value.trim(), "Email: " + $("wc-email").value.trim(),
-      "Academic level: " + $("wc-level").value, "Subject area: " + ($("wc-subject").value.trim() || "—"),
-      "Review type: " + ($("wc-type").value || "—"), "Deadline: " + ($("wc-deadline").value || "—"),
-      "Budget (USD): " + ($("wc-budget").value || "—"), "", "Writing to review:", $("wc-text").value.trim() || "—",
-      "", "Additional instructions:", $("wc-notes").value.trim() || "—"];
-    return L.join("\n");
-  }
   function wcInput(){
     return { name: $("wc-name").value.trim(), email: $("wc-email").value.trim(),
       academicLevel: $("wc-level").value || "Undergraduate",
@@ -2186,26 +2193,22 @@ function init(C){
       deadline: $("wc-deadline").value, budget: $("wc-budget").value,
       writingText: $("wc-text").value.trim(), instructions: $("wc-notes").value.trim() };
   }
-  function wcSendByEmail(note){
-    window.location.href = enquiryMailto("StudyHuman — Writing Check submission", wcText());
-    $("wc-done").textContent = note;
-  }
-  /* With the backend configured, the Writing Check form submits
-     directly (requests + writing_checks, like the request form);
-     if that fails for any reason it falls back to the email enquiry
-     with a note, exactly like the request form does. Unconfigured,
-     the email behaviour below is the original one, unchanged. */
-  if (SB) {
-    $("wcModeNote").textContent = "Submitting sends your writing straight to the StudyHuman team — a reviewer replies to the email address you give. To share a document instead of pasted text, email it to us after submitting.";
-    var wcBtn = $("wcForm").querySelector('button[type="submit"]');
-    if (wcBtn) wcBtn.textContent = "Submit for Human Review";
-  }
+  /* Writing Check submissions are on-site only, like the request
+     form: with the backend configured the form submits directly
+     (requests + writing_checks); unconfigured it explains that
+     online requests are not open yet; a failed submission shows an
+     honest error and the visitor can simply press Submit again.
+     There is no email path. */
+  $("wcModeNote").textContent = SB
+    ? "Submitting sends your writing straight to the StudyHuman team — a reviewer replies to the email address you give. Paste your text below; this form can't take file uploads yet."
+    : "Online requests open very soon — we're finishing our setup. Please check back shortly.";
   $("wcForm").addEventListener("submit", function(e){
     e.preventDefault(); hideErr("wc-err");
     if (!$("wc-name").value.trim() || !validEmail($("wc-email").value)) return showErr("wc-err", "Please add your name and a valid email address.");
     if (!$("wc-ok").checked) return showErr("wc-err", "Please confirm you understand the review scope.");
+    if (!dateOk($("wc-deadline").value)) return showErr("wc-err", "Please pick a deadline that is a real date, today or later.");
     if (!SB) {
-      wcSendByEmail("Your email app should now open with the submission pre-written — just press send there.");
+      $("wc-done").textContent = "Online requests open very soon — we're finishing our setup. Please check back shortly.";
       return;
     }
     var btn = $("wcForm").querySelector('button[type="submit"]');
@@ -2214,31 +2217,23 @@ function init(C){
     sbSubmitWriting(wcInput()).then(function(){
       $("wc-done").textContent = "✅ Your writing check has been submitted — a reviewer will reply to the email address you gave.";
     }).catch(function(){
-      wcSendByEmail("We couldn't submit your writing check directly just now, so it's ready to send by email instead — nothing is lost. Your email app should now open with the submission pre-written — just press send there.");
+      showErr("wc-err", "We couldn't submit your writing check just now — nothing was sent. Please check your connection and press Submit again.");
     }).then(function(){ if (btn) { btn.disabled = false; btn.textContent = label; } });
   });
-  $("wc-copy").addEventListener("click", function(){ copyText(wcText(), $("wc-done")); });
 
   /* ---------- become-a-helper form ---------- */
   fillSelect($("hp-edu"), C.helperLevels, true);
-  function hpText(){
-    var L = ["StudyHuman — Helper application", "",
-      "Full name: " + $("hp-name").value.trim(), "Email: " + $("hp-email").value.trim(),
-      "Country: " + $("hp-country").value.trim(), "Highest education level: " + ($("hp-edu").value || "—"),
-      "Areas of expertise: " + ($("hp-areas").value.trim() || "—"), "Hourly rate (USD): " + ($("hp-hourly").value || "—"),
-      "Project rate (USD): " + ($("hp-project").value || "—"), "", "Experience:", $("hp-exp").value.trim() || "—",
-      "", "Preferred services: " + ($("hp-services").value.trim() || "—"), "", "(CV / resume attached in this email where possible.)"];
-    return L.join("\n");
-  }
+  /* Helper applications have no backend table in this edition, and
+     submissions are on-site only — so the form validates and then
+     explains that applications are not open online yet (in both
+     modes). There is no email path. */
   $("hpForm").addEventListener("submit", function(e){
     e.preventDefault(); hideErr("hp-err");
     if (!$("hp-name").value.trim() || !validEmail($("hp-email").value) || !$("hp-country").value.trim())
       return showErr("hp-err", "Please add your full name, a valid email, and your country.");
     if (!$("hp-ok").checked) return showErr("hp-err", "Please accept the helper policy.");
-    window.location.href = enquiryMailto("StudyHuman — Helper application: " + $("hp-name").value.trim(), hpText());
-    $("hp-done").textContent = "Your email app should now open with the application pre-written — attach your CV there, then press send.";
+    $("hp-done").textContent = "Helper applications open very soon — we're finishing our setup. Please check back shortly.";
   });
-  $("hp-copy").addEventListener("click", function(){ copyText(hpText(), $("hp-done")); });
 
   reveal(document);
 }

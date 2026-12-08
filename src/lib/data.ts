@@ -146,7 +146,7 @@ export async function submitHelpRequest(input: HelpRequestInput): Promise<WriteR
         mode: "supabase",
         id: data.id,
         warning:
-          "Your request was submitted, but the file could not be uploaded — please email it to us instead.",
+          "Your request was submitted, but the file could not be uploaded. The team has your request and will ask for the file if they need it.",
       };
     }
   }
@@ -292,7 +292,7 @@ export async function submitWritingCheck(input: WritingCheckInput): Promise<Writ
         mode: "supabase",
         id: data.id,
         warning:
-          "Your submission was received, but the file could not be uploaded — please email it to us instead.",
+          "Your submission was received, but the file could not be uploaded. The team has your submission and will ask for the file if they need it.",
       };
     }
   }
