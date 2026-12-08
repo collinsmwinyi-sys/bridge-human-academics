@@ -72,10 +72,12 @@ function Page() {
       requestId: submittedId || undefined,
       onPaid: (info) => {
         setPaid(true);
-        if (info.recorded) {
-          toast.success("Payment completed — thank you. It is recorded as pending verification; we'll confirm it with PayPal and email you.");
-        } else {
+        if (!info.recorded) {
           toast.warning("Payment completed with PayPal, but we could not record it automatically — please keep your PayPal confirmation and email it to us so we can match it to your request.");
+        } else if (info.verification === "verified") {
+          toast.success("Payment confirmed — thank you. PayPal has verified your payment.");
+        } else {
+          toast.success("Payment received — confirmation pending; we'll email you once it's confirmed.");
         }
       },
       onError: (message) => toast.error(message),
