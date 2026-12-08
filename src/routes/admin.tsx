@@ -1,10 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Users, FileText, ClipboardList, CreditCard, AlertTriangle, CheckCircle2, Settings, TrendingUp, MessageCircle, Send } from "lucide-react";
+import { Users, FileText, ClipboardList, CreditCard, AlertTriangle, CheckCircle2, Settings, TrendingUp, MessageCircle, Send, LogOut } from "lucide-react";
 import { useEffect, useState, type ComponentType } from "react";
+import { getCurrentUser, onCurrentUserChange, signOutUser, type CurrentUser } from "@/lib/data";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Admin dashboard — StudyHuman" }] }),
@@ -44,6 +45,26 @@ function Admin() {
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
   const [reply, setReply] = useState("");
   const [search, setSearch] = useState("");
+  const [user, setUser] = useState<CurrentUser | null>(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    let alive = true;
+    getCurrentUser().then((u) => {
+      if (alive) setUser(u);
+    });
+    const unsubscribe = onCurrentUserChange(setUser);
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, []);
+
+  const onSignOut = async () => {
+    await signOutUser();
+    setUser(null);
+    navigate({ to: "/login" });
+  };
 
   useEffect(() => {
     const load = () => {
@@ -117,6 +138,26 @@ function Admin() {
             layout purposes until the Supabase backend is connected. The Live Chats panel below
             is functional — it reads chats started on this device.
           </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            {user ? (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Signed in as <span className="font-medium text-foreground">{user.name || user.email}</span>
+                  {user.name && <span> · {user.email}</span>}
+                </p>
+                <Button size="sm" variant="outline" onClick={onSignOut}>
+                  <LogOut className="mr-1.5 h-4 w-4" /> Sign out
+                </Button>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">You are not signed in.</p>
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/login">Log in</Link>
+                </Button>
+              </>
+            )}
+          </div>
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((s) => {

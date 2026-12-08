@@ -96,6 +96,15 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
 .theme-current{font-size:13.5px;color:var(--muted-fg);margin-top:14px}
 @media (min-width:640px){ .fgrid{grid-template-columns:1fr 1fr} .steps{grid-template-columns:repeat(3,1fr)} .theme-grid{grid-template-columns:1fr 1fr} }
 @media (min-width:980px){ .layout{grid-template-columns:1.55fr 1fr} }
+/* admin sign-in gate */
+.authbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.authbar[hidden]{display:none!important}
+.authbar .who{color:#dbe2f2;font-size:14px}
+.authbar .who b{color:#fff}
+.gate-err{display:none;background:var(--danger-bg);border:1px solid rgba(179,38,30,.3);color:#7a1710;border-radius:14px;padding:12px 14px;font-size:14px;margin-bottom:16px}
+.gate-err.show{display:block}
+.gate-note{font-size:13px;color:var(--muted-fg);margin-top:14px}
+#dock[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -104,13 +113,40 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
   <span class="badge">StudyHuman Control Panel</span>
   <h1 style="margin-top:14px">Edit your website — no code needed</h1>
   <p>Everything on the StudyHuman homepage — text, prices, services, helpers, FAQs — comes from one file: <b style="color:#fff">content.json</b>. Edit it here in plain forms, preview your changes, then publish in three steps.</p>
+  <div class="authbar" id="authBar" hidden>
+    <span class="who" id="authIdentity"></span>
+    <button class="btn btn-outline btn-small" id="btnSignOut" type="button">Sign out</button>
+  </div>
 </div></header>
 
 <main><div class="wrap">
 
   <div class="status" id="status" role="status"></div>
 
-  <div class="card" id="loaderCard">
+  <div class="card" id="gateCard" hidden>
+    <h2>Admin sign in</h2>
+    <p class="sub">This control panel is restricted to StudyHuman admins. Sign in with your StudyHuman account to continue. There is no separate admin sign-up — use the account you registered with on the StudyHuman website.</p>
+    <div id="gateNoConfig" hidden>
+      <div class="gate-err show">Backend not configured in this panel — set the Connections values first, so the panel knows which StudyHuman backend to sign you in against.</div>
+      <div class="fgrid">
+        <div><label class="flabel" for="gateSbUrl">Supabase project URL</label><input id="gateSbUrl" type="url" placeholder="https://your-project.supabase.co"></div>
+        <div><label class="flabel" for="gateSbKey">Supabase anon key (public)</label><input id="gateSbKey" placeholder="Paste the anon / publishable key"></div>
+      </div>
+      <p class="gate-note">These two values are kept in this browser only, so the panel can sign you in. (They are the same public values the website itself carries — never paste a service-role key.)</p>
+      <div style="margin-top:14px"><button class="btn btn-outline" id="btnGateSaveConn" type="button">Save connection</button></div>
+    </div>
+    <form id="gateForm" novalidate>
+      <div class="gate-err" id="gateErr" role="alert"></div>
+      <div class="fgrid">
+        <div><label class="flabel" for="gateEmail">Email address</label><input id="gateEmail" type="email" autocomplete="email"></div>
+        <div><label class="flabel" for="gatePassword">Password</label><input id="gatePassword" type="password" autocomplete="current-password"></div>
+      </div>
+      <div style="margin-top:18px"><button class="btn btn-grad" id="btnGateSignIn" type="submit">Sign in</button></div>
+      <p class="gate-note" id="gateConfigNote"></p>
+    </form>
+  </div>
+
+  <div class="card" id="loaderCard" hidden>
     <h2>First, load the current content</h2>
     <p class="sub">If this panel was opened from the live website, the content loads automatically. If it didn't (for example you opened the file straight from your computer), pick the <b>content.json</b> file here instead.</p>
     <div style="display:flex;gap:11px;flex-wrap:wrap;align-items:center">
@@ -238,7 +274,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
 
 </div></main>
 
-<div class="dock"><div class="wrap">
+<div class="dock" id="dock" hidden><div class="wrap">
   <span class="note">Happy with your edits? Download the file, paste it into GitHub (step 2 above), and commit — live in about a minute.</span>
   <a class="btn btn-outline" href="https://github.com/collinsmwinyi-sys/bridge-human-academics/edit/main/docs/content.json" target="_blank" rel="noopener">Open content.json in GitHub →</a>
   <button class="btn btn-grad" id="btnDownload" type="button" disabled>⬇ Download updated content.json</button>
@@ -521,13 +557,173 @@ $("filePick").addEventListener("change", function(){
   };
   reader.readAsText(f);
 });
-/* Try an automatic load on open — works when hosted next to content.json. */
-if (window.fetch) {
-  fetch("content.json", { cache: "no-cache" })
-    .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-    .then(function(data){ startEditing(data, "content.json from the website"); })
-    .catch(function(){ /* stay on the loader card; user can pick the file */ });
+/* ---------- admin sign-in gate ----------
+   The panel is restricted: the loader, the editor and the publish
+   dock stay hidden until an admin signs in with a StudyHuman account
+   against the site's own Supabase backend. The backend config
+   resolves the same way the panel gets its content: from
+   content.json's "supabase" block, with a browser-local override
+   saved from the gate's own Connections fields when content.json
+   can't supply one (e.g. the panel was opened as a file). The admin
+   session lives in its own localStorage slot — never the visitor
+   session key the website uses — and only tokens + email are kept,
+   never the password. */
+var ADMIN_SESSION_KEY = "studyhuman_admin_session_v1";
+var ADMIN_BACKEND_KEY = "studyhuman_admin_backend_v1";
+var GATE = { config: null, contentData: null, session: null };
+
+function gateErr(msg){
+  var e = $("gateErr");
+  if (msg) { e.textContent = msg; e.classList.add("show"); }
+  else { e.textContent = ""; e.classList.remove("show"); }
 }
+function trimUrl(u){ return String(u || "").replace(/\/+$/, ""); }
+function storedBackend(){
+  try {
+    var b = JSON.parse(localStorage.getItem(ADMIN_BACKEND_KEY) || "null");
+    if (b && b.url && b.anonKey) return { url: trimUrl(b.url), anonKey: String(b.anonKey) };
+  } catch (e) {}
+  return null;
+}
+function configFromContent(data){
+  if (data && data.supabase && data.supabase.url && data.supabase.anonKey)
+    return { url: trimUrl(data.supabase.url), anonKey: String(data.supabase.anonKey) };
+  return null;
+}
+function fetchContentOnce(){
+  if (!fetchContentOnce.p) {
+    fetchContentOnce.p = (window.fetch
+      ? fetch("content.json", { cache: "no-cache" }).then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      : Promise.reject(new Error("fetch unavailable"))
+    ).then(function(data){ GATE.contentData = data; return data; })
+     .catch(function(){ return null; });
+  }
+  return fetchContentOnce.p;
+}
+function rawAdminSession(){
+  try { var s = JSON.parse(localStorage.getItem(ADMIN_SESSION_KEY) || "null"); if (s && s.accessToken && s.email) return s; } catch (e) {}
+  return null;
+}
+function saveAdminSession(d, email){
+  var s = { accessToken: d.access_token, refreshToken: d.refresh_token || "",
+    userId: (d.user && d.user.id) || "", email: (d.user && d.user.email) || email || "",
+    expiresAt: d.expires_at || (Date.now() / 1000 + (d.expires_in || 3600)) };
+  try { localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(s)); } catch (e) {}
+  return s;
+}
+function clearAdminSession(){ try { localStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) {} GATE.session = null; }
+function adminAuthPost(path, body){
+  return fetch(GATE.config.url + path, { method: "POST",
+      headers: { "apikey": GATE.config.anonKey, "Content-Type": "application/json" },
+      body: JSON.stringify(body) })
+    .then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(d){
+        if (!r.ok) throw new Error(d.msg || d.error_description || d.error || ("Request failed (" + r.status + ")"));
+        return d;
+      });
+    });
+}
+function sessionFresh(s){ return !!(s && s.expiresAt > (Date.now() / 1000) + 60); }
+function restoreAdminSession(){
+  var s = rawAdminSession();
+  if (!s) return Promise.resolve(null);
+  if (sessionFresh(s)) return Promise.resolve(s);
+  if (s.refreshToken && GATE.config) {
+    return adminAuthPost("/auth/v1/token?grant_type=refresh_token", { refresh_token: s.refreshToken })
+      .then(function(d){ return saveAdminSession(d, s.email); })
+      .catch(function(){ clearAdminSession(); return null; });
+  }
+  clearAdminSession();
+  return Promise.resolve(null);
+}
+function renderGateConfig(){
+  var note = $("gateConfigNote"), nc = $("gateNoConfig"), form = $("gateForm");
+  if (GATE.config) {
+    nc.hidden = true;
+    form.style.display = "";
+    note.textContent = "Connected to " + GATE.config.url + " — the same backend the website uses.";
+  } else {
+    nc.hidden = false;
+    form.style.display = "none";
+    note.textContent = "";
+    var b = storedBackend();
+    if (b) { $("gateSbUrl").value = b.url; $("gateSbKey").value = b.anonKey; }
+  }
+}
+function lockPanel(){
+  GATE.session = null;
+  $("gateCard").hidden = false;
+  $("loaderCard").hidden = true;
+  $("editor").hidden = true;
+  $("dock").hidden = true;
+  $("authBar").hidden = true;
+  $("btnDownload").disabled = true;
+  gateErr("");
+  var pw = $("gatePassword"); if (pw) pw.value = "";
+  renderGateConfig();
+}
+function unlockPanel(session){
+  GATE.session = session;
+  $("gateCard").hidden = true;
+  $("authBar").hidden = false;
+  var who = $("authIdentity");
+  who.textContent = "";
+  who.appendChild(document.createTextNode("Signed in as "));
+  who.appendChild(el("b", null, session.email));
+  $("dock").hidden = false;
+  if (D) { $("editor").hidden = false; $("btnDownload").disabled = false; }
+  else if (GATE.contentData) { startEditing(GATE.contentData, "content.json from the website"); }
+  else { $("loaderCard").hidden = false; }
+}
+$("btnGateSaveConn").addEventListener("click", function(){
+  var url = trimUrl($("gateSbUrl").value), key = $("gateSbKey").value.trim();
+  if (!url || !key) { gateErr("Enter both the Supabase project URL and the anon key to save the connection."); return; }
+  try { localStorage.setItem(ADMIN_BACKEND_KEY, JSON.stringify({ url: url, anonKey: key })); } catch (e) {}
+  GATE.config = { url: url, anonKey: key };
+  gateErr("");
+  renderGateConfig();
+});
+$("gateForm").addEventListener("submit", function(e){
+  e.preventDefault(); gateErr("");
+  if (!GATE.config) { gateErr("Backend not configured in this panel — set the Connections values first."); return; }
+  var email = $("gateEmail").value.trim(), pw = $("gatePassword").value;
+  if (!email) { gateErr("Enter your email address."); return; }
+  if (!pw) { gateErr("Enter your password."); return; }
+  var btn = $("btnGateSignIn"); btn.disabled = true;
+  adminAuthPost("/auth/v1/token?grant_type=password", { email: email, password: pw })
+    .then(function(d){ btn.disabled = false; unlockPanel(saveAdminSession(d, email)); })
+    .catch(function(err){ btn.disabled = false; gateErr(err.message || "Could not sign you in — please try again."); });
+});
+$("btnSignOut").addEventListener("click", function(){
+  var s = GATE.session || rawAdminSession();
+  if (s && GATE.config) {
+    fetch(GATE.config.url + "/auth/v1/logout", { method: "POST",
+      headers: { "apikey": GATE.config.anonKey, "Authorization": "Bearer " + s.accessToken, "Content-Type": "application/json" }
+    }).catch(function(){});
+  }
+  clearAdminSession();
+  lockPanel();
+});
+/* Init: fail closed — the gate shows first, and the panel unlocks
+   only if a stored admin session checks out (fresh, or refreshed
+   against the backend). The content.json fetch that used to open
+   the editor directly now only feeds the gate's config + a stash
+   the editor opens after sign-in. */
+$("gateCard").hidden = false;
+(function initGate(){
+  var local = storedBackend();
+  if (local) {
+    GATE.config = local;
+    renderGateConfig();
+    restoreAdminSession().then(function(s){ if (s) unlockPanel(s); else lockPanel(); });
+    return;
+  }
+  fetchContentOnce().then(function(data){
+    GATE.config = configFromContent(data);
+    renderGateConfig();
+    return restoreAdminSession();
+  }).then(function(s){ if (s) unlockPanel(s); else lockPanel(); });
+})();
 
 /* ---------- download ---------- */
 $("btnDownload").addEventListener("click", function(){

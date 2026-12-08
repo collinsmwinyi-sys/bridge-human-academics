@@ -1,7 +1,8 @@
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { GraduationCap, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getCurrentUser, onCurrentUserChange, signOutUser, type CurrentUser } from "@/lib/data";
 
 const nav = [
   { to: "/", label: "Home" },
@@ -13,6 +14,28 @@ const nav = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [user, setUser] = useState<CurrentUser | null>(null);
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  useEffect(() => {
+    let alive = true;
+    getCurrentUser().then((u) => {
+      if (alive) setUser(u);
+    });
+    const unsubscribe = onCurrentUserChange(setUser);
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, [pathname]);
+
+  const onSignOut = async () => {
+    await signOutUser();
+    setUser(null);
+    setOpen(false);
+    navigate({ to: "/" });
+  };
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -35,12 +58,25 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="hidden items-center gap-2 md:flex">
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/login">Log in</Link>
-          </Button>
-          <Button asChild size="sm" className="gradient-hero text-primary-foreground shadow-soft">
-            <Link to="/register">Sign up</Link>
-          </Button>
+          {user ? (
+            <>
+              <span className="max-w-[220px] truncate text-sm font-medium text-muted-foreground" title={user.email}>
+                {user.name || user.email}
+              </span>
+              <Button variant="ghost" size="sm" onClick={onSignOut}>
+                Sign out
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/login">Log in</Link>
+              </Button>
+              <Button asChild size="sm" className="gradient-hero text-primary-foreground shadow-soft">
+                <Link to="/register">Sign up</Link>
+              </Button>
+            </>
+          )}
         </div>
         <button
           className="rounded-md p-2 md:hidden"
@@ -63,13 +99,26 @@ export function SiteHeader() {
                 {n.label}
               </Link>
             ))}
-            <div className="mt-2 flex gap-2">
-              <Button asChild variant="outline" size="sm" className="flex-1">
-                <Link to="/login" onClick={() => setOpen(false)}>Log in</Link>
-              </Button>
-              <Button asChild size="sm" className="flex-1 gradient-hero text-primary-foreground">
-                <Link to="/register" onClick={() => setOpen(false)}>Sign up</Link>
-              </Button>
+            <div className="mt-2 flex items-center gap-2">
+              {user ? (
+                <>
+                  <span className="min-w-0 flex-1 truncate px-1 text-sm font-medium text-muted-foreground" title={user.email}>
+                    {user.name || user.email}
+                  </span>
+                  <Button variant="outline" size="sm" className="flex-1" onClick={onSignOut}>
+                    Sign out
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button asChild variant="outline" size="sm" className="flex-1">
+                    <Link to="/login" onClick={() => setOpen(false)}>Log in</Link>
+                  </Button>
+                  <Button asChild size="sm" className="flex-1 gradient-hero text-primary-foreground">
+                    <Link to="/register" onClick={() => setOpen(false)}>Sign up</Link>
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </div>
