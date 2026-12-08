@@ -288,6 +288,8 @@ section{padding:64px 0}
 .btn-outline{background:var(--card);border-color:var(--border);color:var(--fg)}
 .btn-outline:hover{border-color:var(--primary);color:var(--primary)}
 .btn-light{background:var(--on-grad);color:var(--on-grad-fg)}
+.btn-ghost{background:transparent;color:var(--fg)}
+.btn-ghost:hover{background:var(--muted);color:var(--primary)}
 .btn-block{width:100%}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow-sm);padding:26px;transition:transform .25s ease,box-shadow .25s ease}
@@ -307,8 +309,15 @@ nav.main{display:flex;gap:28px}
 nav.main a{color:var(--muted-fg);text-decoration:none;font-size:14.5px;font-weight:500;transition:color .15s;padding:6px 2px;border-bottom:2px solid transparent}
 nav.main a:hover{color:var(--fg)}
 nav.main a.on{color:var(--primary);border-bottom-color:var(--primary)}
-.header-cta{display:flex;gap:8px;align-items:center}
-.header-cta .btn{min-height:42px;padding:9px 20px;font-size:14px}
+.header-cta{display:flex;gap:12px;align-items:center}
+.header-cta .btn{min-height:46px;padding:9px 18px;font-size:14px}
+.header-cta .btn-ghost{padding:9px 10px}
+.hdr-user{font-size:14px;font-weight:600;color:var(--fg);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.header-cta [hidden],#mobileNav [hidden]{display:none!important}
+.mobile-auth{display:flex;gap:10px;align-items:center;padding:10px 10px 2px}
+.mobile-auth .btn{flex:1;min-height:46px;padding:9px 14px;font-size:14px}
+.mobile-auth .mobile-user{flex:1;font-size:14px;font-weight:600;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auth-alt{text-align:center;margin-top:20px;color:var(--muted-fg);font-size:14.5px}
 #navToggle{display:none;background:var(--card);border:1px solid var(--border);border-radius:12px;width:46px;height:46px;font-size:20px;cursor:pointer;color:var(--fg)}
 #mobileNav{display:none;border-top:1px solid var(--border);padding:10px 20px 18px;background:var(--header-bg);backdrop-filter:blur(16px)}
 #mobileNav a{display:block;padding:12px 10px;border-radius:10px;color:var(--fg);text-decoration:none;font-weight:500;font-size:15.5px}
@@ -440,6 +449,9 @@ footer.site ul a:hover{color:var(--footer-head)}
 footer.site .logo{color:var(--footer-head)}
 .foot-blurb{color:var(--footer-link);font-size:14.5px;margin-top:15px;max-width:340px}
 .foot-base{border-top:1px solid var(--footer-border);margin-top:44px;padding:22px 0;font-size:12.5px;color:var(--footer-dim);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.foot-base-r{display:inline-flex;align-items:center;gap:16px}
+.foot-admin{color:var(--footer-dim);text-decoration:none}
+.foot-admin:hover{color:var(--footer-head);text-decoration:underline}
 @media (min-width:640px){
   .fgrid{grid-template-columns:1fr 1fr}
   .grid-2{grid-template-columns:1fr 1fr}
@@ -460,6 +472,12 @@ footer.site .logo{color:var(--footer-head)}
   .calc-summary.open .calc-breakdown{display:block}
   #c-sumToggle{display:block}
   .calc-summary .amount{font-size:34px}
+}
+/* header: collapse to the menu button before the wider action row can crowd */
+@media (max-width:1100px){
+  nav.main,.header-cta{display:none}
+  #navToggle{display:block}
+  #mobileNav.open{display:block}
 }
 @media (max-width:819px){
   .wrap{padding:0 20px}
@@ -561,6 +579,10 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <a href="#writing" data-nav="writing">Writing Check</a>
     </nav>
     <div class="header-cta">
+      <a class="btn btn-ghost auth-out" href="#login">Log in</a>
+      <a class="btn btn-outline auth-out" href="#register">Sign up</a>
+      <span class="hdr-user auth-in auth-user-label" hidden></span>
+      <button class="btn btn-ghost auth-in auth-signout" type="button" hidden>Sign out</button>
       <a class="btn btn-grad" href="#request">Request Help</a>
     </div>
     <div class="theme-wrap">
@@ -575,6 +597,14 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
     <a href="#helpers" data-nav="helpers">Helpers</a>
     <a href="#writing" data-nav="writing">Writing Check</a>
     <a href="#request" data-nav="request">Request Help</a>
+    <div class="mobile-auth auth-out">
+      <a class="btn btn-outline" href="#login">Log in</a>
+      <a class="btn btn-grad" href="#register">Sign up</a>
+    </div>
+    <div class="mobile-auth auth-in" hidden>
+      <span class="mobile-user auth-user-label"></span>
+      <button class="btn btn-outline auth-signout" type="button">Sign out</button>
+    </div>
   </nav>
 </header>
 
@@ -961,6 +991,49 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
     </div>
   </div></section>
 </div>
+<!-- ================= VIEW: LOG IN ================= -->
+<div class="view" id="view-login" data-view="login">
+  <section><div class="wrap" style="max-width:520px">
+    <div class="sec-head" style="margin-left:auto;margin-right:auto;text-align:center">
+      <p class="eyebrow">Welcome back</p>
+      <h2>Log in to StudyHuman</h2>
+      <p>See your payments and pick up where you left off.</p>
+    </div>
+    <div class="card">
+      <div class="err" id="li-err" role="alert"></div>
+      <form id="loginForm" novalidate>
+        <div><label class="flabel" for="li-email">Email address</label><input id="li-email" type="email" required autocomplete="email"></div>
+        <div style="margin-top:18px"><label class="flabel" for="li-password">Password</label><input id="li-password" type="password" required autocomplete="current-password"></div>
+        <button class="btn btn-grad btn-block" type="submit" style="margin-top:22px">Log in</button>
+        <p class="note" id="li-done" style="margin-top:10px" aria-live="polite"></p>
+      </form>
+    </div>
+    <p class="auth-alt">New to StudyHuman? <a href="#register" style="font-weight:600">Create an account</a></p>
+  </div></section>
+</div>
+<!-- ================= VIEW: SIGN UP ================= -->
+<div class="view" id="view-register" data-view="register">
+  <section><div class="wrap" style="max-width:520px">
+    <div class="sec-head" style="margin-left:auto;margin-right:auto;text-align:center">
+      <p class="eyebrow">Get started</p>
+      <h2>Create your account</h2>
+      <p>Keep your requests, messages and payments together in one place.</p>
+    </div>
+    <div class="card">
+      <div class="err" id="rg-err" role="alert"></div>
+      <form id="registerForm" novalidate>
+        <div><label class="flabel" for="rg-name">Full name</label><input id="rg-name" required autocomplete="name"></div>
+        <div style="margin-top:18px"><label class="flabel" for="rg-email">Email address</label><input id="rg-email" type="email" required autocomplete="email"></div>
+        <div style="margin-top:18px"><label class="flabel" for="rg-level">Academic level</label><select id="rg-level"></select></div>
+        <div style="margin-top:18px"><label class="flabel" for="rg-password">Password</label><input id="rg-password" type="password" required autocomplete="new-password"></div>
+        <button class="btn btn-grad btn-block" type="submit" style="margin-top:22px">Sign up</button>
+        <p class="note" id="rg-done" style="margin-top:10px" aria-live="polite"></p>
+        <p class="note" style="margin-top:10px">By creating an account you agree to our <a href="#terms" style="font-weight:600">Terms</a> and <a href="#privacy" style="font-weight:600">Privacy Policy</a>.</p>
+      </form>
+    </div>
+    <p class="auth-alt">Already have an account? <a href="#login" style="font-weight:600">Log in</a></p>
+  </div></section>
+</div>
 <!-- ================= VIEW: PRIVACY ================= -->
 <div class="view" id="view-privacy" data-view="privacy">
   <section><div class="wrap" style="max-width:840px">
@@ -1082,7 +1155,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <li><a href="#privacy">Privacy Policy</a></li><li><a href="#terms">Terms of Service</a></li>
     </ul></div>
   </div>
-  <div class="foot-base"><span id="footBaseL"></span><span id="footBaseR"></span></div>
+  <div class="foot-base"><span id="footBaseL"></span><span class="foot-base-r"><span id="footBaseR"></span><a class="foot-admin" href="admin.html">Admin</a></span></div>
   <p class="foot-credits">Photos: Tima Miroshnichenko, Yaroslav Shuraev, Yan Krukau, Keira Burton, Andrea Piacquadio, Armin Rimoldi and Andy Barbour via Pexels.</p>
 </div></footer>
 
@@ -1111,10 +1184,12 @@ function $(id){ return document.getElementById(id); }
 var ALIAS = { "": "home", "home": "home", "services": "services", "pricing": "services",
   "calculator": "services", "helpers": "helpers", "become-helper": "helpers",
   "writing": "writing", "writing-check": "writing", "request": "request",
-  "survey": "request", "faq": "home", "privacy": "privacy", "terms": "terms" };
+  "survey": "request", "faq": "home", "login": "login", "register": "register",
+  "privacy": "privacy", "terms": "terms" };
 var TITLES = { home: "StudyHuman — Human Academic Support for Every Level of Learning",
   services: "Services & Pricing — StudyHuman", helpers: "Helpers — StudyHuman",
   writing: "Writing Check — StudyHuman", request: "Request Help — StudyHuman",
+  login: "Log in — StudyHuman", register: "Sign up — StudyHuman",
   privacy: "Privacy Policy — StudyHuman", terms: "Terms of Service — StudyHuman" };
 function routeName(){
   var h = (location.hash || "").replace(/^#/, "");
@@ -1777,6 +1852,108 @@ function init(C){
     }
   }
   renderMyPayments();
+
+  /* ---------- accounts: log in / sign up ----------
+     Rides on the same Supabase project as the forms above when one is
+     configured: email + password auth through the project's Auth API,
+     and the session is stored in the same SB_SESSION_KEY slot the
+     submission helpers use — so a signed-in visitor's requests and
+     payments attach to their own account (RLS: user_id = auth.uid()).
+     When no backend is configured, the account lives on this device
+     only (name + email in localStorage, never the password) — the
+     same local fallback the rest of this static edition uses. */
+  var ACCOUNT_KEY = "studyhuman_account_v1";
+  function shAccount(){
+    try { var a = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null"); if (a && a.email) return a; } catch (e) {}
+    return null;
+  }
+  function shRenderAuth(){
+    var acct = shAccount();
+    Array.prototype.forEach.call(document.querySelectorAll(".auth-out"), function(el){ el.hidden = !!acct; });
+    Array.prototype.forEach.call(document.querySelectorAll(".auth-in"), function(el){ el.hidden = !acct; });
+    if (acct) {
+      var label = acct.name || acct.email;
+      Array.prototype.forEach.call(document.querySelectorAll(".auth-user-label"), function(el){ el.textContent = label; });
+    }
+  }
+  function shSetAccount(a){
+    try { if (a) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(a)); else localStorage.removeItem(ACCOUNT_KEY); } catch (e) {}
+    shRenderAuth();
+  }
+  function shAuthPost(path, body){
+    return fetch(SB.url + path, { method: "POST",
+        headers: { "apikey": SB.anonKey, "Content-Type": "application/json" },
+        body: JSON.stringify(body) })
+      .then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(d){
+          if (!r.ok) throw new Error(d.msg || d.error_description || d.error || ("Request failed (" + r.status + ")"));
+          return d;
+        });
+      });
+  }
+  function shSignUp(name, email, password, level){
+    if (!SB) { shSetAccount({ name: name, email: email, level: level || "", local: true }); return Promise.resolve({ confirm: false }); }
+    return shAuthPost("/auth/v1/signup", { email: email, password: password,
+        data: { full_name: name, academic_level: level || "" } })
+      .then(function(d){
+        if (d && d.access_token) { sbSaveSession(d); shSetAccount({ name: name, email: email, level: level || "" }); return { confirm: false }; }
+        return { confirm: true }; /* project requires email confirmation — no session yet */
+      });
+  }
+  function shSignIn(email, password){
+    if (!SB) {
+      var prev = shAccount();
+      shSetAccount({ name: (prev && prev.email === email) ? (prev.name || "") : "", email: email, local: true });
+      return Promise.resolve({});
+    }
+    return shAuthPost("/auth/v1/token?grant_type=password", { email: email, password: password })
+      .then(function(d){
+        sbSaveSession(d);
+        var meta = (d.user && d.user.user_metadata) || {};
+        shSetAccount({ name: meta.full_name || "", email: email });
+      });
+  }
+  function shSignOut(){
+    var stored = SB ? sbStoredSession() : null;
+    if (SB && stored) {
+      fetch(SB.url + "/auth/v1/logout", { method: "POST", headers: sbHeaders(stored) }).catch(function(){});
+      try { localStorage.removeItem(SB_SESSION_KEY); } catch (e) {}
+    }
+    shSetAccount(null);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".auth-signout"), function(b){
+    b.addEventListener("click", function(){ shSignOut(); });
+  });
+  if ($("rg-level")) fillSelect($("rg-level"), C.wcLevels);
+  var loginForm = $("loginForm");
+  if (loginForm) loginForm.addEventListener("submit", function(e){
+    e.preventDefault(); hideErr("li-err");
+    var email = $("li-email").value.trim(), pw = $("li-password").value;
+    if (!validEmail(email)) { showErr("li-err", "Enter a valid email address."); return; }
+    if (!pw) { showErr("li-err", "Enter your password."); return; }
+    shSignIn(email, pw).then(function(){
+      $("li-done").textContent = "Welcome back — you are logged in.";
+      location.hash = "#request";
+    }).catch(function(ex){ showErr("li-err", ex.message || "Could not log you in — please try again."); });
+  });
+  var registerForm = $("registerForm");
+  if (registerForm) registerForm.addEventListener("submit", function(e){
+    e.preventDefault(); hideErr("rg-err");
+    var name = $("rg-name").value.trim(), email = $("rg-email").value.trim(),
+        pw = $("rg-password").value, level = $("rg-level").value;
+    if (!name) { showErr("rg-err", "Enter your full name."); return; }
+    if (!validEmail(email)) { showErr("rg-err", "Enter a valid email address."); return; }
+    if (!pw || pw.length < 6) { showErr("rg-err", "Choose a password of at least 6 characters."); return; }
+    shSignUp(name, email, pw, level).then(function(res){
+      if (res.confirm) {
+        $("rg-done").textContent = "Account created — check your email to confirm it, then log in.";
+      } else {
+        $("rg-done").textContent = "Welcome to StudyHuman — your account is ready.";
+        location.hash = "#request";
+      }
+    }).catch(function(ex){ showErr("rg-err", ex.message || "Could not create your account — please try again."); });
+  });
+  shRenderAuth();
 
   function rqRenderPaypal(amount){
     var wrap = $("rq-pay");

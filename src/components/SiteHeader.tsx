@@ -39,7 +39,7 @@ export function SiteHeader() {
             <Link to="/login">Log in</Link>
           </Button>
           <Button asChild size="sm" className="gradient-hero text-primary-foreground shadow-soft">
-            <Link to="/register">Get started</Link>
+            <Link to="/register">Sign up</Link>
           </Button>
         </div>
         <button
@@ -68,7 +68,7 @@ export function SiteHeader() {
                 <Link to="/login" onClick={() => setOpen(false)}>Log in</Link>
               </Button>
               <Button asChild size="sm" className="flex-1 gradient-hero text-primary-foreground">
-                <Link to="/register" onClick={() => setOpen(false)}>Get started</Link>
+                <Link to="/register" onClick={() => setOpen(false)}>Sign up</Link>
               </Button>
             </div>
           </div>

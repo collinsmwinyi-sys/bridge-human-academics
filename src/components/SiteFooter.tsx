@@ -66,7 +66,10 @@ export function SiteFooter() {
         </div>
         <div className="mt-12 flex flex-col items-start justify-between gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
           <p>© 2026 StudyHuman. All rights reserved.</p>
-          <p>Made for learners worldwide.</p>
+          <div className="flex items-center gap-4">
+            <p>Made for learners worldwide.</p>
+            <Link to="/admin" className="hover:text-foreground">Admin</Link>
+          </div>
         </div>
       </div>
     </footer>
