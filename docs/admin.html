@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>StudyHuman Control Panel — Edit Your Website</title>
 <meta name="description" content="Visual control panel for the StudyHuman website. Edit content in simple forms, preview live, download the updated content.json.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎓%3C/text%3E%3C/svg%3E">
 <!--
   StudyHuman CONTROL PANEL.
   This page edits content.json — the single file the website (index.html)
@@ -174,14 +175,14 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
           <h2>Basics</h2>
           <p class="sub">The enquiry inbox and the referral banner at the very top of the site.</p>
           <div class="fgrid">
-            <div><label class="flabel" for="f-email">Contact email (all enquiries go here)</label><input id="f-email" type="email" data-bind="contactEmail"></div>
+            <div><label class="flabel" for="f-email">Contact email (shown in the site footer)</label><input id="f-email" type="email" data-bind="contactEmail"></div>
             <div><label class="flabel" for="f-banner">Banner text</label><input id="f-banner" data-bind="bannerText"></div>
           </div>
         </div>
 
         <div class="card">
           <h2>Connections (backend &amp; payments)</h2>
-          <p class="sub">Optional switches that connect the live site to real services. <b>Leave a field blank to keep that feature off</b> — with all three blank the site stays in demo mode: requests are prepared as email enquiries and no payment buttons appear. Values are saved into content.json when you Download, like everything else here. Setup steps are in the repo's BACKEND_SETUP.md.</p>
+          <p class="sub">Optional switches that connect the live site to real services. The Supabase values are already filled in — the live site submits requests on-site to the backend (there is no email-enquiry mode). <b>Leave the PayPal field blank to keep payments off</b> — no payment buttons appear until a client ID is saved here. Values are saved into content.json when you Download, like everything else here. Setup steps are in the repo's BACKEND_SETUP.md.</p>
           <div class="fgrid">
             <div><label class="flabel" for="f-sburl">Supabase project URL</label><input id="f-sburl" type="url" placeholder="https://your-project.supabase.co" data-bind="supabase.url"></div>
             <div><label class="flabel" for="f-sbkey">Supabase anon key (public)</label><input id="f-sbkey" placeholder="Paste the anon / publishable key" data-bind="supabase.anonKey"></div>
@@ -266,7 +267,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
             <p id="pvSvcBlurb"></p>
             <p class="price" id="pvSvcPrice"></p>
           </div>
-          <p style="font-size:13px;color:var(--muted-fg);margin-top:14px">Enquiries go to: <b id="pvEmail" style="color:var(--fg)"></b></p>
+          <p style="font-size:13px;color:var(--muted-fg);margin-top:14px">Contact email: <b id="pvEmail" style="color:var(--fg)"></b></p>
         </div>
       </div>
     </div>
@@ -291,8 +292,12 @@ function status(msg, ok){
   var s = $("status"); s.textContent = msg; s.className = "status show " + (ok ? "ok" : "bad");
 }
 function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+var fieldSeq = 0;
 function field(labelText, input){
   var wrap = el("div"), lab = el("label", "flabel", labelText);
+  /* Dynamically created inputs have no id, so lab.htmlFor pointed at
+     nothing and the labels were unassociated. Give each input an id. */
+  if (input && !input.id) input.id = "dyn-field-" + (++fieldSeq);
   lab.htmlFor = input.id; wrap.appendChild(lab); wrap.appendChild(input);
   return wrap;
 }
@@ -430,8 +435,11 @@ function buildHelpers(){
     var g = grid();
     g.appendChild(field("Name", wire(textInput(h.name), null, function(inp){ h.name = inp.value; })));
     g.appendChild(field("Role / credentials", wire(textInput(h.role), null, function(inp){ h.role = inp.value; })));
-    g.appendChild(field("Rating (e.g. 4.9)", wire(numInput(h.rating), null, function(inp){ h.rating = Number(inp.value) || 0; })));
-    g.appendChild(field("Sessions completed", wire(numInput(h.sessions), null, function(inp){ h.sessions = Number(inp.value) || 0; })));
+    /* Rating/sessions are optional and the site renders a ★ rating
+       whenever a numeric rating exists — a blank field must REMOVE the
+       property, never store 0 (which would print a fabricated "0.0"). */
+    g.appendChild(field("Rating (e.g. 4.9 — leave blank for none)", wire(numInput(h.rating), null, function(inp){ if (inp.value.trim() === "") delete h.rating; else h.rating = Number(inp.value) || 0; })));
+    g.appendChild(field("Sessions completed (leave blank for none)", wire(numInput(h.sessions), null, function(inp){ if (inp.value.trim() === "") delete h.sessions; else h.sessions = Number(inp.value) || 0; })));
     box.appendChild(g);
     var t = field("Tags (comma separated)", wire(textInput((h.tags || []).join(", ")), null, function(inp){
       h.tags = inp.value.split(",").map(function(x){ return x.trim(); }).filter(Boolean);
@@ -466,7 +474,7 @@ var BLANKS = {
   stats: function(){ return { value: "0", label: "New stat" }; },
   calcServices: function(){ return { name: "New service", base: 10, unit: "pages" }; },
   services: function(){ return { icon: "📘", title: "New service", blurb: "Describe this service." }; },
-  helpers: function(){ return { name: "New Helper", role: "Qualification · Subject", tags: [], rating: 5.0, sessions: 0 }; },
+  helpers: function(){ return { name: "New Helper", role: "Qualification · Subject", tags: [] }; },
   faqs: function(){ return { q: "New question?", a: "Answer." }; },
   testimonials: function(){ return { q: "A kind quote.", a: "Name, Level, Country" }; }
 };
