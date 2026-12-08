@@ -1,4 +1,4 @@
-import { recordPayment } from "./data";
+import { recordPayment, verifyPayment } from "./data";
 
 /**
  * PayPal Checkout (Smart Buttons) — StudyHuman's only payment
@@ -18,9 +18,11 @@ import { recordPayment } from "./data";
  *
  * Honesty rule: a capture completed in the browser is NOT proof of
  * payment. Captures are recorded through the data layer with status
- * 'pending_verification'; only a server-side check against PayPal's
- * API (Supabase Edge Function or the VPS server, using the secret
- * key) may mark a payment verified. See FOLLOW_UP.md.
+ * 'pending_verification', then the verify-paypal Edge Function is
+ * asked to re-check the capture against PayPal's API (only it holds
+ * the secret key); the caller is told the outcome — 'verified' only
+ * when PayPal itself confirms, otherwise the payment stays pending.
+ * See FOLLOW_UP.md for the deploy order.
  */
 
 const clientId = import.meta.env.VITE_PAYPAL_CLIENT_ID as string | undefined;
@@ -104,6 +106,14 @@ export interface PaypalPaidInfo {
   captureId?: string;
   /** True when the capture was stored through the data layer. */
   recorded: boolean;
+  /**
+   * Server-side verification outcome: 'verified' only when PayPal
+   * itself confirmed the capture via the verify-paypal function;
+   * 'pending' when confirmation is still outstanding (or the function
+   * could not be reached); 'failed' when PayPal's answer contradicted
+   * the record; 'unrecorded' when the capture was not even stored.
+   */
+  verification: "verified" | "pending" | "failed" | "unrecorded";
 }
 
 export interface RenderPaypalOptions {
@@ -160,10 +170,24 @@ export async function renderPaypalButtons(
           payerEmail: details.payer?.email_address,
           rawCapture: details,
         });
+        let verification: PaypalPaidInfo["verification"] = "unrecorded";
+        if (result.ok && result.id) {
+          const verdict = await verifyPayment(result.id);
+          verification =
+            verdict.status === "verified"
+              ? "verified"
+              : verdict.status === "failed"
+                ? "failed"
+                : "pending";
+        } else if (result.ok) {
+          // Recorded locally only (demo mode): nothing can verify it.
+          verification = "pending";
+        }
         options.onPaid?.({
           orderId: data.orderID || details.id,
           captureId: capture?.id,
           recorded: result.ok,
+          verification,
         });
       } catch {
         options.onError?.(
