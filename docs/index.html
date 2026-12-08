@@ -751,9 +751,12 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
           </div>
           <div class="c-surveyBox" hidden>
             <div class="fgrid">
-              <div><label class="flabel" for="c-incentive">Incentive / participant (USD)</label><input id="c-incentive" type="number" min="0" value="0"></div>
+              <div><label class="flabel" for="c-minutes">Survey completion time (minutes)</label><input id="c-minutes" type="number" min="1" value="10"></div>
+              <div><label class="flabel" for="c-incentive">Incentive / participant (USD)</label><input id="c-incentive" type="number" min="0" step="any"></div>
               <div><label class="flabel" for="c-region">Target Country or Region</label><input id="c-region" type="text" placeholder="e.g. Global, EU, East Africa"></div>
             </div>
+            <p class="note" id="c-surveyFlag" hidden style="margin-top:10px"></p>
+            <p class="note" id="c-surveyNote" style="margin-top:10px"></p>
           </div>
         </div>
 
@@ -937,6 +940,25 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
           <div><label class="flabel" for="sv-time">Estimated completion time</label><input id="sv-time" placeholder="e.g. 8 minutes"></div>
           <div><label class="flabel" for="sv-incentive">Incentive / payment per participant</label><input id="sv-incentive" placeholder="e.g. $2"></div>
           <div><label class="flabel" for="sv-deadline">Deadline</label><input id="sv-deadline" type="date"></div>
+        </div>
+        <!-- participants calculator: the same Prolific-model survey
+             maths as the main calculator, two-way synced with the
+             survey form's sv-count / sv-incentive / sv-time fields -->
+        <div class="est-box" id="pc-box" style="margin-top:18px">
+          <p class="eyebrow" style="color:var(--muted-fg)">Participants Calculator</p>
+          <div class="fgrid" style="margin-top:12px">
+            <div><label class="flabel" for="pc-count">Number of participants</label><input id="pc-count" type="number" min="1" value="100"></div>
+            <div><label class="flabel" for="pc-minutes">Completion time (minutes)</label><input id="pc-minutes" type="number" min="1" value="10"></div>
+            <div><label class="flabel" for="pc-incentive">Incentive per participant (USD)</label><input id="pc-incentive" type="number" min="0" step="any" placeholder="0"></div>
+          </div>
+          <dl class="est-lines">
+            <div><dt id="pc-payLabel">Participant payments</dt><dd id="pc-pay">$0</dd></div>
+            <div><dt id="pc-feeLabel">Recruitment fee</dt><dd id="pc-fee">$0</dd></div>
+          </dl>
+          <p class="flabel" style="margin-top:14px">Estimated total</p>
+          <p class="amount" id="pc-amount" style="font-size:34px">$0 – $0</p>
+          <p class="note" id="pc-flag" hidden style="margin-top:8px"></p>
+          <p class="note" style="margin-top:8px" id="pc-note"></p>
         </div>
         <div style="margin-top:18px"><label class="flabel" for="sv-link">Survey link</label><input id="sv-link" type="url" placeholder="https://..."></div>
         <div style="margin-top:18px"><label class="flabel" for="sv-notes">Additional notes</label><textarea id="sv-notes" rows="4" placeholder="Eligibility criteria, exclusions, screening questions, etc."></textarea></div>
@@ -1172,7 +1194,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 /* Embedded fallback copy of content.json — used only if the fetch of
    content.json fails (e.g. this file is opened via file://). It is generated
    from content.json and must stay identical to it. */
-var EMBEDDED_CONTENT = {"bannerText":"Share StudyHuman and earn credits worth 15% of what your referred friend pays.","calc":{"deadlines":{"24-48 Hours":1.5,"3-6 Days":1.2,"7+ Days":1,"Under 24 Hours":2},"extras":[{"cost":5,"label":"Plagiarism and originality review"},{"cost":5,"label":"Citation review"},{"cost":5,"label":"Formatting support"},{"cost":10,"label":"Detailed feedback report"},{"cost":10,"label":"Presentation notes"},{"cost":15,"label":"Data interpretation guidance"}],"levels":{"College":0.9,"High School":0.8,"Master's":1.25,"PhD":1.5,"Undergraduate":1},"minFloor":5,"note":"This is an estimate. Final pricing is confirmed by a human helper after review.","pageHint":"Use 275 words as one page.","rangeFactor":1.35,"services":[{"base":12,"name":"Essay & Paper Writing","unit":"pages"},{"base":0.75,"name":"Survey Participants","survey":true,"unit":"participants"},{"base":6,"name":"Editing & Proofreading","unit":"pages"},{"base":8,"name":"PowerPoint Presentations","unit":"slides"},{"base":15,"name":"Data Analysis & Maths","unit":"hours"},{"base":6,"name":"AI Check & Humanizing","unit":"pages"}],"support":{"Advanced":1.25,"Standard":1,"Urgent Review":1.5}},"contactEmail":"hello@getstudyhuman.com","faqSection":{"eyebrow":"FAQ","heading":"Answers to common questions"},"faqs":[{"a":"Yes. A verified human writer writes your essay or paper from scratch, to your brief — original work, never AI-generated or copied. You remain responsible for how you use the work you receive.","q":"Will you write my essay for me?"},{"a":"Yes. Every helper is verified through credentials and an experience review.","q":"Are helpers real people?"},{"q":"How do payments work?","a":"Every request starts with a free estimate. You confirm the scope and the final price before any paid work begins, and payment is arranged with you at that point — no surprise charges, and nothing is taken before you agree."},{"a":"Yes. Our recruitment workflow includes informed consent, privacy controls, and optional ethics approval verification.","q":"Can I get survey participants ethically?"}],"finalCta":{"heading":"Ready to learn with a real human expert?","note":"Human support 24/7 · Verified helpers · Price confirmed before work begins · Written by humans — never AI-generated","text":"Submit your first request in minutes. Real people. Real academic support."},"footer":{"baseLeft":"© 2026 StudyHuman. All rights reserved.","baseRight":"Made for learners worldwide.","blurb":"Ethical, human academic support for students worldwide — from high school to PhD."},"helperLevels":["Bachelor's","Master's","PhD","Postdoc","Professional"],"helperSection":{"eyebrow":"Apply as a helper","heading":"Share your expertise. Help students learn ethically.","policyCheck":"I agree to StudyHuman's original-work policy — I will produce original work of my own, never plagiarise, and never impersonate a student in an exam or test.","text":"Writers, editors, analysts, and academic mentors — join our verified global community."},"helpers":[{"name":"Research Methods Specialist","role":"Example profile · PhD-level support","tags":["Literature Reviews","APA","Qualitative"]},{"name":"Statistics & Data Coach","role":"Example profile · MSc-level support","tags":["SPSS","R","Regression"]},{"name":"Academic Writing Editor","role":"Example profile · MA-level support","tags":["Editing","Structure","Clarity"]}],"helpersSection":{"eyebrow":"Meet the helpers","heading":"The kinds of helpers you can request"},"hero":{"badge":"🛡 Real people. Original human work — never AI-generated.","ctas":[{"href":"#calculator","label":"Estimate Price →","style":"grad"},{"href":"#request","label":"Request Human Help","style":"outline"},{"href":"#survey","label":"Find Survey Participants","style":"outline"},{"href":"#become-helper","label":"Become a Helper","style":"outline"}],"headlineEm":"Academic Support","headlineTop":"Get Real Human","lede":"StudyHuman connects students from high school to PhD level with verified human helpers for essay and paper writing, editing and proofreading, survey participants, PowerPoint presentations, data analysis and maths, and AI check & humanizing.","points":["Human support available 24/7","Verified helpers","Price confirmed before work begins","Written by humans — never AI-generated","Support for learners worldwide"]},"howItWorks":{"eyebrow":"How matching works","heading":"From request to real human help in minutes","steps":[{"d":"Share your subject, level, deadline, and the type of support.","n":"01","t":"Tell us what you need"},{"d":"Get a transparent price before you commit.","n":"02","t":"See an instant estimate"},{"d":"We connect you to a real expert who fits your topic.","n":"03","t":"Match with a verified human helper"},{"d":"Approve the plan, then pay securely once scope is set.","n":"04","t":"Confirm scope, deadline, and payment"}]},"integrity":{"eyebrow":"Ethical human academic support","heading":"Original work, written by real people.","items":["100% original — checked for plagiarism","Written by humans — never AI-generated","No exam impersonation","No guaranteed grades","Clear scope on every request","Private and confidential"],"text":"StudyHuman's helpers write original essays and papers from scratch, edit and proofread, build presentations, work through data analysis and maths, recruit survey participants, and check and humanize writing. Every piece of work is produced by a real person. You remain responsible for how you use the work you receive."},"levelsInfo":[{"d":"Core subjects, exam prep, study skills.","t":"High School"},{"d":"Coursework guidance, technical concepts, projects.","t":"College"},{"d":"Essays, lab reports, citations, research methods.","t":"Undergraduate"},{"d":"Thesis structure, literature reviews, data analysis.","t":"Master's"},{"d":"Dissertation coaching, methodology, publication support.","t":"PhD"}],"levelsSection":{"eyebrow":"Academic Levels","heading":"Support for every stage of learning"},"paypalClientId":"","pricingSection":{"eyebrow":"Pricing","heading":"Transparent pricing, scoped to your needs","text":"You pay for human writing, feedback, and expert time — original work, scoped before you commit."},"requestSection":{"eyebrow":"Request academic help","heading":"Tell us what you need — we'll match you with a real expert","integrityCheck":"I understand that StudyHuman's helpers produce original, human-written work, and that I am responsible for how I use the work I receive.","steps":["1 · Choose service","2 · Add details","3 · Review estimate","4 · Your details","5 · Confirmation"],"text":"Writing from scratch, editing, survey participants, presentations, data analysis and maths, and more."},"services":[{"blurb":"Original essays and papers written from scratch by a human writer, to your brief.","icon":"✍️","title":"Essay & Paper Writing"},{"blurb":"Connect with willing, ethical participants worldwide.","icon":"👥","title":"Survey Participants"},{"blurb":"Polish grammar, clarity, structure, and academic tone.","icon":"✒️","title":"Editing & Proofreading"},{"blurb":"Clear, well-structured slides with speaker notes, built around your topic.","icon":"🖥️","title":"PowerPoint Presentations"},{"blurb":"SPSS, R, Stata, Python, and maths — analysis worked through and explained.","icon":"📊","title":"Data Analysis & Maths"},{"blurb":"A human check for AI-like patterns, and humanizing that keeps your own voice.","icon":"🤖","title":"AI Check & Humanizing"}],"servicesSection":{"eyebrow":"Services","heading":"Everything you need — ethically delivered"},"stats":[{"value":"100% human","label":"Real helpers — never AI-written work"},{"value":"Verified","label":"Helpers reviewed before they can help"},{"value":"5 levels","label":"High school through to PhD"},{"value":"Integrity first","label":"Original work — written for you by humans"}],"supabase":{"anonKey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9iemtneHVsaXVzcWlyeHN3Z2ZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxMzY2NDMsImV4cCI6MjA5ODcxMjY0M30.-EqBjhK31LNK4n7Y2GmoJ2U2F8SSug9Rm0KZOEOQdVo","url":"https://obzkgxuliusqirxswgfg.supabase.co"},"surveyBand":{"eyebrow":"Survey Participants","heading":"Find real participants for your academic research","text":"Ethically recruit students and adults across countries — with informed consent, privacy protection, and clear incentives."},"surveyLevels":["Undergraduate","Master's","PhD","Independent Researcher"],"surveySection":{"consentCheck":"I will provide participants with informed consent, allow withdrawal at any time, and protect their privacy.","ethicsCheck":"My research has ethics approval (or does not require one).","ethicsNote":"All recruitment campaigns follow informed-consent and data-privacy standards. Participants opt in voluntarily and may withdraw at any time.","eyebrow":"Survey participants","heading":"Find Survey Participants","intro":"Need participants for your academic survey? StudyHuman helps students and researchers connect with real human participants for ethical, consent-based survey research. All survey participation must be voluntary, privacy-respecting, and based on clear informed consent."},"surveyStats":[{"k":"Consent","v":"Informed, always"},{"k":"Participation","v":"Voluntary — withdraw anytime"},{"k":"Privacy","v":"Protected by design"}],"testimonials":[{"q":"A real subject expert reads your work and explains their feedback, step by step — so you understand it, not just receive it.","a":""},{"q":"Clear scope and a confirmed price before any paid work begins. No surprise charges, ever.","a":""},{"q":"Original work, written for you by a real person — checked for plagiarism, and never AI-generated.","a":""}],"testimonialsSection":{"eyebrow":"Our promise","heading":"What you can expect"},"theme":"scholar","tiers":[{"badge":"Most popular","d":"Original essays and papers written from scratch by a human writer.","f":["Written to your brief and level","100% original — plagiarism-checked","Structured, referenced, and on deadline"],"featured":true,"p":"Custom quote","t":"Essay & Paper Writing"},{"d":"Polish grammar, clarity, structure, and academic tone.","f":["Track-changes feedback","Style guide compliance","Two revision rounds"],"p":"Custom quote","t":"Editing & Proofreading"},{"d":"Slides that make your argument clear and easy to present.","f":["Clean, consistent slide design","Speaker notes included","Charts and visuals organised"],"p":"Custom quote","t":"PowerPoint Presentations"},{"d":"Analysis and maths worked through and explained, step by step.","f":["SPSS, R, Stata, Python","Methods explained in plain language","Results interpreted for your write-up"],"p":"Custom quote","t":"Data Analysis & Maths"},{"d":"Ethical recruitment across regions.","f":["Informed consent flow","Targeted demographics","Quality screening"],"p":"Starting from $50","t":"Survey Participants"},{"d":"A human check for AI-like patterns, and humanizing that keeps your voice.","f":["AI-pattern review by a real person","Humanizing that keeps your voice","Originality and citation notes"],"p":"Starting from $10","t":"AI Check & Humanizing"}],"trust":["High School","Diploma","Undergraduate","Master's","PhD","Researchers"],"wcLevels":["High School","College or Certificate","Undergraduate","Master's","PhD"],"whyHuman":{"eyebrow":"Why human support","heading":"Because learning still happens between people","points":[{"d":"Helpers are verified academics, writers, and researchers — not chatbots.","t":"Real expertise"},{"d":"Feedback shaped to your level, topic, and goals.","t":"Personalized guidance"},{"d":"Every piece of work is written and checked by a real person — never generated by AI.","t":"Human, not AI"},{"d":"Track conversations, deliverables, and milestones transparently.","t":"Accountability"}]},"writingCheck":{"badge":"🛡 Human review, not blind AI detector results.","checks":[{"d":"Sentence rhythms and phrasing that often signal generated text.","icon":"🤖","t":"AI-like writing patterns"},{"d":"Overused stock phrases and recycled structures.","icon":"🔁","t":"Repetitive or generic phrasing"},{"d":"Writing that lacks a clear authorial perspective.","icon":"💬","t":"Weak personal voice"},{"d":"Logic gaps, weak transitions, and unfocused paragraphs.","icon":"🧭","t":"Unclear argument flow"},{"d":"Missing, inconsistent, or incorrectly formatted sources.","icon":"❝","t":"Citation and referencing issues"},{"d":"Text that reads unnaturally smooth or detached.","icon":"✨","t":"Overly polished or robotic tone"},{"d":"Claims that aren't backed by data, examples, or sources.","icon":"❓","t":"Missing evidence"},{"d":"Patterns that may concern instructors or reviewers.","icon":"🛡️","t":"Academic integrity risks"}],"consent":"I understand that StudyHuman does not guarantee 100% AI detection accuracy. This service provides human feedback on writing style, originality concerns, citation quality, structure, and academic integrity.","disclaimer":"AI detection tools can produce false positives and false negatives. StudyHuman does not claim to prove whether a text was written by AI. Instead, our reviewers provide careful human feedback on whether the writing sounds overly generic, robotic, unsupported, poorly cited, or inconsistent with academic expectations.","disclaimerTitle":"⚠ AI Detection Is Not Always Accurate","eyebrow":"AI Check & Humanizing","headingEm":"Humanizing","headingTop":"AI Check &","intro":"Get a human review of your writing to identify AI-like patterns, weak originality, unclear arguments, citation issues, and areas that need stronger human voice — or have a real person humanize AI-sounding text so it reads naturally, in your own voice.","reviewTypes":["Quick AI Writing Check","Detailed Human Originality Review","Citation and Source Review","Academic Tone Improvement","Full Writing Feedback","AI Humanizing"],"steps":[{"d":"Share the text you'd like reviewed — paste it directly or upload a document.","n":"01","t":"Upload or paste your writing"},{"d":"Tell us your level and what kind of human review you want.","n":"02","t":"Choose your academic level and review type"},{"d":"A real academic reviewer reads the writing carefully — no blind AI detector.","n":"03","t":"A verified human reviewer checks the work"},{"d":"Get notes on originality, tone, structure, citations, and improvement areas.","n":"04","t":"Receive structured feedback"}],"stepsEyebrow":"What we check","stepsHeading":"Eight angles, reviewed by a real person","tiers":[{"p":"Starting from $10","t":"Quick AI Writing Check"},{"p":"Custom Quote","t":"Detailed Human Originality Review"},{"p":"Starting from $15","t":"Citation and Source Review"},{"p":"Custom Quote","t":"Full Writing Feedback"},{"p":"Starting from $10","t":"AI Humanizing"}],"tiersEyebrow":"Pricing preview","tiersHeading":"Transparent, scoped to your review","tiersNote":"Pricing depends on document length, academic level, deadline, and review depth."}};
+var EMBEDDED_CONTENT = {"bannerText":"Share StudyHuman and earn credits worth 15% of what your referred friend pays.","calc":{"deadlines":{"24-48 Hours":1.5,"3-6 Days":1.2,"7+ Days":1,"Under 24 Hours":2},"extras":[{"cost":5,"label":"Plagiarism and originality review"},{"cost":5,"label":"Citation review"},{"cost":5,"label":"Formatting support"},{"cost":10,"label":"Detailed feedback report"},{"cost":10,"label":"Presentation notes"},{"cost":15,"label":"Data interpretation guidance"}],"levels":{"College":0.9,"High School":0.8,"Master's":1.25,"PhD":1.5,"Undergraduate":1},"minFloor":5,"note":"This is an estimate. Final pricing is confirmed by a human helper after review.","pageHint":"Use 275 words as one page.","rangeFactor":1.35,"services":[{"base":12,"name":"Essay & Paper Writing","unit":"pages"},{"base":0.75,"name":"Survey Participants","survey":true,"unit":"participants"},{"base":6,"name":"Editing & Proofreading","unit":"pages"},{"base":8,"name":"PowerPoint Presentations","unit":"slides"},{"base":15,"name":"Data Analysis & Maths","unit":"hours"},{"base":6,"name":"AI Check & Humanizing","unit":"pages"}],"support":{"Advanced":1.25,"Standard":1,"Urgent Review":1.5},"surveyPricing":{"feePercent":33.3,"hourlyMin":8,"hourlyRecommended":12}},"contactEmail":"hello@getstudyhuman.com","faqSection":{"eyebrow":"FAQ","heading":"Answers to common questions"},"faqs":[{"a":"Yes. A verified human writer writes your essay or paper from scratch, to your brief — original work, never AI-generated or copied. You remain responsible for how you use the work you receive.","q":"Will you write my essay for me?"},{"a":"Yes. Every helper is verified through credentials and an experience review.","q":"Are helpers real people?"},{"a":"Every request starts with a free estimate. You confirm the scope and the final price before any paid work begins, and payment is arranged with you at that point — no surprise charges, and nothing is taken before you agree.","q":"How do payments work?"},{"a":"Yes. Our recruitment workflow includes informed consent, privacy controls, and optional ethics approval verification.","q":"Can I get survey participants ethically?"}],"finalCta":{"heading":"Ready to learn with a real human expert?","note":"Human support 24/7 · Verified helpers · Price confirmed before work begins · Written by humans — never AI-generated","text":"Submit your first request in minutes. Real people. Real academic support."},"footer":{"baseLeft":"© 2026 StudyHuman. All rights reserved.","baseRight":"Made for learners worldwide.","blurb":"Ethical, human academic support for students worldwide — from high school to PhD."},"helperLevels":["Bachelor's","Master's","PhD","Postdoc","Professional"],"helperSection":{"eyebrow":"Apply as a helper","heading":"Share your expertise. Help students learn ethically.","policyCheck":"I agree to StudyHuman's original-work policy — I will produce original work of my own, never plagiarise, and never impersonate a student in an exam or test.","text":"Writers, editors, analysts, and academic mentors — join our verified global community."},"helpers":[{"name":"Research Methods Specialist","role":"Example profile · PhD-level support","tags":["Literature Reviews","APA","Qualitative"]},{"name":"Statistics & Data Coach","role":"Example profile · MSc-level support","tags":["SPSS","R","Regression"]},{"name":"Academic Writing Editor","role":"Example profile · MA-level support","tags":["Editing","Structure","Clarity"]}],"helpersSection":{"eyebrow":"Meet the helpers","heading":"The kinds of helpers you can request"},"hero":{"badge":"🛡 Real people. Original human work — never AI-generated.","ctas":[{"href":"#calculator","label":"Estimate Price →","style":"grad"},{"href":"#request","label":"Request Human Help","style":"outline"},{"href":"#survey","label":"Find Survey Participants","style":"outline"},{"href":"#become-helper","label":"Become a Helper","style":"outline"}],"headlineEm":"Academic Support","headlineTop":"Get Real Human","lede":"StudyHuman connects students from high school to PhD level with verified human helpers for essay and paper writing, editing and proofreading, survey participants, PowerPoint presentations, data analysis and maths, and AI check & humanizing.","points":["Human support available 24/7","Verified helpers","Price confirmed before work begins","Written by humans — never AI-generated","Support for learners worldwide"]},"howItWorks":{"eyebrow":"How matching works","heading":"From request to real human help in minutes","steps":[{"d":"Share your subject, level, deadline, and the type of support.","n":"01","t":"Tell us what you need"},{"d":"Get a transparent price before you commit.","n":"02","t":"See an instant estimate"},{"d":"We connect you to a real expert who fits your topic.","n":"03","t":"Match with a verified human helper"},{"d":"Approve the plan, then pay securely once scope is set.","n":"04","t":"Confirm scope, deadline, and payment"}]},"integrity":{"eyebrow":"Ethical human academic support","heading":"Original work, written by real people.","items":["100% original — checked for plagiarism","Written by humans — never AI-generated","No exam impersonation","No guaranteed grades","Clear scope on every request","Private and confidential"],"text":"StudyHuman's helpers write original essays and papers from scratch, edit and proofread, build presentations, work through data analysis and maths, recruit survey participants, and check and humanize writing. Every piece of work is produced by a real person. You remain responsible for how you use the work you receive."},"levelsInfo":[{"d":"Core subjects, exam prep, study skills.","t":"High School"},{"d":"Coursework guidance, technical concepts, projects.","t":"College"},{"d":"Essays, lab reports, citations, research methods.","t":"Undergraduate"},{"d":"Thesis structure, literature reviews, data analysis.","t":"Master's"},{"d":"Dissertation coaching, methodology, publication support.","t":"PhD"}],"levelsSection":{"eyebrow":"Academic Levels","heading":"Support for every stage of learning"},"paypalClientId":"","pricingSection":{"eyebrow":"Pricing","heading":"Transparent pricing, scoped to your needs","text":"You pay for human writing, feedback, and expert time — original work, scoped before you commit."},"requestSection":{"eyebrow":"Request academic help","heading":"Tell us what you need — we'll match you with a real expert","integrityCheck":"I understand that StudyHuman's helpers produce original, human-written work, and that I am responsible for how I use the work I receive.","steps":["1 · Choose service","2 · Add details","3 · Review estimate","4 · Your details","5 · Confirmation"],"text":"Writing from scratch, editing, survey participants, presentations, data analysis and maths, and more."},"services":[{"blurb":"Original essays and papers written from scratch by a human writer, to your brief.","icon":"✍️","title":"Essay & Paper Writing"},{"blurb":"Connect with willing, ethical participants worldwide.","icon":"👥","title":"Survey Participants"},{"blurb":"Polish grammar, clarity, structure, and academic tone.","icon":"✒️","title":"Editing & Proofreading"},{"blurb":"Clear, well-structured slides with speaker notes, built around your topic.","icon":"🖥️","title":"PowerPoint Presentations"},{"blurb":"SPSS, R, Stata, Python, and maths — analysis worked through and explained.","icon":"📊","title":"Data Analysis & Maths"},{"blurb":"A human check for AI-like patterns, and humanizing that keeps your own voice.","icon":"🤖","title":"AI Check & Humanizing"}],"servicesSection":{"eyebrow":"Services","heading":"Everything you need — ethically delivered"},"stats":[{"label":"Real helpers — never AI-written work","value":"100% human"},{"label":"Helpers reviewed before they can help","value":"Verified"},{"label":"High school through to PhD","value":"5 levels"},{"label":"Original work — written for you by humans","value":"Integrity first"}],"supabase":{"anonKey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9iemtneHVsaXVzcWlyeHN3Z2ZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxMzY2NDMsImV4cCI6MjA5ODcxMjY0M30.-EqBjhK31LNK4n7Y2GmoJ2U2F8SSug9Rm0KZOEOQdVo","url":"https://obzkgxuliusqirxswgfg.supabase.co"},"surveyBand":{"eyebrow":"Survey Participants","heading":"Find real participants for your academic research","text":"Ethically recruit students and adults across countries — with informed consent, privacy protection, and clear incentives."},"surveyLevels":["Undergraduate","Master's","PhD","Independent Researcher"],"surveySection":{"consentCheck":"I will provide participants with informed consent, allow withdrawal at any time, and protect their privacy.","ethicsCheck":"My research has ethics approval (or does not require one).","ethicsNote":"All recruitment campaigns follow informed-consent and data-privacy standards. Participants opt in voluntarily and may withdraw at any time.","eyebrow":"Survey participants","heading":"Find Survey Participants","intro":"Need participants for your academic survey? StudyHuman helps students and researchers connect with real human participants for ethical, consent-based survey research. All survey participation must be voluntary, privacy-respecting, and based on clear informed consent."},"surveyStats":[{"k":"Consent","v":"Informed, always"},{"k":"Participation","v":"Voluntary — withdraw anytime"},{"k":"Privacy","v":"Protected by design"}],"testimonials":[{"a":"","q":"A real subject expert reads your work and explains their feedback, step by step — so you understand it, not just receive it."},{"a":"","q":"Clear scope and a confirmed price before any paid work begins. No surprise charges, ever."},{"a":"","q":"Original work, written for you by a real person — checked for plagiarism, and never AI-generated."}],"testimonialsSection":{"eyebrow":"Our promise","heading":"What you can expect"},"theme":"scholar","tiers":[{"badge":"Most popular","d":"Original essays and papers written from scratch by a human writer.","f":["Written to your brief and level","100% original — plagiarism-checked","Structured, referenced, and on deadline"],"featured":true,"p":"Custom quote","t":"Essay & Paper Writing"},{"d":"Polish grammar, clarity, structure, and academic tone.","f":["Track-changes feedback","Style guide compliance","Two revision rounds"],"p":"Custom quote","t":"Editing & Proofreading"},{"d":"Slides that make your argument clear and easy to present.","f":["Clean, consistent slide design","Speaker notes included","Charts and visuals organised"],"p":"Custom quote","t":"PowerPoint Presentations"},{"d":"Analysis and maths worked through and explained, step by step.","f":["SPSS, R, Stata, Python","Methods explained in plain language","Results interpreted for your write-up"],"p":"Custom quote","t":"Data Analysis & Maths"},{"d":"Ethical recruitment across regions.","f":["Informed consent flow","Targeted demographics","Quality screening"],"p":"Starting from $50","t":"Survey Participants"},{"d":"A human check for AI-like patterns, and humanizing that keeps your voice.","f":["AI-pattern review by a real person","Humanizing that keeps your voice","Originality and citation notes"],"p":"Starting from $10","t":"AI Check & Humanizing"}],"trust":["High School","Diploma","Undergraduate","Master's","PhD","Researchers"],"wcLevels":["High School","College or Certificate","Undergraduate","Master's","PhD"],"whyHuman":{"eyebrow":"Why human support","heading":"Because learning still happens between people","points":[{"d":"Helpers are verified academics, writers, and researchers — not chatbots.","t":"Real expertise"},{"d":"Feedback shaped to your level, topic, and goals.","t":"Personalized guidance"},{"d":"Every piece of work is written and checked by a real person — never generated by AI.","t":"Human, not AI"},{"d":"Track conversations, deliverables, and milestones transparently.","t":"Accountability"}]},"writingCheck":{"badge":"🛡 Human review, not blind AI detector results.","checks":[{"d":"Sentence rhythms and phrasing that often signal generated text.","icon":"🤖","t":"AI-like writing patterns"},{"d":"Overused stock phrases and recycled structures.","icon":"🔁","t":"Repetitive or generic phrasing"},{"d":"Writing that lacks a clear authorial perspective.","icon":"💬","t":"Weak personal voice"},{"d":"Logic gaps, weak transitions, and unfocused paragraphs.","icon":"🧭","t":"Unclear argument flow"},{"d":"Missing, inconsistent, or incorrectly formatted sources.","icon":"❝","t":"Citation and referencing issues"},{"d":"Text that reads unnaturally smooth or detached.","icon":"✨","t":"Overly polished or robotic tone"},{"d":"Claims that aren't backed by data, examples, or sources.","icon":"❓","t":"Missing evidence"},{"d":"Patterns that may concern instructors or reviewers.","icon":"🛡️","t":"Academic integrity risks"}],"consent":"I understand that StudyHuman does not guarantee 100% AI detection accuracy. This service provides human feedback on writing style, originality concerns, citation quality, structure, and academic integrity.","disclaimer":"AI detection tools can produce false positives and false negatives. StudyHuman does not claim to prove whether a text was written by AI. Instead, our reviewers provide careful human feedback on whether the writing sounds overly generic, robotic, unsupported, poorly cited, or inconsistent with academic expectations.","disclaimerTitle":"⚠ AI Detection Is Not Always Accurate","eyebrow":"AI Check & Humanizing","headingEm":"Humanizing","headingTop":"AI Check &","intro":"Get a human review of your writing to identify AI-like patterns, weak originality, unclear arguments, citation issues, and areas that need stronger human voice — or have a real person humanize AI-sounding text so it reads naturally, in your own voice.","reviewTypes":["Quick AI Writing Check","Detailed Human Originality Review","Citation and Source Review","Academic Tone Improvement","Full Writing Feedback","AI Humanizing"],"steps":[{"d":"Share the text you'd like reviewed — paste it directly or upload a document.","n":"01","t":"Upload or paste your writing"},{"d":"Tell us your level and what kind of human review you want.","n":"02","t":"Choose your academic level and review type"},{"d":"A real academic reviewer reads the writing carefully — no blind AI detector.","n":"03","t":"A verified human reviewer checks the work"},{"d":"Get notes on originality, tone, structure, citations, and improvement areas.","n":"04","t":"Receive structured feedback"}],"stepsEyebrow":"What we check","stepsHeading":"Eight angles, reviewed by a real person","tiers":[{"p":"Starting from $10","t":"Quick AI Writing Check"},{"p":"Custom Quote","t":"Detailed Human Originality Review"},{"p":"Starting from $15","t":"Citation and Source Review"},{"p":"Custom Quote","t":"Full Writing Feedback"},{"p":"Starting from $10","t":"AI Humanizing"}],"tiersEyebrow":"Pricing preview","tiersHeading":"Transparent, scoped to your review","tiersNote":"Pricing depends on document length, academic level, deadline, and review depth."}};
 </script>
 <script>
 /* ---------- router + chrome (works before content loads) ---------- */
@@ -1308,6 +1330,7 @@ if ((location.hash || "") === "#survey") window.__pendingPreset = "survey";
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
 function money(n){ return "$" + n.toLocaleString("en-US"); }
+function money2(n){ return "$" + (Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
 function fillSelect(el, names, firstBlank){
   el.innerHTML = (firstBlank ? '<option value="">Select…</option>' : "") +
     names.map(function(n){ return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
@@ -1354,6 +1377,11 @@ function init(C){
     if (!savedTheme) window.StudyHumanTheme.apply(C.theme, false);
   }
   function svcByName(name){ for (var i=0;i<C.calc.services.length;i++) if (C.calc.services[i].name===name) return C.calc.services[i]; return C.calc.services[0]; }
+  /* Recommended per-participant incentive for a survey of the given
+     length, from the survey pricing config (hourlyRecommended). */
+  function surveyRecInc(minutes){ var SP = C.calc.surveyPricing || {}; return Math.round(minutes * (Number(SP.hourlyRecommended) || 12) / 60 * 100) / 100; }
+  function surveyModelLine(){ var SP = C.calc.surveyPricing || {}; var f = Number(SP.feePercent); if (!(f >= 0)) f = 33.3;
+    return "Priced like Prolific: participants are paid for their time (" + money(Number(SP.hourlyMin) || 8) + "–" + money(Number(SP.hourlyRecommended) || 12) + " per hour), plus a " + f + "% recruitment fee."; }
   function unitLabel(svc){ return { pages:"Number of Pages", hours:"Number of Hours", slides:"Number of Slides", participants:"Number of Participants" }[svc.unit] || "Quantity"; }
   /* Estimate formula — identical to the original app's src/lib/pricing.ts,
      with the flat add-on extras from PriceCalculator.tsx added on top.
@@ -1364,10 +1392,34 @@ function init(C){
        enforces — a hand-typed number must not run away (the number
        input alone allowed quantities in the millions). */
     var qty = Math.min(Math.max(1, Number(inp.quantity) || 1), QTY_MAX[svc.unit] || 100);
-    /* Survey pricing is per participant: level, deadline, and support
-       multipliers do not apply (the request form's survey path always
-       submits with the neutral values), so the calculator and the
-       request form agree on the same figure. */
+    /* Survey pricing follows the Prolific model, driven entirely by
+       C.calc.surveyPricing: participants are paid for their time at
+       an hourly rate (a floor and a recommended rate), and the
+       recruitment fee is a percentage on top of participant payments.
+       No level, deadline, or support multipliers. The displayed range
+       runs from the total priced at the floor incentive to the total
+       priced at the greater of the entered and recommended incentive;
+       an entered incentive below the floor is priced AT the floor.
+       Falls back to 10 minutes when no usable minutes are given. */
+    if (svc.survey) {
+      var SP = C.calc.surveyPricing || {};
+      var hMin = Number(SP.hourlyMin) || 8, hRec = Number(SP.hourlyRecommended) || 12;
+      var feePct = Number(SP.feePercent); if (!(feePct >= 0)) feePct = 33.3;
+      var mins = Number(inp.minutes); if (!(mins > 0)) mins = 10;
+      var floorInc = mins * hMin / 60, recInc = mins * hRec / 60;
+      var hasInc = !(inp.incentive == null || inp.incentive === "");
+      var enteredInc = hasInc ? Math.max(0, Number(inp.incentive) || 0) : null;
+      var effInc = Math.max(enteredInc == null ? recInc : enteredInc, floorInc);
+      var mult = 1 + feePct / 100;
+      var payments = qty * effInc, feeAmt = payments * feePct / 100;
+      var sMin = Math.max(C.calc.minFloor, Math.round(qty * floorInc * mult));
+      var sMax = Math.max(sMin, Math.round(qty * Math.max(effInc, recInc) * mult));
+      return { min: sMin, max: sMax, extrasTotal: 0, qty: qty, svc: svc,
+        survey: { minutes: mins, hourlyMin: hMin, hourlyRecommended: hRec, feePct: feePct,
+          floorInc: floorInc, recInc: recInc, enteredInc: enteredInc, effInc: effInc,
+          belowFloor: enteredInc != null && enteredInc < floorInc,
+          payments: payments, fee: feeAmt, total: payments + feeAmt } };
+    }
     var raw = svc.base * qty *
       (svc.survey ? 1 : (C.calc.levels[inp.level] || 1)) *
       (svc.survey ? 1 : (C.calc.deadlines[inp.deadline] || 1)) *
@@ -1496,7 +1548,7 @@ function init(C){
 
   /* ---------- calculator v2 (same math, itemized breakdown) ---------- */
   var CS = { service: "Editing & Proofreading", level: "Undergraduate", deadline: "7+ Days",
-             support: "Standard", quantity: 1, incentive: 0, region: "", extras: [] };
+             support: "Standard", quantity: 1, incentive: 0, region: "", extras: [], minutes: 10 };
   var QTY_MAX = { hours: 40, pages: 200, slides: 200, participants: 2000 };
   function buildChips(el, values, current, onPick, labelFn){
     el.innerHTML = values.map(function(v){
@@ -1514,7 +1566,12 @@ function init(C){
   /* service chips */
   var svcChipsEl = $("c-svcChips");
   svcChipsEl.innerHTML = C.calc.services.map(function(s){
-    return '<button type="button" class="svc-chip" aria-pressed="' + (s.name === CS.service ? "true" : "false") + '" data-v="' + esc(s.name) + '"><b>' + esc(s.name) + "</b><span>" + money(s.base) + " / " + esc(s.unit.replace(/s$/, "")) + "</span></button>";
+    /* Survey pricing is hourly (Prolific model), not the flat base —
+       the chip says so instead of quoting a per-participant price. */
+    var rate = (s.survey && C.calc.surveyPricing)
+      ? money(Number(C.calc.surveyPricing.hourlyMin) || 8) + "–" + money(Number(C.calc.surveyPricing.hourlyRecommended) || 12) + " / hour"
+      : money(s.base) + " / " + esc(s.unit.replace(/s$/, ""));
+    return '<button type="button" class="svc-chip" aria-pressed="' + (s.name === CS.service ? "true" : "false") + '" data-v="' + esc(s.name) + '"><b>' + esc(s.name) + "</b><span>" + rate + "</span></button>";
   }).join("");
   svcChipsEl.addEventListener("click", function(e){
     var b = e.target.closest ? e.target.closest("button[data-v]") : null;
@@ -1548,6 +1605,21 @@ function init(C){
   });
   $("c-incentive").addEventListener("input", function(){ CS.incentive = Number(this.value) || 0; renderCalc(); });
   $("c-region").addEventListener("input", function(){ CS.region = this.value; renderCalc(); });
+  /* Survey minutes + incentive prefilled at the recommended hourly
+     rate. When the minutes change, the incentive follows the new
+     recommendation — unless the visitor has changed it away from the
+     previous recommendation themselves. */
+  CS.incentive = surveyRecInc(CS.minutes);
+  var csPrevRec = CS.incentive;
+  $("c-incentive").value = CS.incentive;
+  setText("c-surveyNote", surveyModelLine());
+  $("c-minutes").addEventListener("input", function(){
+    CS.minutes = Math.max(1, Number(this.value) || 10);
+    var rec = surveyRecInc(CS.minutes);
+    if (Math.abs(CS.incentive - csPrevRec) < 0.001) { CS.incentive = rec; $("c-incentive").value = rec; }
+    csPrevRec = rec;
+    renderCalc();
+  });
   $("c-sumToggle").addEventListener("click", function(){
     var s = $("calcSummary"), open = s.classList.toggle("open");
     this.setAttribute("aria-expanded", open ? "true" : "false");
@@ -1556,6 +1628,17 @@ function init(C){
   function breakdown(inp){
     var svc = svcByName(inp.service), qty = Math.min(Math.max(1, Number(inp.quantity) || 1), QTY_MAX[svc.unit] || 100);
     var lines = [], run = svc.base * qty;
+    /* Survey lines come straight from calcEstimate's Prolific-model
+       result, so the breakdown can never disagree with the total. */
+    if (svc.survey) {
+      var est = calcEstimate(inp), sv = est.survey;
+      lines.push({ d: svc.name + " — " + est.qty + " participants × " + sv.minutes + " minutes", v: "" });
+      lines.push({ d: "Participant payments — " + money2(sv.effInc) + " per participant", v: money(Math.round(sv.payments)) });
+      lines.push({ d: "Recruitment fee — " + sv.feePct + "% of participant payments", v: "+ " + money(Math.round(sv.fee)) });
+      if (sv.belowFloor) lines.push({ d: "Incentive below the " + money(sv.hourlyMin) + "/hour minimum — priced at the minimum", v: "" });
+      if (inp.region && String(inp.region).trim()) lines.push({ d: "Target region", v: String(inp.region).trim() });
+      return lines;
+    }
     lines.push({ d: svc.name + " — " + money(svc.base) + " × " + qty + " " + svc.unit, v: money(Math.round(run)) });
     [["level", "Academic level"], ["deadline", "Deadline"], ["support", "Support level"]].forEach(function(pair){
       var table = pair[0] === "level" ? C.calc.levels : pair[0] === "deadline" ? C.calc.deadlines : C.calc.support;
@@ -1581,6 +1664,13 @@ function init(C){
     $("c-amount").textContent = money(est.min) + " – " + money(est.max);
     $("c-lines").innerHTML = breakdown(CS).map(function(l){ return "<div><dt>" + esc(l.d) + "</dt><dd>" + esc(l.v) + "</dd></div>"; }).join("");
     $("c-note").textContent = C.calc.note;
+    var sFlag = $("c-surveyFlag");
+    if (sFlag) {
+      if (isSurvey && est.survey && est.survey.belowFloor) {
+        sFlag.hidden = false;
+        sFlag.textContent = "That incentive is below the " + money(est.survey.hourlyMin) + "/hour minimum for a " + est.survey.minutes + "-minute survey — priced at the minimum (" + money2(est.survey.floorInc) + " per participant) instead.";
+      } else sFlag.hidden = true;
+    }
   }
   $("c-qtyRange").max = QTY_MAX[svcByName(CS.service).unit] || 100;
   renderCalc();
@@ -2014,10 +2104,15 @@ function init(C){
     return svcByName(rqService.value).survey ? "survey" : "general";
   }
   function parseMoney(v){ var n = parseFloat(String(v || "").replace(/[^0-9.]/g, "")); return isNaN(n) ? 0 : n; }
+  /* First number in a free-text completion time ("about 8 minutes"
+     → 8); null when there is none — calcEstimate then falls back to
+     10 minutes for survey pricing. */
+  function parseMinutes(v){ var m = String(v || "").match(/[0-9]+(?:\.[0-9]+)?/); return m ? Number(m[0]) : null; }
   function rqInput(){
     var mode = rqMode();
     if (mode === "survey") return { service: rqService.value, level: "Undergraduate", quantity: $("sv-count").value,
-      deadline: "7+ Days", support: "Standard", incentive: parseMoney($("sv-incentive").value), extras: [] };
+      deadline: "7+ Days", support: "Standard", minutes: parseMinutes($("sv-time").value),
+      incentive: $("sv-incentive").value.trim() === "" ? null : parseMoney($("sv-incentive").value), extras: [] };
     return { service: rqService.value, level: RQ.level, quantity: $("rq-qty").value,
       deadline: rqDeadline.value, support: rqSupport.value, incentive: 0, extras: rqCarriedExtras };
   }
@@ -2039,6 +2134,90 @@ function init(C){
   rqService.addEventListener("change", function(){ rqCarriedExtras = []; rqApplyMode(); });
   ["rq-qty", "sv-count", "sv-incentive"].forEach(function(id){ $(id).addEventListener("input", renderRqEst); });
   [rqDeadline, rqSupport].forEach(function(el){ el.addEventListener("change", renderRqEst); });
+
+  /* ---------- participants calculator (survey fields) ----------
+     A dedicated calculator for Survey Participants, sitting with the
+     survey form. It runs the very same calcEstimate survey maths as
+     the main calculator (the Prolific model from C.calc.surveyPricing:
+     participants paid per hour of survey time, recruitment fee on
+     top), so the two always agree. The incentive starts at the
+     recommended rate for the chosen minutes and follows it when the
+     minutes change — unless the visitor has set their own figure.
+     Two-way synced with the form's fields: participants ↔ sv-count,
+     incentive ↔ sv-incentive, minutes ↔ sv-time (whose first number
+     is read as the minutes). Programmatic value sets do not fire
+     "input", so the sync cannot loop. */
+  var pcSvc = null;
+  for (var pci = 0; pci < C.calc.services.length; pci++) if (C.calc.services[pci].survey) pcSvc = C.calc.services[pci];
+  var pcCount = $("pc-count"), pcMinutes = $("pc-minutes"), pcIncentive = $("pc-incentive");
+  var pcPrevRec = surveyRecInc(10);
+  function pcRender(){
+    if (!pcSvc || !pcCount || !pcMinutes || !pcIncentive) return;
+    var count = Math.max(1, parseInt(pcCount.value, 10) || 1);
+    var mins = Math.max(1, parseInt(pcMinutes.value, 10) || 10);
+    var est = calcEstimate({ service: pcSvc.name, level: "Undergraduate", quantity: count,
+      deadline: "7+ Days", support: "Standard", minutes: mins,
+      incentive: pcIncentive.value === "" ? null : Math.max(0, Number(pcIncentive.value) || 0), extras: [] });
+    var sv = est.survey;
+    setText("pc-payLabel", "Participant payments — " + money2(sv.effInc) + " × " + est.qty + " participants");
+    setText("pc-pay", money(Math.round(sv.payments)));
+    setText("pc-feeLabel", "Recruitment fee — " + sv.feePct + "% of participant payments");
+    setText("pc-fee", money(Math.round(sv.fee)));
+    setText("pc-amount", money(est.min) + " – " + money(est.max));
+    var flag = $("pc-flag");
+    if (flag) {
+      if (sv.belowFloor) {
+        flag.hidden = false;
+        flag.textContent = "That incentive is below the " + money(sv.hourlyMin) + "/hour minimum for a " + sv.minutes + "-minute survey — priced at the minimum (" + money2(sv.floorInc) + " per participant) instead.";
+      } else flag.hidden = true;
+    }
+    setText("pc-note", surveyModelLine());
+  }
+  function pcSyncFromCalc(){
+    if (!pcCount || !pcIncentive) return;
+    $("sv-count").value = pcCount.value;
+    $("sv-incentive").value = pcIncentive.value === "" ? "" : String(Math.max(0, Number(pcIncentive.value) || 0));
+    pcRender(); renderRqEst();
+  }
+  function pcSyncMinutesFromCalc(){
+    if (!pcMinutes) return;
+    var mins = Math.max(1, parseInt(pcMinutes.value, 10) || 10);
+    $("sv-time").value = mins + " minutes";
+    var rec = surveyRecInc(mins), cur = pcIncentive.value === "" ? null : Math.max(0, Number(pcIncentive.value) || 0);
+    if (cur == null || Math.abs(cur - pcPrevRec) < 0.001) pcIncentive.value = rec;
+    pcPrevRec = rec;
+    pcSyncFromCalc();
+  }
+  function pcSyncFromForm(){
+    if (!pcCount || !pcMinutes || !pcIncentive) return;
+    pcCount.value = $("sv-count").value;
+    var mins = parseMinutes($("sv-time").value);
+    if (mins) { pcMinutes.value = mins; pcPrevRec = surveyRecInc(mins); }
+    if ($("sv-incentive").value.trim() === "") {
+      /* No incentive given: the estimate prices at the recommended
+         rate — show that figure in the calculator so both sides
+         display the same numbers. */
+      var recNow = surveyRecInc(Math.max(1, parseInt(pcMinutes.value, 10) || 10));
+      pcIncentive.value = recNow; pcPrevRec = recNow;
+    } else pcIncentive.value = String(parseMoney($("sv-incentive").value));
+    pcRender();
+  }
+  if (pcCount && pcMinutes && pcIncentive) {
+    pcCount.addEventListener("input", pcSyncFromCalc);
+    pcIncentive.addEventListener("input", pcSyncFromCalc);
+    pcMinutes.addEventListener("input", pcSyncMinutesFromCalc);
+    $("sv-count").addEventListener("input", pcSyncFromForm);
+    $("sv-incentive").addEventListener("input", pcSyncFromForm);
+    $("sv-time").addEventListener("input", pcSyncFromForm);
+    /* Start coherent: with a fresh form, the calculator's starting
+       values (100 participants, 10 minutes, recommended incentive)
+       become the form's starting values too. */
+    if (!$("sv-count").value && !$("sv-time").value && !$("sv-incentive").value) {
+      pcIncentive.value = pcPrevRec;
+      $("sv-time").value = (parseInt(pcMinutes.value, 10) || 10) + " minutes";
+      pcSyncFromCalc();
+    } else pcSyncFromForm();
+  }
   function rqGeneralText(){
     var st = { service: rqService.value, helper: rqHelper.value, level: RQ.level, subject: $("rq-subject").value.trim(),
       quantity: $("rq-qty").value, deadline: rqDeadline.value, support: rqSupport.value, date: $("rq-date").value,
@@ -2194,7 +2373,7 @@ function init(C){
       RQ.level = CS.level;
       $("rq-qty").value = CS.quantity; rqDeadline.value = CS.deadline; rqSupport.value = CS.support;
     }
-    if (rqMode() === "survey") { $("sv-count").value = CS.quantity; if (CS.incentive) $("sv-incentive").value = CS.incentive; if (CS.region) $("sv-region").value = CS.region; }
+    if (rqMode() === "survey") { $("sv-count").value = CS.quantity; if (CS.incentive) $("sv-incentive").value = CS.incentive; if (CS.region) $("sv-region").value = CS.region; $("sv-time").value = CS.minutes + " minutes"; pcSyncFromForm(); }
     var est = calcEstimate(CS);
     var line = "Calculator estimate: " + money(est.min) + " – " + money(est.max) + " — " + CS.service + ", " + CS.level + ", " +
       CS.quantity + " " + svcByName(CS.service).unit + ", " + CS.deadline + ", " + CS.support +
