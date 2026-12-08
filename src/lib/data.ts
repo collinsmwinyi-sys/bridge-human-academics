@@ -562,8 +562,72 @@ export async function listMyRequests(): Promise<{ mode: DataMode; requests: MyRe
 
 /* ------------------------------- auth ------------------------------- */
 
+const LOCAL_USER_KEY = "studyhuman_local_user_v1";
+
+export interface CurrentUser {
+  email: string;
+  name?: string;
+}
+
+function saveLocalUser(user: CurrentUser): void {
+  try {
+    localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(user));
+  } catch {
+    // Storage unavailable — the demo flow still completes.
+  }
+}
+
+function readLocalUser(): CurrentUser | null {
+  try {
+    const raw = localStorage.getItem(LOCAL_USER_KEY);
+    const parsed = raw ? (JSON.parse(raw) as CurrentUser) : null;
+    return parsed && parsed.email ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function userFromSession(session: { user?: { email?: string | null; user_metadata?: Record<string, unknown> } } | null): CurrentUser | null {
+  const user = session?.user;
+  if (!user || !user.email) return null;
+  const name = user.user_metadata?.full_name;
+  return { email: user.email, name: typeof name === "string" && name ? name : undefined };
+}
+
+/** The signed-in user, if any. Supabase mode reads the real auth
+ *  session; local demo mode reads the on-device marker the sign-in /
+ *  sign-up flows below record (no password is ever stored). */
+export async function getCurrentUser(): Promise<CurrentUser | null> {
+  if (supabase) {
+    const { data } = await supabase.auth.getSession();
+    return userFromSession(data.session);
+  }
+  return readLocalUser();
+}
+
+/** Subscribe to signed-in state changes. Returns an unsubscribe
+ *  function. Supabase mode uses the client's auth listener; local
+ *  demo mode follows cross-tab storage changes (same-tab updates are
+ *  picked up by callers re-reading getCurrentUser after an action). */
+export function onCurrentUserChange(cb: (user: CurrentUser | null) => void): () => void {
+  if (supabase) {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      cb(userFromSession(session));
+    });
+    return () => data.subscription.unsubscribe();
+  }
+  const handler = (e: StorageEvent) => {
+    if (e.key === LOCAL_USER_KEY) cb(readLocalUser());
+  };
+  window.addEventListener("storage", handler);
+  return () => window.removeEventListener("storage", handler);
+}
+
 export async function signInWithEmail(email: string, password: string): Promise<WriteResult> {
-  if (!isSupabaseConfigured || !supabase) return { ok: true, mode: "local" };
+  if (!isSupabaseConfigured || !supabase) {
+    saveLocalUser({ email });
+    return { ok: true, mode: "local" };
+  }
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { ok: false, mode: "supabase", error: error.message };
   return { ok: true, mode: "supabase" };
@@ -580,7 +644,10 @@ export interface SignUpInput {
 }
 
 export async function signUpWithEmail(input: SignUpInput): Promise<WriteResult> {
-  if (!isSupabaseConfigured || !supabase) return { ok: true, mode: "local" };
+  if (!isSupabaseConfigured || !supabase) {
+    saveLocalUser({ email: input.email, name: input.fullName });
+    return { ok: true, mode: "local" };
+  }
   const { data, error } = await supabase.auth.signUp({
     email: input.email,
     password: input.password,
@@ -602,6 +669,11 @@ export async function signUpWithEmail(input: SignUpInput): Promise<WriteResult> 
 }
 
 export async function signOutUser(): Promise<void> {
+  try {
+    localStorage.removeItem(LOCAL_USER_KEY);
+  } catch {
+    // Nothing to clear.
+  }
   if (supabase) await supabase.auth.signOut();
 }
 
