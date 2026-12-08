@@ -6,26 +6,20 @@ PayPal Checkout wiring in sandbox/config-gated mode, README).
 The items below cannot be finished from the code side — each needs an
 account, a payment, a credential, or real-world content from the owner.
 
-## 1. Supabase project (backend go-live)
+## 1. Supabase project (backend go-live) — DONE for the static edition
 
-The database schema, security policies, and all app wiring are done.
-To switch the backend on:
+The project was created (December 2026, ref `obzkgxuliusqirxswgfg`),
+migrations 001–006 were all run, **Anonymous sign-ins** are enabled,
+and the static edition's `docs/content.json` carries the project URL
+and anon key — live submissions were proven end to end. What remains
+of this item:
 
-1. Create a Supabase project at https://supabase.com (owner's account).
-2. Run `supabase/migrations/001_studyhuman_backend.sql`, then
-   `002_security_hardening.sql`, then `003_payments.sql`, then
-   `004_writing_checks.sql`, then `005_request_file_storage.sql`, in
-   the project's SQL Editor. (Migration 005 creates the private
-   `request-files` Storage bucket from SQL; if the editor refuses
-   writes to the `storage` schema, create that bucket in the
-   Dashboard instead — see `BACKEND_SETUP.md` step 2.)
-3. Enable **Anonymous sign-ins** in Supabase → Authentication → Sign In /
-   Providers (so visitors can submit requests without an account), and
-   decide whether email confirmation is required for new accounts.
-4. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` wherever the
-   full app is hosted, then redeploy. For the static edition, put the
-   same two values in the `supabase` block of `docs/content.json`
-   (see `BACKEND_SETUP.md`).
+1. When the full `src/` app is deployed (item 3), set
+   `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in its hosting
+   environment so it uses the same project instead of local demo
+   mode.
+2. Owner decision still open: whether email confirmation is required
+   for new accounts (Authentication → Providers → Email).
 
 Full detail: `BACKEND_SETUP.md`.
 
@@ -68,11 +62,11 @@ no M-Pesa integration is being built for StudyHuman.
 
 The full application (`src/`, 14 routes) has never been publicly
 deployed — only the static edition in `docs/` is live. Plan: deploy the
-app to the owner's Truehost VPS once provisioning completes, alongside
-MatchWork, and point getstudyhuman.com at it. The build currently
-targets Cloudflare (Nitro/`wrangler.jsonc`); a Node/Nitro or static
-output for the VPS can be produced from the same source when the server
-is ready.
+app to the owner's Truehost VPS (provisioned December 2026, and
+MatchWork already runs on it), and point getstudyhuman.com at it. The
+build currently targets Cloudflare (Nitro/`wrangler.jsonc`); a
+Node/Nitro or static output for the VPS can be produced from the same
+source when the move is scheduled.
 
 ## 4. Real testimonials, stats, and helper profiles
 

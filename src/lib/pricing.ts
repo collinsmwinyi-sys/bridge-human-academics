@@ -1,12 +1,10 @@
 ﻿export type StudyHumanService =
-  | "Tutoring support"
-  | "Editing and Proofreading"
-  | "Research Guidance"
-  | "Data Analysis Guidance"
-  | "Formatting and Citations"
-  | "Presentation Support"
-  | "Survey Participant Recruitment"
-  | "Writing Check";
+  | "Essay & Paper Writing"
+  | "Survey Participants"
+  | "Editing & Proofreading"
+  | "PowerPoint Presentations"
+  | "Data Analysis & Maths"
+  | "AI Check & Humanizing";
 
 export type AcademicLevel =
   | "High School"
@@ -40,14 +38,12 @@ export interface PriceEstimate {
 }
 
 const serviceBasePrices: Record<StudyHumanService, number> = {
-  "Tutoring support": 10,
-  "Editing and Proofreading": 6,
-  "Research Guidance": 12,
-  "Data Analysis Guidance": 15,
-  "Formatting and Citations": 5,
-  "Presentation Support": 8,
-  "Survey Participant Recruitment": 0.75,
-  "Writing Check": 6,
+  "Essay & Paper Writing": 12,
+  "Survey Participants": 0.75,
+  "Editing & Proofreading": 6,
+  "PowerPoint Presentations": 8,
+  "Data Analysis & Maths": 15,
+  "AI Check & Humanizing": 6,
 };
 
 const academicLevelMultipliers: Record<AcademicLevel, number> = {

@@ -101,8 +101,7 @@ function Dashboard() {
             </div>
             <div className="rounded-2xl border border-border bg-card p-6 shadow-card">
               <h2 className="text-2xl">Profile</h2>
-              <p className="mt-2 text-sm text-muted-foreground">Manage your account, notification preferences, and payout methods.</p>
-              <Button variant="outline" className="mt-4 w-full">Open settings</Button>
+              <p className="mt-2 text-sm text-muted-foreground">Your account details live with your sign-in. Notification and payout settings are not available yet.</p>
             </div>
           </div>
         </div>

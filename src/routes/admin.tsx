@@ -35,11 +35,11 @@ function Admin() {
     { icon: CheckCircle2, k: "Completed projects", v: "4,902" },
     { icon: Settings, k: "Categories", v: "32" },
   ];
-  const applicants = [
+  const [applicants, setApplicants] = useState<{ name: string; area: string; country: string; status?: string }[]>([
     { name: "Dr. Mei Tan", area: "Statistics · PhD", country: "Singapore" },
     { name: "Carlos Rivera", area: "Sociology · MA", country: "Mexico" },
     { name: "Aisha Bello", area: "English Editing · MSc", country: "Nigeria" },
-  ];
+  ]);
 
   const [chats, setChats] = useState<ChatState[]>([]);
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
@@ -178,7 +178,7 @@ function Admin() {
           <div className="rounded-2xl border border-border bg-card p-6 shadow-card">
             <div className="flex items-center justify-between">
               <h2 className="text-2xl">Helper applications</h2>
-              <Badge className="bg-primary/10 text-primary">{applicants.length} pending</Badge>
+              <Badge className="bg-primary/10 text-primary">{applicants.filter((a) => !a.status).length} pending</Badge>
             </div>
             <div className="mt-4 divide-y divide-border">
               {applicants.map((a) => (
@@ -188,8 +188,14 @@ function Admin() {
                     <p className="text-xs text-muted-foreground">{a.area} · {a.country}</p>
                   </div>
                   <div className="flex gap-2">
-                    <Button size="sm" variant="outline">Reject</Button>
-                    <Button size="sm" className="gradient-hero text-primary-foreground">Approve</Button>
+                    {a.status ? (
+                      <Badge variant="outline">{a.status}</Badge>
+                    ) : (
+                      <>
+                        <Button size="sm" variant="outline" onClick={() => setApplicants((prev) => prev.map((x) => x.name === a.name ? { ...x, status: "Rejected" } : x))}>Reject</Button>
+                        <Button size="sm" className="gradient-hero text-primary-foreground" onClick={() => setApplicants((prev) => prev.map((x) => x.name === a.name ? { ...x, status: "Approved" } : x))}>Approve</Button>
+                      </>
+                    )}
                   </div>
                 </div>
               ))}

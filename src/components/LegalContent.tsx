@@ -4,11 +4,12 @@ import type { ReactNode } from "react";
  * Legal page copy for StudyHuman.
  *
  * Written for what the product actually is: a marketplace that connects
- * learners with independent human helpers for tutoring, editing and
- * proofreading, research guidance, data analysis guidance, presentation
- * support, writing feedback, and survey participant recruitment.
- * The academic-integrity position is stated plainly: helpers guide and
- * give feedback — they never complete a learner's assessed work.
+ * learners with independent human helpers for essay and paper writing,
+ * editing and proofreading, survey participants, PowerPoint presentations,
+ * data analysis and maths, and AI check & humanizing.
+ * The originality position is stated plainly: work is written by real
+ * people, helpers never sit exams or impersonate a learner, and clients
+ * remain responsible for how they use the work they receive.
  */
 
 export const LEGAL_CONTACT_EMAIL = "hello@getstudyhuman.com";
@@ -38,8 +39,8 @@ export function PrivacyContent() {
     <div>
       <p className="text-[15px] leading-relaxed text-muted-foreground">
         StudyHuman ("we", "us") operates a marketplace that connects learners with independent human
-        helpers for tutoring, editing and proofreading, research guidance, data analysis guidance,
-        presentation support, writing feedback, and survey participant recruitment. This policy
+        helpers for essay and paper writing, editing and proofreading, survey participants,
+        PowerPoint presentations, data analysis and maths, and AI check & humanizing. This policy
         explains what personal information we collect, why, and the choices you have. Questions
         about this policy can be sent to {LEGAL_CONTACT_EMAIL}.
       </p>
@@ -149,19 +150,19 @@ export function TermsContent() {
 
       <Section title="1. What StudyHuman is">
         <p>
-          StudyHuman connects learners with human helpers for tutoring and study coaching, editing
-          and proofreading, research guidance, data analysis guidance, formatting and citation
-          help, presentation support, writing feedback, and survey participant recruitment.
-          Helpers are independent providers, not employees of StudyHuman.
+          StudyHuman connects learners with human helpers for essay and paper writing, editing
+          and proofreading, survey participants, PowerPoint presentations, data analysis and
+          maths, and AI check & humanizing. Helpers are independent providers, not employees
+          of StudyHuman.
         </p>
       </Section>
 
       <Section title="2. Academic integrity — the core rule">
         <List
           items={[
-            "StudyHuman provides guidance, tutoring, feedback, and editing support only. Helpers never write, complete, or submit assessed work on a learner's behalf, never sit exams or tests for anyone, and never impersonate a learner.",
+            "Helpers produce original work written by a real person: essays and papers written from scratch to your brief, editing and proofreading, presentations, data analysis and maths, and AI check & humanizing. Helpers never sit exams or tests for anyone, and never impersonate a learner.",
             "You remain fully responsible for your own final submissions and for following your institution's academic integrity rules.",
-            "Requests that ask a helper to complete assessed work, write an assignment for submission, or otherwise breach academic integrity will be declined, and accounts involved may be closed.",
+            "Requests that ask a helper to sit an exam, impersonate you, or plagiarise existing work will be declined, and accounts involved may be closed.",
             "We do not guarantee grades, admissions, publication, or any other outcome.",
           ]}
         />
@@ -198,7 +199,7 @@ export function TermsContent() {
       <Section title="6. Helpers">
         <List
           items={[
-            "Helpers must hold the qualifications they claim, provide honest profiles, and follow the academic integrity rule in section 2 at all times.",
+            "Helpers must hold the qualifications they claim, provide honest profiles, and follow the originality and fair-use rules in section 2 at all times.",
             "We review helper applications and credentials, but learners should still use their own judgement; a helper profile is not a guarantee of any outcome.",
             "Helpers must keep learner information and materials confidential.",
           ]}

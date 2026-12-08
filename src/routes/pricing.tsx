@@ -5,23 +5,23 @@ import { Check, Zap } from "lucide-react";
 import { PriceCalculator } from "@/components/PriceCalculator";
 
 export const Route = createFileRoute("/pricing")({
-  head: () => ({ meta: [{ title: "Pricing — StudyHuman" }, { name: "description", content: "Fair, transparent pricing for tutoring, editing, research guidance, and survey recruitment." }]}),
+  head: () => ({ meta: [{ title: "Pricing — StudyHuman" }, { name: "description", content: "Fair, transparent pricing for writing from scratch, editing, presentations, data analysis, and survey recruitment." }]}),
   component: Pricing,
 });
 
 const tiers = [
-  { t: "Tutoring Support", p: "Starting from $10/hr", d: "Live, 1:1 subject coaching across all academic levels.", f: ["Verified subject experts","Flexible scheduling","Session recordings on request"] },
+  { t: "Essay & Paper Writing", p: "Custom quote", d: "Original essays and papers written from scratch by a human writer.", f: ["Written to your brief and level","100% original — plagiarism-checked","Structured, referenced, and on deadline"], featured: true },
   { t: "Editing & Proofreading", p: "Custom quote", d: "Polish grammar, clarity, structure, and academic tone.", f: ["Track-changes feedback","Style guide compliance","Two revision rounds"] },
-  { t: "Research Guidance", p: "Custom quote", d: "Methodology, literature, and framing support.", f: ["Topic refinement","Source curation","Outline & structure"], featured: true },
-  { t: "Data Analysis Guidance", p: "Custom quote", d: "Walkthroughs in SPSS, R, Stata, Python.", f: ["Test selection guidance","Interpretation coaching","Visualization advice"] },
-  { t: "Survey Participant Recruitment", p: "Starting from $50", d: "Ethical recruitment across regions.", f: ["Informed consent flow","Targeted demographics","Quality screening"] },
-  { t: "Premium Urgent Support", p: "Custom quote based on level, deadline, and complexity", d: "Fast-tracked matching for tight deadlines.", f: ["Priority queue","24/7 helper availability","Senior reviewer"] },
+  { t: "PowerPoint Presentations", p: "Custom quote", d: "Slides that make your argument clear and easy to present.", f: ["Clean, consistent slide design","Speaker notes included","Charts and visuals organised"] },
+  { t: "Data Analysis & Maths", p: "Custom quote", d: "Analysis and maths worked through and explained, step by step.", f: ["SPSS, R, Stata, Python","Methods explained in plain language","Results interpreted for your write-up"] },
+  { t: "Survey Participants", p: "Starting from $50", d: "Ethical recruitment across regions.", f: ["Informed consent flow","Targeted demographics","Quality screening"] },
+  { t: "AI Check & Humanizing", p: "Starting from $10", d: "A human check for AI-like patterns, and humanizing that keeps your voice.", f: ["AI-pattern review by a real person","Humanizing that keeps your voice","Originality and citation notes"] },
 ];
 
 function Pricing() {
   return (
     <PageShell>
-      <PageHeader eyebrow="Pricing" title="Transparent pricing, scoped to your needs" description="We never sell finished assignments. You pay for human guidance, feedback, and expert time." />
+      <PageHeader eyebrow="Pricing" title="Transparent pricing, scoped to your needs" description="You pay for human writing, feedback, and expert time — original work, scoped before you commit." />
       <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {tiers.map((t) => (

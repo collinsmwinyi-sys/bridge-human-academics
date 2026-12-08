@@ -8,14 +8,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { useEffect, useRef, useState } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState } from "react";
 import { PriceCalculator } from "@/components/PriceCalculator";
 import { submitSurveyRequest } from "@/lib/data";
+import { isPastDate, todayISO } from "@/lib/dates";
 import { isPaypalConfigured, renderPaypalButtons } from "@/lib/payments";
-import { calculateSupportEstimate, type AcademicLevel } from "@/lib/pricing";
+import { calculateSupportEstimate, getServiceBasePrice, type AcademicLevel } from "@/lib/pricing";
 
 export const Route = createFileRoute("/survey-recruitment")({
-  head: () => ({ meta: [{ title: "Survey participant recruitment — StudyHuman" }, { name: "description", content: "Ethically recruit real participants for academic surveys worldwide." }]}),
+  head: () => ({ meta: [{ title: "Survey Participants — StudyHuman" }, { name: "description", content: "Ethically recruit real participants for academic surveys worldwide." }]}),
   component: Page,
 });
 
@@ -52,17 +53,28 @@ function Page() {
       : "Undergraduate"
   ) as AcademicLevel;
   const surveyEstimate = calculateSupportEstimate({
-    serviceType: "Survey Participant Recruitment",
+    serviceType: "Survey Participants",
     academicLevel: pricingLevel,
     deadline: "7+ Days",
     quantity: participantTotal,
   });
   const amount = Math.round((surveyEstimate.minPrice + incentivePer * participantTotal) * 100) / 100;
 
+  /* Participants Calculator figures — the same pricing-module maths
+     the payment amount above uses, so the card and the charged total
+     can never disagree. The range applies the estimate's max price
+     to the recruitment fee only; incentives are fixed per head. */
+  const surveyRate = getServiceBasePrice("Survey Participants");
+  const incentiveTotal = Math.round(incentivePer * participantTotal);
+  const totalMin = surveyEstimate.minPrice + incentiveTotal;
+  const totalMax = surveyEstimate.maxPrice + incentiveTotal;
+  const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
+
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ethics) return toast.error("Please confirm the ethics statement.");
     if (!consent) return toast.error("Please confirm the consent statement.");
+    if (isPastDate(deadline)) return toast.error("Please pick a deadline that is a real date, today or later.");
     setSubmitting(true);
     const result = await submitSurveyRequest({
       researchTitle: title,
@@ -95,7 +107,7 @@ function Page() {
     paypalRendered.current = true;
     renderPaypalButtons(paypalRef.current, {
       amount,
-      description: `StudyHuman survey recruitment — ${title || "academic survey"}`,
+      description: `StudyHuman survey participants — ${title || "academic survey"}`,
       requestId: submittedId || undefined,
       onPaid: (info) => {
         setPaid(true);
@@ -120,6 +132,33 @@ function Page() {
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
           <p>All recruitment campaigns follow informed-consent and data-privacy standards. Participants opt in voluntarily and may withdraw at any time.</p>
         </div>
+        {/* Participants Calculator — shares the count/incentive state
+            with the request form below, so editing either side updates
+            both (two-way sync by construction). */}
+        <div className="mb-6 rounded-3xl border border-border bg-card p-8 shadow-card">
+          <h2 className="font-display text-2xl">Participants Calculator</h2>
+          <div className="mt-5 grid gap-5 sm:grid-cols-2">
+            <Wrap label="Number of participants">
+              <Input type="number" min={1} placeholder="e.g. 200" value={count} onChange={(e) => setCount(e.target.value)} />
+            </Wrap>
+            <Wrap label="Incentive per participant (USD)">
+              <Input type="number" min={0} step="any" placeholder="0" value={incentivePer ? String(incentivePer) : ""} onChange={(e) => setIncentive(e.target.value)} />
+            </Wrap>
+          </div>
+          <dl className="mt-6 space-y-2 text-sm">
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="text-muted-foreground">Recruitment fee — {usd(surveyRate)} × {participantTotal} participant{participantTotal === 1 ? "" : "s"}</dt>
+              <dd className="font-semibold">{usd(surveyEstimate.minPrice)}</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="text-muted-foreground">Participant incentives</dt>
+              <dd className="font-semibold">{usd(incentiveTotal)}</dd>
+            </div>
+          </dl>
+          <p className="mt-4 text-sm text-muted-foreground">Estimated total</p>
+          <p className="font-display text-4xl text-primary">{usd(totalMin)} – {usd(totalMax)}</p>
+          <p className="mt-3 text-sm text-muted-foreground">{usd(surveyRate)} per participant for recruitment, plus whatever incentive you offer each participant.</p>
+        </div>
         <form onSubmit={onSubmit} className="space-y-5 rounded-3xl border border-border bg-card p-8 shadow-card">
           <Wrap label="Research title"><Input placeholder="e.g. Mental health and remote learning" value={title} onChange={(e) => setTitle(e.target.value)} /></Wrap>
           <div className="grid gap-5 sm:grid-cols-2">
@@ -134,7 +173,7 @@ function Page() {
             <Wrap label="Participants needed"><Input type="number" placeholder="e.g. 200" value={count} onChange={(e) => setCount(e.target.value)} /></Wrap>
             <Wrap label="Estimated completion time"><Input placeholder="e.g. 8 minutes" value={completionTime} onChange={(e) => setCompletionTime(e.target.value)} /></Wrap>
             <Wrap label="Incentive / payment per participant"><Input placeholder="e.g. $2" value={incentive} onChange={(e) => setIncentive(e.target.value)} /></Wrap>
-            <Wrap label="Deadline"><Input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Wrap>
+            <Wrap label="Deadline"><Input type="date" min={todayISO()} value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Wrap>
           </div>
           <Wrap label="Survey link"><Input type="url" placeholder="https://..." value={link} onChange={(e) => setLink(e.target.value)} /></Wrap>
           <Wrap label="Additional notes"><Textarea rows={4} placeholder="Eligibility criteria, exclusions, screening questions, etc." value={notes} onChange={(e) => setNotes(e.target.value)} /></Wrap>
@@ -168,11 +207,18 @@ function Page() {
           </div>
         )}
       </section>
-      <PriceCalculator mode="survey" defaultService="Survey Participant Recruitment" />
+      <PriceCalculator mode="survey" defaultService="Survey Participants" />
     </PageShell>
   );
 }
 
 function Wrap({ label, children }: { label: string; children: React.ReactNode }) {
-  return (<div className="space-y-2"><Label className="text-sm font-medium">{label}</Label>{children}</div>);
+  /* Associate the label with its control: clone the child with a
+     generated id and point the label's htmlFor at it. */
+  const rawId = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const id = `f-${rawId}`;
+  const child = isValidElement(children)
+    ? cloneElement(children as React.ReactElement<Record<string, unknown>>, { id: (children as React.ReactElement<Record<string, unknown>>).props.id ?? id })
+    : children;
+  return (<div className="space-y-2"><Label htmlFor={id} className="text-sm font-medium">{label}</Label>{child}</div>);
 }
