@@ -13,7 +13,7 @@ export const Route = createFileRoute("/referrals")({
       { title: "My Referral Link — StudyHuman" },
       { name: "description", content: "Invite friends to StudyHuman and earn credits for future academic support." },
       { property: "og:title", content: "My Referral Link — StudyHuman" },
-      { property: "og:description", content: "Earn up to $10 in StudyHuman credits for every successful referral." },
+      { property: "og:description", content: "Earn StudyHuman credits worth 15% of what the person you refer pays for their first completed request." },
     ],
   }),
   component: ReferralsPage,
@@ -30,7 +30,7 @@ const statusStyles: Record<string, string> = {
 };
 
 const referrals = [
-  { name: "Amaka O.", date: "May 12, 2026", status: "Credit Awarded", reward: "$10.00" },
+  { name: "Amaka O.", date: "May 12, 2026", status: "Credit Awarded", reward: "15% of first payment" },
   { name: "liu.chen@uni.edu", date: "May 18, 2026", status: "First Request Completed", reward: "Processing" },
   { name: "Marco P.", date: "May 20, 2026", status: "Joined", reward: "Pending first request" },
   { name: "sara@research.org", date: "May 21, 2026", status: "Pending", reward: "—" },
@@ -77,7 +77,7 @@ function ReferralsPage() {
             <div>
               <p className="font-display text-xl">Your unique referral link</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Earn up to <span className="font-medium text-foreground">$10 in StudyHuman credits</span> for every successful referral.
+                Earn <span className="font-medium text-foreground">StudyHuman credits worth 15%</span> of what the person you refer pays for their first completed request.
               </p>
             </div>
           </div>
