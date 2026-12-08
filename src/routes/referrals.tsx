@@ -68,7 +68,7 @@ function ReferralsPage() {
         description="Invite friends to StudyHuman and earn credits for future academic support."
       />
 
-      <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8">
         <div className="rounded-2xl border border-border bg-card p-6 shadow-card sm:p-8">
           <div className="flex items-start gap-3">
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">

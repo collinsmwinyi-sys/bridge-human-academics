@@ -46,7 +46,7 @@ function Hero() {
       <div className="absolute inset-0 -z-10 gradient-soft" />
       <div className="absolute -top-32 right-0 -z-10 h-[480px] w-[480px] rounded-full bg-primary/10 blur-3xl" />
       <div className="absolute -bottom-32 -left-20 -z-10 h-[420px] w-[420px] rounded-full bg-accent/15 blur-3xl" />
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-6 sm:px-6 sm:pt-8 lg:grid-cols-[1.1fr_1fr] lg:px-8 lg:pb-20 lg:pt-10">
+      <div className="mx-auto grid max-w-[1440px] items-center gap-12 px-4 pb-16 pt-6 sm:px-6 sm:pt-8 lg:grid-cols-[1.1fr_1fr] lg:px-8 lg:pb-20 lg:pt-10">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
             <ShieldCheck className="h-3.5 w-3.5 text-primary" />
@@ -98,7 +98,7 @@ function Hero() {
 function ReferralBanner() {
   return (
     <div className="border-b border-border bg-card/60 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
         <div className="flex items-start gap-3">
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
             <Gift className="h-4 w-4" />
@@ -177,7 +177,7 @@ function TrustBar() {
   const items = ["Oxford", "Stanford", "Nairobi", "Toronto", "Delhi", "Sydney"];
   return (
     <div className="border-y border-border bg-background py-6">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-10 gap-y-3 px-6 text-xs uppercase tracking-widest text-muted-foreground">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-10 gap-y-3 px-6 text-xs uppercase tracking-widest text-muted-foreground">
         <span>Trusted by learners at</span>
         {items.map((i) => <span key={i} className="font-semibold text-foreground/70">{i}</span>)}
       </div>
@@ -472,7 +472,7 @@ function Section({
   eyebrow, title, children,
 }: { eyebrow?: string; title?: string; children: React.ReactNode }) {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+    <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
       {(eyebrow || title) && (
         <div className="mb-8 max-w-2xl">
           {eyebrow && <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">{eyebrow}</p>}
@@ -496,7 +496,7 @@ function LiveStats() {
   ];
   return (
     <section className="border-b border-border bg-card/40">
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-4 px-4 py-10 sm:px-6 lg:grid-cols-4 lg:px-8">
+      <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-4 px-4 py-10 sm:px-6 lg:grid-cols-4 lg:px-8">
         {stats.map((s) => (
           <div key={s.k} className="flex items-center gap-3 rounded-2xl border border-border bg-background p-4 shadow-card">
             <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary">

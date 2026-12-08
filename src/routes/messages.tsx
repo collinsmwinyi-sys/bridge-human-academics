@@ -28,7 +28,7 @@ function Page() {
   const [text, setText] = useState("");
   return (
     <PageShell>
-      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <section className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
         <h1 className="text-3xl">Messages</h1>
         <div className="mt-6 grid h-[640px] grid-cols-1 gap-4 rounded-3xl border border-border bg-card p-2 shadow-card md:grid-cols-[300px_1fr]">
           <aside className="overflow-y-auto rounded-2xl bg-surface p-2">

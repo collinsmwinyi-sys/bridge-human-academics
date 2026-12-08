@@ -29,7 +29,7 @@ const statusColor: Record<string, string> = {
 function Dashboard() {
   return (
     <PageShell>
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Student dashboard</p>

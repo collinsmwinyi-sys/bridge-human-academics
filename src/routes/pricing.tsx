@@ -22,7 +22,7 @@ function Pricing() {
   return (
     <PageShell>
       <PageHeader eyebrow="Pricing" title="Transparent pricing, scoped to your needs" description="We never sell finished assignments. You pay for human guidance, feedback, and expert time." />
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {tiers.map((t) => (
             <div key={t.t} className={`flex flex-col rounded-3xl border bg-card p-7 shadow-card ${t.featured ? "border-primary/40 ring-1 ring-primary/20" : "border-border"}`}>
