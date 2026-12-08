@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { PriceCalculator } from "@/components/PriceCalculator";
+import { submitWritingCheck } from "@/lib/data";
 
 export const Route = createFileRoute("/ai-writing-check")({
   head: () => ({
@@ -139,54 +140,83 @@ function WhatWeCheck() {
 
 function SubmitForm() {
   const [ok, setOk] = useState(false);
+  const [level, setLevel] = useState("");
+  const [subject, setSubject] = useState("");
+  const [reviewType, setReviewType] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [budget, setBudget] = useState("");
+  const [text, setText] = useState("");
+  const [instructions, setInstructions] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  /* Submissions go through the data layer (src/lib/data.ts): stored in
+     Supabase when configured, saved locally in demo mode. The toasts
+     are the ones this form has always shown. */
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ok) return toast.error("Please confirm you understand the review scope.");
+    setSubmitting(true);
+    const result = await submitWritingCheck({
+      academicLevel: level,
+      subject,
+      reviewType,
+      deadline,
+      budget,
+      writingText: text,
+      instructions,
+      file: file ?? undefined,
+    });
+    setSubmitting(false);
+    if (!result.ok) return toast.error(result.error ?? "Something went wrong — please try again.");
+    if (result.warning) toast.warning(result.warning);
+    toast.success("Submitted! A human reviewer will be in touch shortly.");
+  };
+
   return (
     <Section id="submit" eyebrow="Submit" title="Submit writing for AI review">
       <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!ok) return toast.error("Please confirm you understand the review scope.");
-          toast.success("Submitted! A human reviewer will be in touch shortly.");
-        }}
+        onSubmit={onSubmit}
         className="mx-auto max-w-3xl space-y-6 rounded-3xl border border-border bg-card p-8 shadow-card"
       >
         <div className="grid gap-5 sm:grid-cols-2">
           <Wrap label="Full name"><Input placeholder="Your full name" required /></Wrap>
           <Wrap label="Email address"><Input type="email" placeholder="you@example.com" required /></Wrap>
           <Wrap label="Academic level">
-            <Select>
+            <Select value={level} onValueChange={setLevel}>
               <SelectTrigger><SelectValue placeholder="Select level" /></SelectTrigger>
               <SelectContent>
                 {["High School","Diploma or Certificate","Undergraduate","Master's","PhD"].map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
               </SelectContent>
             </Select>
           </Wrap>
-          <Wrap label="Subject area"><Input placeholder="e.g. Psychology" /></Wrap>
+          <Wrap label="Subject area"><Input placeholder="e.g. Psychology" value={subject} onChange={(e) => setSubject(e.target.value)} /></Wrap>
           <Wrap label="Review type">
-            <Select>
+            <Select value={reviewType} onValueChange={setReviewType}>
               <SelectTrigger><SelectValue placeholder="Select review" /></SelectTrigger>
               <SelectContent>
                 {["Quick AI Writing Check","Detailed Human Originality Review","Citation and Source Review","Academic Tone Improvement","Full Writing Feedback"].map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
               </SelectContent>
             </Select>
           </Wrap>
-          <Wrap label="Deadline"><Input type="date" /></Wrap>
-          <Wrap label="Budget (USD)"><Input type="number" placeholder="e.g. 25" /></Wrap>
+          <Wrap label="Deadline"><Input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Wrap>
+          <Wrap label="Budget (USD)"><Input type="number" placeholder="e.g. 25" value={budget} onChange={(e) => setBudget(e.target.value)} /></Wrap>
         </div>
-        <Wrap label="Paste text"><Textarea rows={8} placeholder="Paste the writing you'd like reviewed..." /></Wrap>
+        <Wrap label="Paste text"><Textarea rows={8} placeholder="Paste the writing you'd like reviewed..." value={text} onChange={(e) => setText(e.target.value)} /></Wrap>
         <div>
           <Label className="text-sm font-medium">Upload file (optional)</Label>
           <label className="mt-2 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border bg-muted/40 px-6 py-10 text-center text-sm text-muted-foreground hover:border-primary/40">
             <Upload className="h-5 w-5 text-primary" />
-            <span>Drag & drop a file, or click to browse</span>
-            <input type="file" className="hidden" />
+            <span>{file ? file.name : "Drag & drop a file, or click to browse"}</span>
+            <input type="file" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </label>
         </div>
-        <Wrap label="Additional instructions"><Textarea rows={4} placeholder="Anything specific you want the reviewer to focus on?" /></Wrap>
+        <Wrap label="Additional instructions"><Textarea rows={4} placeholder="Anything specific you want the reviewer to focus on?" value={instructions} onChange={(e) => setInstructions(e.target.value)} /></Wrap>
         <label className="flex items-start gap-3 rounded-xl bg-primary/5 p-4 text-sm">
           <Checkbox checked={ok} onCheckedChange={(v) => setOk(Boolean(v))} className="mt-0.5" />
           <span>I understand that StudyHuman does not guarantee 100% AI detection accuracy. This service provides human feedback on writing style, originality concerns, citation quality, structure, and academic integrity.</span>
         </label>
-        <Button type="submit" size="lg" className="w-full gradient-hero text-primary-foreground shadow-elegant">Submit for Human Review</Button>
+        <Button type="submit" size="lg" disabled={submitting} className="w-full gradient-hero text-primary-foreground shadow-elegant">{submitting ? "Submitting…" : "Submit for Human Review"}</Button>
       </form>
     </Section>
   );

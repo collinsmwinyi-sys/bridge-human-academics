@@ -112,6 +112,11 @@ function Admin() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Admin dashboard</p>
           <h1 className="mt-2 text-4xl">Operations overview</h1>
+          <p className="mt-3 max-w-2xl rounded-xl border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
+            Demo view: the figures, applications, and activity below are sample data shown for
+            layout purposes until the Supabase backend is connected. The Live Chats panel below
+            is functional — it reads chats started on this device.
+          </p>
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((s) => {
