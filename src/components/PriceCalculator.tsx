@@ -352,7 +352,7 @@ export function PriceCalculator({
           )}
           {isSurvey && (
             <p className="mt-3 text-xs text-muted-foreground">
-              Priced like Prolific: participants are paid for their time (${surveyPricing.hourlyMin}–${surveyPricing.hourlyRecommended} per hour), plus a {surveyPricing.feePercent}% recruitment fee.
+              Participants are paid for their time (${surveyPricing.hourlyMin}–${surveyPricing.hourlyRecommended} per hour), plus a {surveyPricing.feePercent}% recruitment fee.
             </p>
           )}
 
