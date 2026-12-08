@@ -61,18 +61,14 @@ async function ensureUserId(): Promise<string | null> {
   return data.user.id;
 }
 
-/** Form service labels → seeded service_categories names (migration 001). */
+/** Form service labels → service_categories names (migrations 001
+ *  and 006). The request form's options already are the category
+ *  names; only short-form aliases need entries here. */
 const SERVICE_CATEGORY_MAP: Record<string, string> = {
-  Tutoring: "Tutoring support",
-  "Study Coaching": "Tutoring support",
-  Editing: "Editing and Proofreading",
-  Proofreading: "Editing and Proofreading",
-  "Research Guidance": "Research Guidance",
-  "Data Analysis Guidance": "Data Analysis Guidance",
-  Formatting: "Formatting and Citations",
-  "Presentation Help": "Presentation Support",
-  "Survey Participant Recruitment": "Survey Participant Recruitment",
-  "Writing Check": "Writing Check",
+  Editing: "Editing & Proofreading",
+  Proofreading: "Editing & Proofreading",
+  "AI Check": "AI Check & Humanizing",
+  Humanizing: "AI Check & Humanizing",
 };
 
 async function findCategoryId(serviceLabel?: string): Promise<string | null> {
@@ -192,7 +188,7 @@ export async function submitSurveyRequest(input: SurveyRequestInput): Promise<Wr
     .from("requests")
     .insert({
       user_id: userId,
-      service_category_id: await findCategoryId("Survey Participant Recruitment"),
+      service_category_id: await findCategoryId("Survey Participants"),
       subject: input.researchTitle.trim(),
       academic_level: input.academicLevel || "Undergraduate",
       deadline: input.deadline?.trim() || "Not specified",
@@ -216,6 +212,11 @@ export async function submitSurveyRequest(input: SurveyRequestInput): Promise<Wr
 }
 
 export interface WritingCheckInput {
+  /** The submitter's name and email — collected by the form and carried
+   *  in the request description, as the static edition does, so a
+   *  reviewer can reply. */
+  name?: string;
+  email?: string;
   academicLevel: string;
   subject?: string;
   reviewType?: string;
@@ -230,8 +231,9 @@ export interface WritingCheckInput {
 }
 
 /**
- * Writing Check submissions (AI Writing Check page). The submission is
- * a `requests` row under the seeded "Writing Check" category — the
+ * AI Check & Humanizing submissions (AI Check & Humanizing page). The
+ * submission is a `requests` row under the "AI Check & Humanizing"
+ * category (migration 006), whatever review type was picked — the
  * same shape as survey recruitment — with the review payload (review
  * type, the writing itself, instructions) in the `writing_checks`
  * detail table (migration 004). Local demo mode saves to localStorage
@@ -256,6 +258,8 @@ export async function submitWritingCheck(input: WritingCheckInput): Promise<Writ
     };
   }
   const notes: string[] = [];
+  if (input.name) notes.push(`Name: ${input.name}`);
+  if (input.email) notes.push(`Email: ${input.email}`);
   if (input.reviewType) notes.push(`Review type: ${input.reviewType}`);
   if (input.budget) notes.push(`Budget (USD): ${input.budget}`);
   const description = [input.instructions?.trim(), notes.join("\n")]
@@ -265,7 +269,7 @@ export async function submitWritingCheck(input: WritingCheckInput): Promise<Writ
     .from("requests")
     .insert({
       user_id: userId,
-      service_category_id: await findCategoryId("Writing Check"),
+      service_category_id: await findCategoryId("AI Check & Humanizing"),
       subject: input.subject?.trim() || null,
       academic_level: input.academicLevel || "Undergraduate",
       deadline: input.deadline?.trim() || "Not specified",
