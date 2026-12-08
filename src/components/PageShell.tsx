@@ -25,7 +25,7 @@ export function PageHeader({
 }) {
   return (
     <section className="border-b border-border gradient-soft">
-      <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-8">
         {eyebrow && (
           <p className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-primary">{eyebrow}</p>
         )}

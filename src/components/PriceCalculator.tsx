@@ -208,7 +208,7 @@ export function PriceCalculator({
   }
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+    <section className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-8">
       <div className="mb-10 max-w-2xl">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Price calculator</p>
         <h2 className="mt-3 text-3xl sm:text-4xl">Estimate Your Price</h2>
