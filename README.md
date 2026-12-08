@@ -5,19 +5,19 @@
 StudyHuman is a marketplace that connects learners — from high school to
 PhD — with real human helpers for:
 
-- Tutoring & study coaching
+- Essay & paper writing (original work, written from scratch by humans)
+- Survey participants (consent-based, privacy-respecting recruitment)
 - Editing & proofreading
-- Research guidance
-- Data analysis guidance
-- Formatting & citations
-- Presentation support
-- Writing Check (human review of writing style and originality risks)
-- Survey participant recruitment (consent-based, privacy-respecting)
+- PowerPoint presentations
+- Data analysis & maths
+- AI Check & Humanizing (human review of writing style and originality
+  risks, plus humanizing that keeps the writer's voice)
 
-The positioning is integrity-first: helpers guide, tutor, edit, and give
-feedback. They never complete a learner's assessed work, and learners
-remain responsible for their own submissions. See the Privacy Policy and
-Terms of Service in the product for the full position.
+The positioning is originality-first: all work is produced by real
+people — never AI-generated, never plagiarised — and helpers never sit
+exams or impersonate a learner. Clients remain responsible for how they
+use the work they receive. See the Privacy Policy and Terms of Service
+in the product for the full position.
 
 - Live site: https://getstudyhuman.com
 - Contact: hello@getstudyhuman.com
@@ -62,23 +62,29 @@ To view it: serve the `docs/` folder with any static file server, e.g.
 
 ## Backend status
 
-The Supabase backend is **designed and wired, but not yet switched on**:
+The Supabase backend is **live**. The project ("StudyHuman", ref
+`obzkgxuliusqirxswgfg`) exists, migrations 001–006 are applied, and
+anonymous sign-ins are enabled:
 
 - Schema + Row Level Security: `supabase/migrations/001_studyhuman_backend.sql`
-  and `002_security_hardening.sql`.
+  and `002_security_hardening.sql` (plus 003 payments, 004 writing
+  checks, 005 file storage, 006 service-category rename).
+- The static edition is connected: the `supabase` block in
+  `docs/content.json` carries the project URL and anon key, and its
+  forms submit on-site to the same tables (proven end to end).
 - The app code talks to Supabase through `src/lib/data.ts` whenever
   `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set (requests,
-  survey requests, auth, support messages).
-- Without those env vars, the app runs in local demo mode: forms save to
-  browser `localStorage` and nothing leaves the device.
-- What is missing is the Supabase project itself — an owner step.
-  Full instructions: [BACKEND_SETUP.md](BACKEND_SETUP.md).
+  survey requests, auth, support messages). The `src/` app is not
+  deployed yet, so until its env vars are set at deploy time it runs
+  in local demo mode: forms save to browser `localStorage` and
+  nothing leaves the device.
+  Full detail: [BACKEND_SETUP.md](BACKEND_SETUP.md).
 
-The static edition mirrors the same wiring without a build step: with
-the `supabase` block in `docs/content.json` left empty (the default),
-its forms prepare an email to hello@getstudyhuman.com instead of
-submitting to a server; with the block filled in, submissions go to
-the same Supabase tables. See [BACKEND_SETUP.md](BACKEND_SETUP.md).
+The static edition mirrors the same wiring without a build step:
+submissions are on-site only — with the `supabase` block filled in
+(the live state) forms submit to Supabase; with it empty they explain
+that online requests are not open yet. There is no email-enquiry
+path. See [BACKEND_SETUP.md](BACKEND_SETUP.md).
 
 ## Payments status
 
@@ -96,22 +102,23 @@ backend:
   a browser-side capture is never treated as final proof of payment
   until a server-side check verifies it with PayPal.
 
-With no client ID configured (the default), nothing payment-related
-loads and the sites behave exactly as before: price estimates, local
-test states, and email enquiries. Going live needs the owner's PayPal
-Business account and live client ID, plus the server-side
-verification step — see [FOLLOW_UP.md](FOLLOW_UP.md).
+With no client ID configured (the current state), nothing
+payment-related loads and the sites behave exactly as before: price
+estimates and on-site request submission. Going live needs the
+owner's PayPal Business account and live client ID, plus the
+server-side verification step — see [FOLLOW_UP.md](FOLLOW_UP.md).
 
 ## Deployment
 
 - **Today:** the static edition (`docs/`) is served by GitHub Pages at
   https://getstudyhuman.com.
 - **Next:** both StudyHuman and MatchWork move to the owner's Truehost
-  VPS once it is provisioned; the full `src/` app will be deployed
-  there at that point (its build currently targets Cloudflare via
-  `wrangler.jsonc`, which can be adapted).
-- Supabase, when created, stays cloud-hosted (supabase.com) regardless
-  of where the frontend runs.
+  VPS (provisioned December 2026; MatchWork already runs there); the
+  full `src/` app will be deployed there at that point (its build
+  currently targets Cloudflare via `wrangler.jsonc`, which can be
+  adapted).
+- Supabase stays cloud-hosted (supabase.com) regardless of where the
+  frontend runs.
 
 ## Content honesty note
 

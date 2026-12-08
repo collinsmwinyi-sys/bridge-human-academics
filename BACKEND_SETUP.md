@@ -1,8 +1,23 @@
 # StudyHuman Backend Setup
 
 StudyHuman's backend is Supabase (Postgres + Auth + Row Level Security).
-The frontend is already wired to it — this document is the exact setup
-needed to switch a deployment from local demo mode to the live backend.
+The frontend is already wired to it — this document describes how the
+wiring works and the setup that was needed to switch it on.
+
+## Current live state (December 2026)
+
+The backend is **live**. The Supabase project "StudyHuman" (ref
+`obzkgxuliusqirxswgfg`, us-east-1) exists, migrations **001–006 have
+all been applied** (006 renamed the seeded service categories to the
+current six-service list), and **anonymous sign-ins are enabled**.
+The static edition (`docs/`) is connected: `docs/content.json` carries
+the project URL and anon key, and its forms submit on-site to Supabase
+— proven end to end (anonymous session → request insert → read-back).
+The `src/` app will use the same project when it is deployed; until
+then it still runs in local demo mode wherever its `VITE_SUPABASE_*`
+env vars are unset. The setup steps below are kept as the record of
+how the project was configured (and how to recreate it if ever
+needed).
 
 ## How the wiring works
 
@@ -15,8 +30,8 @@ needed to switch a deployment from local demo mode to the live backend.
   - `submitSurveyRequest()` → inserts into `requests` + `survey_requests`
     (Survey Recruitment form, `src/routes/survey-recruitment.tsx`)
   - `submitWritingCheck()` → inserts into `requests` (seeded
-    "Writing Check" category) + `writing_checks` (migration 004)
-    (AI Writing Check form, `src/routes/ai-writing-check.tsx`).
+    "AI Check & Humanizing" category, migration 006) + `writing_checks` (migration 004)
+    (AI Check & Humanizing form, `src/routes/ai-writing-check.tsx`).
   - `uploadRequestFile()` → uploads a request form's file to the
     private `request-files` Storage bucket (migration 005) and
     registers it in `request_files`. `submitHelpRequest()` and
@@ -61,29 +76,34 @@ step. `docs/content.json` carries a `supabase` block:
 "supabase": { "url": "", "anonKey": "" }
 ```
 
-- Both values empty (the default) → **demo mode**: the request form
-  prepares an email enquiry exactly as it always has, and no request
-  leaves the browser.
-- Both values set → the unified request form and the Writing Check
-  form also store submissions in the same tables, using plain
-  `fetch` against the Supabase REST and Auth endpoints: an anonymous
-  session (stored in `localStorage` and refreshed when expired), a
-  `service_categories` lookup by name, then inserts into `requests`
-  (plus `survey_requests` for survey recruitment, or `writing_checks`
-  for the Writing Check form) with the same payload shape as
-  `src/lib/data.ts`. Because the static edition has no accounts, the
-  visitor's name and email are carried in the request `description`
-  text. If a submission fails for any reason, the form falls back to
-  the email enquiry so the visitor is never stuck. (The static
-  Writing Check form has no file input — files still travel by
-  email there; the app's forms upload for real.)
+- Both values set (the live state) → the unified request form and
+  the AI Check & Humanizing form store submissions in the same
+  tables, using plain `fetch` against the Supabase REST and Auth
+  endpoints: an anonymous session (stored in `localStorage` and
+  refreshed when expired), a `service_categories` lookup by name,
+  then inserts into `requests` (plus `survey_requests` for survey
+  recruitment, or `writing_checks` for the AI Check & Humanizing
+  form) with the same payload shape as `src/lib/data.ts`. For
+  visitors who are not signed in, the name and email are carried in
+  the request `description` text (the static edition also has real
+  accounts — Log in / Sign up in the header, backed by Supabase
+  Auth). Submissions are **on-site only**: if a submission fails,
+  the form shows an honest error with a retry button — there is
+  **no email fallback and nothing is ever sent by email**. (The
+  static AI Check & Humanizing form has no file input — it tells
+  visitors the form can't take uploads yet and a reviewer will ask
+  for the file; the app's forms upload for real.)
+- Both values empty → the forms explain that online requests are
+  not open yet, and nothing is sent anywhere. (This is also what a
+  fresh checkout shows until the values are filled in.)
 - The block is editable in the Control Panel (`docs/admin.html`,
   "Connections (backend & payments)" card) along with `paypalClientId`
   — no hand-editing of the JSON needed. The panel edits the loaded
   JSON in place and downloads it whole.
 - Anonymous sign-ins must be enabled in the Supabase project (step 3
-  below) for static-edition submissions to work; without them the
-  form quietly stays on the email route.
+  below) for static-edition submissions to work — they are enabled
+  on the live project. Without them, submissions fail and the form
+  shows its error state.
 - Payments mirror the app: with `paypalClientId` set in
   `content.json`, PayPal captures are recorded into the `payments`
   table when the backend is configured, otherwise into `localStorage`
@@ -120,13 +140,21 @@ that ship to the browser.
      by hand instead (Dashboard → Storage → New bucket, name
      `request-files`, **Public bucket off**) and run only the policy
      statements from that file.
+   - `supabase/migrations/006_service_categories.sql` — renames the
+     seeded `service_categories` to the current six-service list so
+     category lookups by name match the site's service names.
+   All six migrations are applied on the live project.
+   - `supabase/migrations/006_service_categories.sql` — renames the
+     seeded `service_categories` rows to the current six-service list
+     (existing requests keep their category row; it is renamed, not
+     replaced).
 3. In Supabase → Authentication → Sign In / Providers, enable
    **Anonymous sign-ins** if visitors should be able to submit a help
    request without an account. Row Level Security requires every
    `requests` row to belong to an auth user (`user_id = auth.uid()`), so
    without anonymous sign-ins, request forms will ask the visitor to log
    in or register first (the forms already handle this with a clear
-   message).
+   message). **Done on the live project.**
 4. Decide on email confirmation (Authentication → Providers → Email).
    If confirmation is on, new users must click the emailed link before
    their first sign-in; the Register form tells them this.
@@ -149,8 +177,8 @@ that ship to the browser.
 - `reviews` — helper reviews
 - `payments` — PayPal captures recorded by the frontend (migration
   003), always starting as `pending_verification`
-- `writing_checks` — Writing Check review payloads (review type, the
-  writing, instructions), one row per Writing Check `requests` row
+- `writing_checks` — AI Check & Humanizing review payloads (review type, the
+  writing, instructions), one row per AI Check & Humanizing `requests` row
   (migration 004)
 
 All tables have Row Level Security enabled (migration 001, hardened in
