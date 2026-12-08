@@ -144,6 +144,17 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
         </div>
 
         <div class="card">
+          <h2>Connections (backend &amp; payments)</h2>
+          <p class="sub">Optional switches that connect the live site to real services. <b>Leave a field blank to keep that feature off</b> — with all three blank the site stays in demo mode: requests are prepared as email enquiries and no payment buttons appear. Values are saved into content.json when you Download, like everything else here. Setup steps are in the repo's BACKEND_SETUP.md.</p>
+          <div class="fgrid">
+            <div><label class="flabel" for="f-sburl">Supabase project URL</label><input id="f-sburl" type="url" placeholder="https://your-project.supabase.co" data-bind="supabase.url"></div>
+            <div><label class="flabel" for="f-sbkey">Supabase anon key (public)</label><input id="f-sbkey" placeholder="Paste the anon / publishable key" data-bind="supabase.anonKey"></div>
+            <div><label class="flabel" for="f-ppid">PayPal client ID</label><input id="f-ppid" placeholder="Sandbox or live client ID from PayPal" data-bind="paypalClientId"></div>
+          </div>
+          <p style="font-size:13px;color:var(--muted-fg);margin-top:14px">Only the <b>public</b> keys belong here — the anon key and the PayPal client ID are safe to publish. Never paste a Supabase service-role key or a PayPal secret into this panel.</p>
+        </div>
+
+        <div class="card">
           <h2>Theme &amp; Look</h2>
           <p class="sub">The colour theme every visitor sees by default. Pick one here, then Download and commit as usual — the site picks it up from content.json. (Visitors can also switch themes themselves with the palette button in the site's header; that only affects their own browser.)</p>
           <div class="theme-grid" id="themeGrid"></div>
@@ -479,6 +490,12 @@ function startEditing(data, sourceLabel){
   }
   D = data;
   if (!D.theme) D.theme = "scholar";
+  /* Older content.json files may lack the connection blocks — create
+     them empty (= features off) so the Connections fields can bind. */
+  if (!D.supabase || typeof D.supabase !== "object") D.supabase = { url: "", anonKey: "" };
+  if (D.supabase.url == null) D.supabase.url = "";
+  if (D.supabase.anonKey == null) D.supabase.anonKey = "";
+  if (D.paypalClientId == null) D.paypalClientId = "";
   fillScalars(); buildThemes(); buildLists(); renderPreview();
   $("editor").hidden = false;
   $("btnDownload").disabled = false;
