@@ -7,6 +7,8 @@ import { MessageSquare, Plus, Users, Settings, CreditCard, BookOpen, Gift } from
 import {
   listMyPayments, paymentStatusLabel, type PaymentRecord,
   listMyRequests, requestStatusLabel, type DataMode, type MyRequestRecord,
+  getApprovedHelper, listAvailableJobs, listMyJobs, claimJob,
+  type ApprovedHelper, type JobRecord, type MyJobRecord,
 } from "@/lib/data";
 
 export const Route = createFileRoute("/dashboard")({
@@ -108,6 +110,7 @@ function Dashboard() {
 
         <MyRequests />
         <MyPayments />
+        <JobsPanel />
       </section>
     </PageShell>
   );
@@ -222,6 +225,177 @@ function MyPayments() {
             </div>
           ))}
         </div>
+      )}
+    </div>
+  );
+}
+
+/* The writers' jobs board (migration 008). A request becomes a job
+   only once its payment is verified; the board (the job_board view)
+   shows work fields only — never the client's name or email — and
+   only to approved writers (profile role 'helper' + a verified
+   helpers row). Everyone else gets the plain writers-only notice.
+   Claiming assigns the job to the writer and moves it to My jobs. */
+function JobsPanel() {
+  const [helper, setHelper] = useState<ApprovedHelper | null | undefined>(undefined);
+  const [jobs, setJobs] = useState<JobRecord[]>([]);
+  const [mine, setMine] = useState<MyJobRecord[]>([]);
+  const [message, setMessage] = useState("");
+  const [claiming, setClaiming] = useState<string | null>(null);
+
+  const loadLists = (helperId: string) => {
+    listAvailableJobs().then(setJobs).catch(() => setJobs([]));
+    listMyJobs(helperId).then(setMine).catch(() => setMine([]));
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    getApprovedHelper()
+      .then((h) => {
+        if (cancelled) return;
+        setHelper(h);
+        if (h) loadLists(h.helperId);
+      })
+      .catch(() => {
+        if (!cancelled) setHelper(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const onClaim = async (job: JobRecord) => {
+    if (!helper || claiming) return;
+    setClaiming(job.requestId);
+    setMessage("");
+    const result = await claimJob(job.requestId, helper.helperId);
+    setClaiming(null);
+    setMessage(
+      result.ok
+        ? "Job claimed — it's now in your list below, and work can begin."
+        : result.error ?? "We couldn't claim that job just now — please try again.",
+    );
+    loadLists(helper.helperId);
+  };
+
+  const estimate = (j: JobRecord) => {
+    if (j.finalPrice != null) return `$${j.finalPrice.toLocaleString("en-US")}`;
+    if (j.estimatedMin != null) return `$${j.estimatedMin.toLocaleString("en-US")}`;
+    return "Confirmed before work begins";
+  };
+  /* The writer's pay: 30% of the order — the amount the client
+     actually paid. The job_board view (migration 009) provides
+     helperPay from the verified payment; without it (older view,
+     or a claimed job read back from requests, which never exposes
+     payments to writers) fall back to 30% of the final price, else
+     30% of the minimum estimate — a single figure, never a range
+     (the owner's display rule). Exact figures show cents. */
+  const moneyExact = (n: number) =>
+    `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const pay30 = (n: number) => Math.round(n * 0.3 * 100) / 100;
+  const payLine = (j: {
+    helperPay?: number;
+    paidAmount?: number;
+    finalPrice?: number;
+    estimatedMin?: number;
+    estimatedMax?: number;
+  }) => {
+    if (j.helperPay != null) return `Your pay: ${moneyExact(j.helperPay)} (30% of the order)`;
+    if (j.paidAmount != null) return `Your pay: ${moneyExact(pay30(j.paidAmount))} (30% of the order)`;
+    if (j.finalPrice != null) return `Your pay: ${moneyExact(pay30(j.finalPrice))} (30% of the order)`;
+    if (j.estimatedMin != null) return `Your pay: ${moneyExact(pay30(j.estimatedMin))} (30% of the order)`;
+    return "";
+  };
+  const qtyLine = (j: JobRecord) =>
+    j.participantCount
+      ? `${j.participantCount} participants`
+      : `${j.quantity ?? 1} ${j.quantityType ?? "pages"}`;
+
+  return (
+    <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card">
+      <h2 className="text-2xl">Jobs for writers</h2>
+      {helper === undefined ? (
+        <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
+      ) : helper === null ? (
+        <>
+          <p className="mt-2 text-sm font-medium">Writers only</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            This area is for StudyHuman writers. If you write with us, sign in with your
+            writer account and your jobs will appear here. Not a writer yet? You can
+            apply from the Helpers page.
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Paid client requests waiting for a writer. A job appears here only once the
+            client's payment has been verified — claiming assigns it to you.
+          </p>
+          {message ? <p className="mt-3 text-sm text-muted-foreground">{message}</p> : null}
+          <h3 className="mt-5 text-lg font-semibold">Available jobs</h3>
+          {jobs.length === 0 ? (
+            <p className="mt-2 text-sm text-muted-foreground">
+              No paid jobs are waiting right now — check back soon.
+            </p>
+          ) : (
+            <div className="mt-2 divide-y divide-border">
+              {jobs.map((j) => (
+                <div key={j.requestId} className="flex flex-wrap items-start justify-between gap-3 py-4">
+                  <div className="min-w-[220px] flex-1">
+                    <p className="font-medium">{j.subject || j.service || "Request"}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {[j.service, j.academicLevel, qtyLine(j),
+                        j.deadline ? `Deadline: ${j.deadline}` : ""]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    {j.description ? (
+                      <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{j.description}</p>
+                    ) : null}
+                  </div>
+                  <div className="text-right">
+                    <p className="font-medium">{estimate(j)}</p>
+                    {payLine(j) ? (
+                      <p className="mt-1 text-sm font-semibold">{payLine(j)}</p>
+                    ) : null}
+                    <Button
+                      className="mt-2"
+                      disabled={claiming === j.requestId}
+                      onClick={() => onClaim(j)}
+                    >
+                      {claiming === j.requestId ? "Claiming…" : "Claim this job"}
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          <h3 className="mt-6 text-lg font-semibold">My jobs</h3>
+          {mine.length === 0 ? (
+            <p className="mt-2 text-sm text-muted-foreground">Jobs you claim will appear here.</p>
+          ) : (
+            <div className="mt-2 divide-y divide-border">
+              {mine.map((j) => (
+                <div key={j.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div>
+                    <p className="font-medium">{j.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {[j.service, j.academicLevel, j.deadline ? `Deadline: ${j.deadline}` : ""]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    {payLine(j) ? (
+                      <p className="text-sm font-semibold">{payLine(j)}</p>
+                    ) : null}
+                  </div>
+                  <Badge className="bg-accent/20 text-accent-foreground">
+                    {requestStatusLabel(j.status)}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );

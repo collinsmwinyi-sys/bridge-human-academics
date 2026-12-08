@@ -68,7 +68,6 @@ function Page() {
   });
   const amount = Math.round(surveyEstimate.total * 100) / 100;
   const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
-  const usd2 = (n: number) => `$${(Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
   /* When the completion time changes, an incentive that still sits
      at the previous recommended rate follows the new one. */
@@ -160,21 +159,8 @@ function Page() {
               <Input type="number" min={0} step="any" placeholder="0" value={incentivePer ? String(incentivePer) : ""} onChange={(e) => setIncentive(e.target.value)} />
             </Wrap>
           </div>
-          <dl className="mt-6 space-y-2 text-sm">
-            <div className="flex items-baseline justify-between gap-4">
-              <dt className="text-muted-foreground">Participant payments — {usd2(surveyEstimate.effectiveIncentive)} × {participantTotal} participant{participantTotal === 1 ? "" : "s"}</dt>
-              <dd className="font-semibold">{usd(Math.round(surveyEstimate.payments))}</dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-4">
-              <dt className="text-muted-foreground">Recruitment fee — {surveyPricing.feePercent}% of participant payments</dt>
-              <dd className="font-semibold">{usd(Math.round(surveyEstimate.fee))}</dd>
-            </div>
-          </dl>
           <p className="mt-4 text-sm text-muted-foreground">Estimated total</p>
-          <p className="font-display text-4xl text-primary">{usd(surveyEstimate.minPrice)} – {usd(surveyEstimate.maxPrice)}</p>
-          {surveyEstimate.belowFloor && (
-            <p className="mt-3 text-sm text-muted-foreground">That incentive is below the {usd(surveyPricing.hourlyMin)}/hour minimum for a {surveyEstimate.minutes}-minute survey — priced at the minimum ({usd2(surveyEstimate.floorIncentive)} per participant) instead.</p>
-          )}
+          <p className="font-display text-4xl text-primary">{usd(surveyEstimate.minPrice)}</p>
           <p className="mt-3 text-sm text-muted-foreground">Participants are paid for their time ({usd(surveyPricing.hourlyMin)}–{usd(surveyPricing.hourlyRecommended)} per hour), plus a {surveyPricing.feePercent}% recruitment fee.</p>
         </div>
         <form onSubmit={onSubmit} className="space-y-5 rounded-3xl border border-border bg-card p-8 shadow-card">
@@ -210,10 +196,6 @@ function Page() {
             <h2 className="font-display text-2xl">Pay for your recruitment</h2>
             <p className="text-sm text-muted-foreground">
               Pay ${amount.toFixed(2)} USD now with a PayPal account or by card as a guest.
-              That covers participant payments of ${surveyEstimate.payments.toFixed(2)} for{" "}
-              {participantTotal} participant{participantTotal === 1 ? "" : "s"} at{" "}
-              ${surveyEstimate.effectiveIncentive.toFixed(2)} each, plus the{" "}
-              {surveyPricing.feePercent}% recruitment fee of ${surveyEstimate.fee.toFixed(2)}.
               Your final price is confirmed before recruitment begins and any difference is
               settled then. Payments are recorded as <strong>pending verification</strong>{" "}
               until our team confirms them with PayPal.

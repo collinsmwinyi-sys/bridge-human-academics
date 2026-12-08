@@ -95,8 +95,9 @@ export function PriceCalculator({
 
   /* Survey mode prices with the shared Prolific-model helper
      (src/lib/pricing.ts) — the same maths as the survey page's
-     Participants Calculator, so the two always agree. Its display
-     is a range, not the single figure below. */
+     Participants Calculator, so the two always agree. Display rule
+     (owner): only the single calculated figure (the minimum) is
+     shown — no range, no breakdown lines. */
   const surveyEst = useMemo(
     () => (isSurvey ? calculateSurveyEstimate({ participants: Math.max(1, Number(quantity) || 1), minutes, incentive }) : null),
     [isSurvey, quantity, minutes, incentive],
@@ -207,11 +208,8 @@ export function PriceCalculator({
         <div className="mt-5 flex items-end justify-between rounded-2xl bg-muted/60 p-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Estimated Support Cost</p>
-            <p className="font-display text-4xl text-primary">{isSurvey && surveyEst ? `$${surveyEst.minPrice.toLocaleString()} – $${surveyEst.maxPrice.toLocaleString()}` : `$${estimate.toFixed(2)}`}</p>
+            <p className="font-display text-4xl text-primary">{isSurvey && surveyEst ? `$${surveyEst.minPrice.toLocaleString()}` : `$${estimate.toFixed(2)}`}</p>
           </div>
-          <p className="max-w-[12rem] text-right text-[11px] text-muted-foreground">
-            This is an estimate. Final pricing may vary after human review.
-          </p>
         </div>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -323,7 +321,7 @@ export function PriceCalculator({
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
             <Calculator className="h-4 w-4" /> Human academic support estimate
           </div>
-          <p className="mt-3 font-display text-5xl text-primary">{isSurvey && surveyEst ? `$${surveyEst.minPrice.toLocaleString()} – $${surveyEst.maxPrice.toLocaleString()}` : `$${estimate.toFixed(2)}`}</p>
+          <p className="mt-3 font-display text-5xl text-primary">{isSurvey && surveyEst ? `$${surveyEst.minPrice.toLocaleString()}` : `$${estimate.toFixed(2)}`}</p>
           <p className="mt-1 text-xs text-muted-foreground">Estimated price</p>
 
           <dl className="mt-6 space-y-2 text-sm">
@@ -335,21 +333,11 @@ export function PriceCalculator({
             {isSurvey && region && <Row k="Region" v={region} />}
             {isSurvey && <Row k="Completion Time" v={`${minutes} minutes`} />}
             {isSurvey && surveyEst && <Row k="Incentive / participant" v={`$${surveyEst.effectiveIncentive.toFixed(2)}`} />}
-            {isSurvey && surveyEst && <Row k="Participant payments" v={`$${Math.round(surveyEst.payments).toLocaleString()}`} />}
-            {isSurvey && surveyEst && <Row k={`Recruitment fee (${surveyPricing.feePercent}%)`} v={`$${Math.round(surveyEst.fee).toLocaleString()}`} />}
             {!isSurvey && selectedExtras.length > 0 && (
               <Row k="Extra Services" v={selectedExtras.join(", ")} />
             )}
           </dl>
 
-          <p className="mt-5 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
-            This is an estimate. Final pricing may vary after review.
-          </p>
-          {isSurvey && surveyEst?.belowFloor && (
-            <p className="mt-3 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
-              That incentive is below the ${surveyPricing.hourlyMin}/hour minimum for a {minutes}-minute survey — priced at the minimum instead.
-            </p>
-          )}
           {isSurvey && (
             <p className="mt-3 text-xs text-muted-foreground">
               Participants are paid for their time (${surveyPricing.hourlyMin}–${surveyPricing.hourlyRecommended} per hour), plus a {surveyPricing.feePercent}% recruitment fee.

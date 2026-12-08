@@ -579,6 +579,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <a href="#services" data-nav="services">Services &amp; Pricing</a>
       <a href="#helpers" data-nav="helpers">Helpers</a>
       <a href="#writing" data-nav="writing">AI Check &amp; Humanizing</a>
+      <a href="#jobs" data-nav="jobs">Jobs</a>
     </nav>
     <div class="header-cta">
       <a class="btn btn-ghost auth-out" href="#login">Log in</a>
@@ -598,6 +599,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
     <a href="#services" data-nav="services">Services &amp; Pricing</a>
     <a href="#helpers" data-nav="helpers">Helpers</a>
     <a href="#writing" data-nav="writing">AI Check &amp; Humanizing</a>
+    <a href="#jobs" data-nav="jobs">Jobs</a>
     <a href="#request" data-nav="request">Request Help</a>
     <div class="mobile-auth auth-out">
       <a class="btn btn-outline" href="#login">Log in</a>
@@ -755,7 +757,6 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
               <div><label class="flabel" for="c-incentive">Incentive / participant (USD)</label><input id="c-incentive" type="number" min="0" step="any"></div>
               <div><label class="flabel" for="c-region">Target Country or Region</label><input id="c-region" type="text" placeholder="e.g. Global, EU, East Africa"></div>
             </div>
-            <p class="note" id="c-surveyFlag" hidden style="margin-top:10px"></p>
             <p class="note" id="c-surveyNote" style="margin-top:10px"></p>
           </div>
         </div>
@@ -769,12 +770,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <!-- sticky itemized summary -->
       <div class="card calc-summary" id="calcSummary">
         <p class="eyebrow" style="color:var(--muted-fg)">Your estimate</p>
-        <p class="amount" id="c-amount" style="font-family:'Instrument Serif',Georgia,serif;font-size:44px;color:var(--primary);line-height:1.05;margin-top:6px">$0 – $0</p>
-        <div class="calc-breakdown">
-          <dl class="est-lines" id="c-lines"></dl>
-          <p class="note" style="margin-top:12px" id="c-note"></p>
-        </div>
-        <button type="button" id="c-sumToggle" aria-expanded="false">See breakdown ▾</button>
+        <p class="amount" id="c-amount" style="font-family:'Instrument Serif',Georgia,serif;font-size:44px;color:var(--primary);line-height:1.05;margin-top:6px">$0</p>
         <div style="display:grid;gap:10px;margin-top:16px">
           <button class="btn btn-grad btn-block" type="button" id="c-request">Request this exact help</button>
         </div>
@@ -951,13 +947,8 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
             <div><label class="flabel" for="pc-minutes">Completion time (minutes)</label><input id="pc-minutes" type="number" min="1" value="10"></div>
             <div><label class="flabel" for="pc-incentive">Incentive per participant (USD)</label><input id="pc-incentive" type="number" min="0" step="any" placeholder="0"></div>
           </div>
-          <dl class="est-lines">
-            <div><dt id="pc-payLabel">Participant payments</dt><dd id="pc-pay">$0</dd></div>
-            <div><dt id="pc-feeLabel">Recruitment fee</dt><dd id="pc-fee">$0</dd></div>
-          </dl>
           <p class="flabel" style="margin-top:14px">Estimated total</p>
-          <p class="amount" id="pc-amount" style="font-size:34px">$0 – $0</p>
-          <p class="note" id="pc-flag" hidden style="margin-top:8px"></p>
+          <p class="amount" id="pc-amount" style="font-size:34px">$0</p>
           <p class="note" style="margin-top:8px" id="pc-note"></p>
         </div>
         <div style="margin-top:18px"><label class="flabel" for="sv-link">Survey link</label><input id="sv-link" type="url" placeholder="https://..."></div>
@@ -975,9 +966,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
         <label class="check" id="rq-okWrap" style="margin-top:18px"><input type="checkbox" id="rq-ok"><span id="rqOkText"></span></label>
         <div class="est-box">
           <p class="eyebrow" style="color:var(--muted-fg)">Estimated Support Cost</p>
-          <p class="amount" id="rq-estAmount">$0 – $0</p>
-          <dl class="est-lines" id="rq-estLines"></dl>
-          <p class="note" style="margin-top:10px" id="rq-estNote"></p>
+          <p class="amount" id="rq-estAmount">$0</p>
         </div>
         <button class="btn btn-grad btn-block" type="button" id="rq-submit" style="margin-top:22px">Submit my request →</button>
       </div>
@@ -1008,6 +997,33 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <p class="note" style="margin:6px 0 12px">Payments you have made through StudyHuman. A payment shows as <b>pending verification</b> until the automatic check with PayPal confirms it.</p>
       <div id="my-payments-list"></div>
       <p class="note" id="my-payments-empty">No payments yet</p>
+    </div>
+  </div></section>
+</div>
+<!-- ================= VIEW: JOBS (writers) ================= -->
+<div class="view" id="view-jobs" data-view="jobs">
+  <section><div class="wrap">
+    <div class="sec-head"><p class="eyebrow">For writers</p><h2>Jobs dashboard</h2>
+    <p>Paid client requests waiting for a writer. A job appears here only once the client's payment has been verified — then the first writer to claim it does the work.</p></div>
+
+    <div class="card" id="jobsNotice" style="max-width:840px;margin:0 auto">
+      <h3 style="font-size:24px">Writers only</h3>
+      <p class="note" style="margin-top:8px" id="jobsNoticeText">This area is for StudyHuman writers. If you write with us, log in with your writer account and this page will show your jobs. Not a writer yet? You can apply on the <a href="#helpers" style="font-weight:600">Helpers page</a>.</p>
+    </div>
+
+    <div id="jobsMain" hidden>
+      <div class="card" style="max-width:840px;margin:0 auto">
+        <h3 style="font-size:24px">Available jobs</h3>
+        <p class="note" style="margin:6px 0 4px">Claiming a job assigns it to you and takes it off this list.</p>
+        <p class="note" id="jobsMsg" aria-live="polite" style="margin-top:6px"></p>
+        <div id="jobsList"></div>
+        <p class="note" id="jobsEmpty">No paid jobs are waiting right now — check back soon.</p>
+      </div>
+      <div class="card" style="max-width:840px;margin:26px auto 0">
+        <h3 style="font-size:24px">My jobs</h3>
+        <div id="myJobsList"></div>
+        <p class="note" id="myJobsEmpty">Jobs you claim will appear here.</p>
+      </div>
     </div>
   </div></section>
 </div>
@@ -1204,11 +1220,12 @@ function $(id){ return document.getElementById(id); }
 var ALIAS = { "": "home", "home": "home", "services": "services", "pricing": "services",
   "calculator": "services", "helpers": "helpers", "become-helper": "helpers",
   "writing": "writing", "writing-check": "writing", "request": "request",
-  "survey": "request", "faq": "home", "login": "login", "register": "register",
+  "survey": "request", "jobs": "jobs", "faq": "home", "login": "login", "register": "register",
   "privacy": "privacy", "terms": "terms" };
 var TITLES = { home: "StudyHuman — Human Academic Support for Every Level of Learning",
   services: "Services & Pricing — StudyHuman", helpers: "Helpers — StudyHuman",
   writing: "AI Check & Humanizing — StudyHuman", request: "Request Help — StudyHuman",
+  jobs: "Jobs for Writers — StudyHuman",
   login: "Log in — StudyHuman", register: "Sign up — StudyHuman",
   privacy: "Privacy Policy — StudyHuman", terms: "Terms of Service — StudyHuman" };
 function routeName(){
@@ -1620,11 +1637,10 @@ function init(C){
     csPrevRec = rec;
     renderCalc();
   });
-  $("c-sumToggle").addEventListener("click", function(){
-    var s = $("calcSummary"), open = s.classList.toggle("open");
-    this.setAttribute("aria-expanded", open ? "true" : "false");
-    this.textContent = open ? "Hide breakdown ▴" : "See breakdown ▾";
-  });
+  /* The itemised price breakdown is no longer displayed anywhere
+     (owner's display rule: the bare figure only), so breakdown()
+     survives only as the documented derivation of the totals that
+     calcEstimate() returns — nothing renders its lines. */
   function breakdown(inp){
     var svc = svcByName(inp.service), qty = Math.min(Math.max(1, Number(inp.quantity) || 1), QTY_MAX[svc.unit] || 100);
     var lines = [], run = svc.base * qty;
@@ -1661,16 +1677,10 @@ function init(C){
     document.querySelector(".c-surveyBox").hidden = !isSurvey;
     $("c-qtyLabel").textContent = unitLabel(svc);
     $("c-qtyHint").textContent = svc.unit === "pages" ? (C.calc.pageHint || "") : "";
-    $("c-amount").textContent = money(est.min) + " – " + money(est.max);
-    $("c-lines").innerHTML = breakdown(CS).map(function(l){ return "<div><dt>" + esc(l.d) + "</dt><dd>" + esc(l.v) + "</dd></div>"; }).join("");
-    $("c-note").textContent = C.calc.note;
-    var sFlag = $("c-surveyFlag");
-    if (sFlag) {
-      if (isSurvey && est.survey && est.survey.belowFloor) {
-        sFlag.hidden = false;
-        sFlag.textContent = "That incentive is below the " + money(est.survey.hourlyMin) + "/hour minimum for a " + est.survey.minutes + "-minute survey — priced at the minimum (" + money2(est.survey.floorInc) + " per participant) instead.";
-      } else sFlag.hidden = true;
-    }
+    /* Display rule (owner): show the single calculated figure only —
+       no range, no breakdown, no explanatory lines. The internal
+       estimate still computes min and max; the charge is the min. */
+    $("c-amount").textContent = money(est.min);
   }
   $("c-qtyRange").max = QTY_MAX[svcByName(CS.service).unit] || 100;
   renderCalc();
@@ -1920,6 +1930,26 @@ function init(C){
         .catch(function(){ return null; });
     }).catch(function(){ return null; });
   }
+  /* Asks the notify-client Edge Function to email the visitor
+     "We've received your request" (from hello@getstudyhuman.com,
+     Reply-To support@getstudyhuman.com). Fire-and-forget: the
+     function is config-gated (no Zoho secrets → nothing is sent)
+     and the outcome never touches the confirmation screen — email
+     is a courtesy copy of the submission, not part of it. Only the
+     request reference crosses the wire; the function loads
+     everything else server-side. The "Payment confirmed" email
+     needs no call from here: verify-paypal triggers it itself when
+     it marks a payment verified. */
+  function sbNotifyRequestReceived(requestId){
+    if (!SB || !requestId) return;
+    sbSession().then(function(session){
+      if (!session) return null;
+      return fetch(SB.url + "/functions/v1/notify-client", { method: "POST",
+          headers: sbHeaders(session),
+          body: JSON.stringify({ kind: "request_received", request_id: requestId }) })
+        .catch(function(){ return null; });
+    }).catch(function(){ /* email is best-effort */ });
+  }
   /* ---------- My payments list ----------
      The visitor's real payments, rendered into the request view.
      With the backend configured and a session on this device, reads
@@ -1968,6 +1998,135 @@ function init(C){
     }
   }
   renderMyPayments();
+
+  /* ---------- jobs dashboard (writers) ----------
+     A request becomes a JOB only when its payment is verified
+     (migration 008): the job_board view then exposes it — work
+     fields only, never the client's name or email — to approved
+     writers (profile role 'helper' + a verified helpers row, the
+     same test the database makes). Claiming is one filtered
+     update: still-unclaimed rows only, so two writers racing get
+     exactly one winner. With no backend, or for anyone who is not
+     an approved writer, the view keeps its "Writers only" notice. */
+  var JB = { helperId: null, helperName: "" };
+  function jbFetch(path, session, opts){
+    return fetch(SB.url + "/rest/v1/" + path, Object.assign({ headers: sbHeaders(session) }, opts || {}))
+      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  }
+  function jbEstimate(job){
+    if (job.final_price != null) return money(Number(job.final_price));
+    if (job.estimated_min_price != null) return money(Number(job.estimated_min_price));
+    return "Confirmed before work begins";
+  }
+  /* The writer's pay: 30% of the order — the amount the client
+     actually paid. The job_board view (migration 009) provides
+     helper_pay from the verified payment; without it (an older
+     view, or a claimed job read back from requests, which never
+     exposes payments to writers) fall back to 30% of the final
+     price, else 30% of the minimum estimate — a single figure,
+     never a range (the owner's display rule). Exact figures
+     show cents. */
+  function jbMoneyExact(n){
+    return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function jbPay30(n){ return Math.round(Number(n) * 0.30 * 100) / 100; }
+  function jbPayLine(job){
+    if (job.helper_pay != null) return "Your pay: " + jbMoneyExact(job.helper_pay) + " (30% of the order)";
+    if (job.paid_amount != null) return "Your pay: " + jbMoneyExact(jbPay30(job.paid_amount)) + " (30% of the order)";
+    if (job.final_price != null) return "Your pay: " + jbMoneyExact(jbPay30(job.final_price)) + " (30% of the order)";
+    if (job.estimated_min_price != null)
+      return "Your pay: " + jbMoneyExact(jbPay30(job.estimated_min_price)) + " (30% of the order)";
+    return "";
+  }
+  function jbQtyLine(job){
+    if (job.participant_count) return job.participant_count + " participants";
+    return (job.quantity || 1) + " " + (job.quantity_type || "pages");
+  }
+  function jbCard(job){
+    var meta = [job.service, job.academic_level, jbQtyLine(job), job.deadline ? "Deadline: " + job.deadline : ""]
+      .filter(Boolean).join(" · ");
+    var pay = jbPayLine(job);
+    return '<div style="padding:14px 0;border-top:1px solid var(--border)">' +
+      '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">' +
+      '<div style="min-width:220px;flex:1"><b>' + esc(job.subject || job.service || "Request") + "</b>" +
+      '<div class="note">' + esc(meta) + "</div>" +
+      (job.description ? '<p class="note" style="margin-top:6px;white-space:pre-line">' + esc(job.description) + "</p>" : "") +
+      "</div>" +
+      '<div style="text-align:right"><div><b>' + esc(jbEstimate(job)) + '</b></div>' +
+      (pay ? '<div class="note" style="margin-top:4px;font-weight:600">' + esc(pay) + "</div>" : "") +
+      '<button class="btn btn-grad" type="button" data-claim="' + esc(job.request_id) + '" style="margin-top:8px">Claim this job</button></div>' +
+      "</div></div>";
+  }
+  function jbMineRow(row){
+    var cat = row.service_categories && row.service_categories.name;
+    var meta = [cat, row.academic_level, row.deadline ? "Deadline: " + row.deadline : ""].filter(Boolean).join(" · ");
+    var pay = jbPayLine(row);
+    return '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)">' +
+      '<div><b>' + esc(row.subject || cat || "Request") + '</b><div class="note">' + esc(meta) + "</div>" +
+      (pay ? '<div class="note" style="font-weight:600">' + esc(pay) + "</div>" : "") + "</div>" +
+      '<span class="note" style="font-weight:600">In progress</span></div>';
+  }
+  function jbShowMain(show){
+    $("jobsNotice").hidden = show;
+    $("jobsMain").hidden = !show;
+  }
+  function jbLoadLists(session){
+    jbFetch("job_board?select=*&order=created_at.desc", session).then(function(rows){
+      var list = Array.isArray(rows) ? rows : [];
+      $("jobsList").innerHTML = list.map(jbCard).join("");
+      $("jobsEmpty").style.display = list.length ? "none" : "";
+    }).catch(function(){ /* leave the last render in place */ });
+    jbFetch("requests?select=id,subject,academic_level,deadline,status,claimed_at,final_price,estimated_min_price,estimated_max_price,service_categories(name)" +
+        "&claimed_by=eq." + encodeURIComponent(JB.helperId) + "&order=claimed_at.desc", session)
+      .then(function(rows){
+        var list = Array.isArray(rows) ? rows : [];
+        $("myJobsList").innerHTML = list.map(jbMineRow).join("");
+        $("myJobsEmpty").style.display = list.length ? "none" : "";
+      }).catch(function(){ /* leave the last render in place */ });
+  }
+  function jbLoad(){
+    if (!SB) { jbShowMain(false); return; }
+    var session = sbStoredSession();
+    if (!session) { jbShowMain(false); return; }
+    Promise.all([
+      jbFetch("profiles?select=role&id=eq." + encodeURIComponent(session.userId), session).catch(function(){ return []; }),
+      jbFetch("helpers?select=id,display_name,is_verified&profile_id=eq." + encodeURIComponent(session.userId), session).catch(function(){ return []; })
+    ]).then(function(res){
+      var profile = res[0] && res[0][0], helper = res[1] && res[1][0];
+      if (!profile || profile.role !== "helper" || !helper || !helper.is_verified) { JB.helperId = null; jbShowMain(false); return; }
+      JB.helperId = helper.id; JB.helperName = helper.display_name || "";
+      jbShowMain(true);
+      jbLoadLists(session);
+    });
+  }
+  $("jobsList").addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("[data-claim]") : null;
+    if (!btn || !JB.helperId) return;
+    var session = sbStoredSession();
+    if (!session) { jbShowMain(false); return; }
+    var id = btn.getAttribute("data-claim");
+    btn.disabled = true; btn.textContent = "Claiming…";
+    var headers = sbHeaders(session); headers["Prefer"] = "return=representation";
+    fetch(SB.url + "/rest/v1/requests?id=eq." + encodeURIComponent(id) + "&claimed_by=is.null",
+      { method: "PATCH", headers: headers, body: JSON.stringify({
+          claimed_by: JB.helperId, helper_id: JB.helperId,
+          claimed_at: new Date().toISOString(), status: "in_progress" }) })
+      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function(rows){
+        $("jobsMsg").textContent = (rows && rows.length)
+          ? "Job claimed — it's now in your list below, and work can begin."
+          : "That job has just been claimed by another writer.";
+        jbLoadLists(session);
+      })
+      .catch(function(){
+        $("jobsMsg").textContent = "We couldn't claim that job just now — please try again.";
+        btn.disabled = false; btn.textContent = "Claim this job";
+      });
+  });
+  window.addEventListener("hashchange", function(){
+    if (window.StudyHumanRouter && window.StudyHumanRouter.current() === "jobs") jbLoad();
+  });
+  if (window.StudyHumanRouter && window.StudyHumanRouter.current() === "jobs") jbLoad();
 
   /* ---------- accounts: log in / sign up ----------
      Rides on the same Supabase project as the forms above when one is
@@ -2157,9 +2316,8 @@ function init(C){
   }
   function renderRqEst(){
     var inp = rqInput(), est = calcEstimate(inp), svc = svcByName(inp.service);
-    $("rq-estAmount").textContent = money(est.min) + " – " + money(est.max);
-    $("rq-estLines").innerHTML = breakdown(inp).map(function(l){ return "<div><dt>" + esc(l.d) + "</dt><dd>" + esc(l.v) + "</dd></div>"; }).join("");
-    $("rq-estNote").textContent = C.calc.note;
+    /* Display rule (owner): the bare calculated figure only. */
+    $("rq-estAmount").textContent = money(est.min);
     $("rq-qtyLabel").textContent = unitLabel(svc);
   }
   function rqApplyMode(){
@@ -2198,18 +2356,9 @@ function init(C){
       deadline: "7+ Days", support: "Standard", minutes: mins,
       incentive: pcIncentive.value === "" ? null : Math.max(0, Number(pcIncentive.value) || 0), extras: [] });
     var sv = est.survey;
-    setText("pc-payLabel", "Participant payments — " + money2(sv.effInc) + " × " + est.qty + " participants");
-    setText("pc-pay", money(Math.round(sv.payments)));
-    setText("pc-feeLabel", "Recruitment fee — " + sv.feePct + "% of participant payments");
-    setText("pc-fee", money(Math.round(sv.fee)));
-    setText("pc-amount", money(est.min) + " – " + money(est.max));
-    var flag = $("pc-flag");
-    if (flag) {
-      if (sv.belowFloor) {
-        flag.hidden = false;
-        flag.textContent = "That incentive is below the " + money(sv.hourlyMin) + "/hour minimum for a " + sv.minutes + "-minute survey — priced at the minimum (" + money2(sv.floorInc) + " per participant) instead.";
-      } else flag.hidden = true;
-    }
+    /* Display rule (owner): the bare calculated figure only — the
+       payments/fee split stays in the maths, not on screen. */
+    setText("pc-amount", money(est.min));
     setText("pc-note", surveyModelLine());
   }
   function pcSyncFromCalc(){
@@ -2269,7 +2418,7 @@ function init(C){
       unitLabel(svcByName(st.service)) + ": " + est.qty, "Deadline: " + st.deadline, "Support level: " + st.support);
     if (st.date) L.push("Target date: " + st.date);
     if (st.budget) L.push("Budget (USD): " + st.budget);
-    L.push("", "Estimate: " + money(est.min) + " – " + money(est.max) + " USD (" + C.calc.note + ")", "", "Instructions:", st.notes || "—");
+    L.push("", "Estimate: " + money(est.min) + " USD", "", "Instructions:", st.notes || "—");
     return L.join("\n");
   }
   function rqSurveyText(){
@@ -2341,7 +2490,7 @@ function init(C){
     var label = btn.textContent;
     btn.disabled = true; btn.textContent = "Sending…";
     var send = (mode === "survey") ? sbSubmitSurvey(input) : sbSubmitHelp(input);
-    send.then(function(id){ rqShowConfirm("sent", id, amount); })
+    send.then(function(id){ sbNotifyRequestReceived(id); rqShowConfirm("sent", id, amount); })
       .catch(function(){ rqShowConfirm("error", null, amount); })
       .then(function(){ btn.disabled = false; btn.textContent = label; });
   }
@@ -2414,7 +2563,7 @@ function init(C){
     }
     if (rqMode() === "survey") { $("sv-count").value = CS.quantity; if (CS.incentive) $("sv-incentive").value = CS.incentive; if (CS.region) $("sv-region").value = CS.region; $("sv-time").value = CS.minutes + " minutes"; pcSyncFromForm(); }
     var est = calcEstimate(CS);
-    var line = "Calculator estimate: " + money(est.min) + " – " + money(est.max) + " — " + CS.service + ", " + CS.level + ", " +
+    var line = "Calculator estimate: " + money(est.min) + " — " + CS.service + ", " + CS.level + ", " +
       CS.quantity + " " + svcByName(CS.service).unit + ", " + CS.deadline + ", " + CS.support +
       (CS.extras.length ? ", extras: " + CS.extras.join(", ") : "") + ".";
     var notes = $("rq-notes");
@@ -2470,7 +2619,8 @@ function init(C){
     var btn = $("wcForm").querySelector('button[type="submit"]');
     var label = btn ? btn.textContent : "";
     if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
-    sbSubmitWriting(wcInput()).then(function(){
+    sbSubmitWriting(wcInput()).then(function(id){
+      sbNotifyRequestReceived(id);
       $("wc-done").textContent = "✅ Your submission has been received — a reviewer will reply to the email address you gave.";
     }).catch(function(){
       showErr("wc-err", "We couldn't submit your request just now — nothing was sent. Please check your connection and press Submit again.");
