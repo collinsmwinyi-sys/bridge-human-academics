@@ -1,8 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MessageSquare, Plus, Users, Settings, CreditCard, BookOpen, Gift } from "lucide-react";
+import {
+  listMyPayments, paymentStatusLabel, type PaymentRecord,
+  listMyRequests, requestStatusLabel, type DataMode, type MyRequestRecord,
+} from "@/lib/data";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — StudyHuman" }]}),
@@ -35,6 +40,7 @@ function Dashboard() {
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Student dashboard</p>
             <h1 className="mt-2 text-4xl">Welcome back, Jane 👋</h1>
             <p className="mt-2 text-muted-foreground">Here's a quick view of your academic support journey.</p>
+            <p className="mt-2 text-xs text-muted-foreground">(Demo view — the requests, messages, and balances shown are sample data until the backend is connected.)</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button asChild className="gradient-hero text-primary-foreground"><Link to="/request-help"><Plus className="mr-1 h-4 w-4" />Request help</Link></Button>
@@ -100,7 +106,124 @@ function Dashboard() {
             </div>
           </div>
         </div>
+
+        <MyRequests />
+        <MyPayments />
       </section>
     </PageShell>
+  );
+}
+
+/* The visitor's real requests — deliberately separate from the
+   labelled sample data above. Reads the signed-in user's own rows
+   through the data layer when Supabase is configured, and the
+   submissions recorded in this browser when it is not. */
+function MyRequests() {
+  const [state, setState] = useState<{ mode: DataMode; requests: MyRequestRecord[] } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    listMyRequests()
+      .then((result) => {
+        if (!cancelled) setState(result);
+      })
+      .catch(() => {
+        if (!cancelled) setState({ mode: "local", requests: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card">
+      <h2 className="text-2xl">My requests</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {state?.mode === "supabase"
+          ? "Requests attached to your account, newest first."
+          : "Requests you have submitted from this browser. (Demo mode — once the backend is connected, this list shows the requests on your account.)"}
+      </p>
+      {state === null ? (
+        <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
+      ) : state.requests.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          No requests yet — when you submit a request for help, it will appear here.
+        </p>
+      ) : (
+        <div className="mt-4 divide-y divide-border">
+          {state.requests.map((r, i) => (
+            <div key={r.id ?? i} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div>
+                <p className="font-medium">{r.title}</p>
+                <p className="text-xs text-muted-foreground">
+                  {[r.academicLevel, r.deadline ? `Deadline: ${r.deadline}` : "",
+                    r.createdAt ? new Date(r.createdAt).toLocaleDateString() : ""]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+              <Badge className="bg-muted text-muted-foreground">{requestStatusLabel(r.status)}</Badge>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* The visitor's real payments — separate from the sample data above.
+   Reads the user's own rows through the data layer when Supabase is
+   configured, and the payments recorded in this browser when it is
+   not. Captures start as "Pending verification" and only count as
+   verified after a server-side check against PayPal. */
+function MyPayments() {
+  const [payments, setPayments] = useState<PaymentRecord[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    listMyPayments()
+      .then((result) => {
+        if (!cancelled) setPayments(result.payments);
+      })
+      .catch(() => {
+        if (!cancelled) setPayments([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card">
+      <h2 className="text-2xl">My payments</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Payments you have made through StudyHuman. A payment shows as pending verification
+        until our team confirms it with PayPal.
+      </p>
+      {payments === null ? (
+        <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
+      ) : payments.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">No payments yet</p>
+      ) : (
+        <div className="mt-4 divide-y divide-border">
+          {payments.map((p, i) => (
+            <div key={p.id ?? i} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div>
+                <p className="font-medium">
+                  {p.currency} {p.amount.toFixed(2)}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : ""}
+                  {p.providerCaptureId ? ` · PayPal capture ${p.providerCaptureId}` : " · PayPal"}
+                </p>
+              </div>
+              <Badge className={p.status === "verified" ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"}>
+                {paymentStatusLabel(p.status)}
+              </Badge>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

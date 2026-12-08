@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GraduationCap } from "lucide-react";
 import { toast } from "sonner";
+import { useState } from "react";
+import { signInWithEmail } from "@/lib/data";
 
 export const Route = createFileRoute("/login")({
   head: () => ({ meta: [{ title: "Log in — StudyHuman" }, { name: "description", content: "Secure login for StudyHuman students and helpers." }]}),
@@ -12,6 +14,19 @@ export const Route = createFileRoute("/login")({
 });
 
 function Login() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    const result = await signInWithEmail(email, password);
+    setBusy(false);
+    if (!result.ok) return toast.error(result.error ?? "Sign-in failed — please try again.");
+    toast.success(result.mode === "supabase" ? "Signed in — welcome back." : "Signed in (demo).");
+  };
+
   return (
     <PageShell>
       <section className="mx-auto flex max-w-md flex-col items-center px-4 py-16 sm:px-6">
@@ -21,18 +36,18 @@ function Login() {
         <h1 className="text-3xl">Welcome back</h1>
         <p className="mt-2 text-sm text-muted-foreground">Log in to your StudyHuman account.</p>
         <form
-          onSubmit={(e) => { e.preventDefault(); toast.success("Signed in (demo)."); }}
+          onSubmit={onSubmit}
           className="mt-8 w-full space-y-4 rounded-3xl border border-border bg-card p-8 shadow-card"
         >
-          <div className="space-y-2"><Label>Email</Label><Input type="email" required placeholder="you@email.com" /></div>
+          <div className="space-y-2"><Label>Email</Label><Input type="email" required placeholder="you@email.com" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label>Password</Label>
               <Link to="/login" className="text-xs font-medium text-primary hover:underline">Forgot password?</Link>
             </div>
-            <Input type="password" required placeholder="••••••••" />
+            <Input type="password" required placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
-          <Button type="submit" size="lg" className="w-full gradient-hero text-primary-foreground shadow-elegant">Log in</Button>
+          <Button type="submit" size="lg" disabled={busy} className="w-full gradient-hero text-primary-foreground shadow-elegant">{busy ? "Signing in…" : "Log in"}</Button>
           <p className="text-center text-sm text-muted-foreground">New here? <Link to="/register" className="font-medium text-primary">Create an account</Link></p>
         </form>
       </section>

@@ -23,6 +23,18 @@
   Edit without code via admin.html (the Control Panel). If content.json
   can't be fetched (e.g. opened via file://), an identical embedded copy
   below is used, so the page never renders empty.
+  BACKEND (optional): if content.json's "supabase" block carries a
+  project url + anon key, the request form and the Writing Check form
+  also store submissions in the Supabase backend (see
+  BACKEND_SETUP.md). Left empty, submissions are prepared as email
+  enquiries — the original demo behaviour.
+  PAYMENTS (optional): if content.json's "paypalClientId" is set, the
+  request confirmation offers PayPal Checkout — PayPal account or
+  guest card, always USD. Empty = no payment UI, exactly as before.
+  PHOTOS: assets/students/ holds local Pexels stock photos of students
+  (hero + gallery + helpers strip) — see assets/students/CREDITS.md.
+  Generic stock imagery only; never attached to the example helper
+  profiles, which keep their plain 🎓 avatars.
   COLOUR THEME: the "theme" field in content.json picks the default
   (scholar / emerald / purple / sunset / midnight) — set it in the
   Control Panel. The palette button in the header lets each visitor
@@ -476,6 +488,54 @@ footer.site .logo{color:var(--footer-head)}
 .theme-opt .dots i:first-child{margin-left:0}
 .theme-opt .tick{margin-left:auto;color:var(--primary);font-weight:800;visibility:hidden}
 .theme-opt[aria-checked="true"] .tick{visibility:visible}
+/* ===== Modern refresh (design/modern-refresh): animated aurora
+   backgrounds, photo layout, alignment polish. Pure CSS only — no JS
+   hooks changed. Every animation below is switched off by the
+   prefers-reduced-motion block at the end of this stylesheet. ===== */
+@keyframes aurora-a{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-72px,48px) scale(1.16)}100%{transform:translate(42px,-30px) scale(.95)}}
+@keyframes aurora-b{0%{transform:translate(0,0) scale(1)}50%{transform:translate(58px,-44px) scale(1.12)}100%{transform:translate(-34px,26px) scale(1.04)}}
+@keyframes hero-pan{from{background-position:0% 42%}to{background-position:100% 58%}}
+@keyframes float-soft{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+::selection{background:var(--primary);color:var(--primary-fg)}
+h1,h2{text-wrap:balance}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--ring);outline-offset:3px;border-radius:6px}
+/* hero: slowly panning gradient + drifting aurora blobs */
+.hero{background-size:170% 170%;animation:hero-pan 26s ease-in-out infinite alternate}
+.hero::before{animation:aurora-a 19s ease-in-out infinite alternate}
+.hero::after{animation:aurora-b 23s ease-in-out infinite alternate}
+.hero-grid{display:grid;gap:46px;align-items:center}
+@media (min-width:1024px){.hero-grid{grid-template-columns:1.04fr .96fr}}
+.hero-media{position:relative;isolation:isolate;margin-bottom:38px}
+.hero-media::before{content:"";position:absolute;width:240px;height:240px;border-radius:50%;background:var(--blob-2);filter:blur(56px);right:-34px;bottom:-44px;z-index:-1;animation:aurora-b 17s ease-in-out infinite alternate}
+.hero-media .ph-main{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:28px;box-shadow:var(--shadow-lg)}
+.hero-media .ph-small{position:absolute;left:-24px;bottom:-38px;width:42%;aspect-ratio:1;object-fit:cover;border-radius:22px;border:6px solid var(--card);box-shadow:var(--shadow);animation:float-soft 7.5s ease-in-out infinite}
+@media (max-width:560px){.hero-media .ph-small{left:-4px}}
+/* gradient band: a second drifting blob for depth */
+.band::before{content:"";position:absolute;width:300px;height:300px;border-radius:50%;background:var(--on-grad-soft);filter:blur(60px);bottom:-160px;left:-70px;pointer-events:none;animation:aurora-b 21s ease-in-out infinite alternate}
+.band::after{animation:aurora-a 17s ease-in-out infinite alternate}
+/* final CTA: aurora card */
+.cta-aurora{position:relative;overflow:hidden}
+.cta-aurora::before,.cta-aurora::after{content:"";position:absolute;border-radius:50%;filter:blur(60px);pointer-events:none}
+.cta-aurora::before{width:340px;height:340px;background:var(--blob-1);top:-170px;left:-90px;animation:aurora-a 20s ease-in-out infinite alternate}
+.cta-aurora::after{width:300px;height:300px;background:var(--blob-2);bottom:-170px;right:-70px;animation:aurora-b 24s ease-in-out infinite alternate}
+.cta-aurora>*{position:relative;z-index:1}
+/* stats lift on hover, matching cards */
+.stat{transition:transform .25s ease,box-shadow .25s ease}
+.stat:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+/* student-life photo gallery */
+.life-grid{display:grid;gap:18px;grid-template-columns:repeat(2,1fr);grid-auto-flow:dense}
+figure.shot{position:relative;border-radius:22px;overflow:hidden;box-shadow:var(--shadow-sm);margin:0}
+figure.shot img{display:block;width:100%;height:100%;aspect-ratio:4/3;object-fit:cover;transition:transform .7s ease}
+figure.shot:hover img{transform:scale(1.05)}
+figure.shot.tall{grid-row:span 2}
+figure.shot.tall img{aspect-ratio:auto}
+figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16px 13px;font-size:13.5px;font-weight:600;color:#fff;background:linear-gradient(to top,rgba(8,12,26,.72),transparent)}
+@media (min-width:900px){.life-grid{grid-template-columns:repeat(3,1fr)}}
+/* wide photo strip (helpers view) */
+.wide-shot{margin:2px 0 30px;border-radius:24px;overflow:hidden;box-shadow:var(--shadow)}
+.wide-shot img{display:block;width:100%;height:clamp(190px,30vw,330px);object-fit:cover}
+/* photo credits line in the footer */
+.foot-credits{padding:2px 0 26px;font-size:12.5px;color:var(--footer-dim)}
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -528,12 +588,18 @@ footer.site .logo{color:var(--footer-head)}
 <main>
 <!-- ================= VIEW: HOME ================= -->
 <div class="view" id="view-home" data-view="home">
-  <div class="hero"><div class="wrap">
-    <span class="pill" id="heroBadge"></span>
-    <h1 style="margin-top:20px" id="heroH1"></h1>
-    <p class="lede" id="heroLede"></p>
-    <div class="hero-ctas" id="heroCtas"></div>
-    <div class="hero-points" id="heroPoints"></div>
+  <div class="hero"><div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="pill" id="heroBadge"></span>
+      <h1 style="margin-top:20px" id="heroH1"></h1>
+      <p class="lede" id="heroLede"></p>
+      <div class="hero-ctas" id="heroCtas"></div>
+      <div class="hero-points" id="heroPoints"></div>
+    </div>
+    <div class="hero-media">
+      <img class="ph-main" src="assets/students/hero-main.jpg" alt="Two students studying together in a library — one working on a laptop, one writing in a notebook" width="1200" height="800" fetchpriority="high">
+      <img class="ph-small" src="assets/students/hero-small.jpg" alt="A student focused on her books and laptop in a quiet library" width="640" height="640" loading="lazy">
+    </div>
   </div></div>
 
   <!-- trust + stats, one merged band -->
@@ -553,6 +619,19 @@ footer.site .logo{color:var(--footer-head)}
     <div class="sec-head"><p class="eyebrow" id="svcEyebrow"></p><h2 id="svcHeading"></h2></div>
     <div class="grid grid-4" id="featSvcGrid"></div>
     <p style="text-align:center;margin-top:30px"><a class="btn btn-grad" href="#services">See all services &amp; pricing →</a></p>
+  </div></section>
+
+  <!-- STUDENT LIFE (stock photos — credits in assets/students/CREDITS.md) -->
+  <section style="padding-top:0" aria-label="Student life"><div class="wrap">
+    <div class="sec-head"><p class="eyebrow">Student life</p><h2>Real students, real study days</h2>
+    <p>Support that fits around real lectures, library sessions, part-time jobs and late-night revision — wherever and however you study.</p></div>
+    <div class="life-grid">
+      <figure class="shot"><img src="assets/students/library-group.jpg" alt="Students studying at a long library table with books and laptops" loading="lazy" width="900" height="600"><figcaption>Quiet focus in the library</figcaption></figure>
+      <figure class="shot tall"><img src="assets/students/outdoor-study.jpg" alt="Two students studying together on a laptop outdoors, surrounded by books" loading="lazy" width="700" height="1050"><figcaption>Learning happens everywhere</figcaption></figure>
+      <figure class="shot"><img src="assets/students/study-pair.jpg" alt="Two students studying together in a library, sharing a laptop and writing notes" loading="lazy" width="900" height="600"><figcaption>Working through it together</figcaption></figure>
+      <figure class="shot"><img src="assets/students/campus-lawn.jpg" alt="Two students with coffee studying on a campus lawn with a laptop and notebook" loading="lazy" width="900" height="600"><figcaption>Fresh air, fresh ideas</figcaption></figure>
+      <figure class="shot"><img src="assets/students/laptop-books.jpg" alt="A student working on a laptop surrounded by stacks of books" loading="lazy" width="900" height="600"><figcaption>Deep work, real books</figcaption></figure>
+    </div>
   </div></section>
 
   <!-- WHY HUMAN + OUR PROMISE (merged) -->
@@ -584,7 +663,7 @@ footer.site .logo{color:var(--footer-head)}
 
   <!-- FINAL CTA -->
   <section style="padding-top:0"><div class="wrap">
-    <div class="card" style="text-align:center;padding:48px 30px;border-radius:28px">
+    <div class="card cta-aurora" style="text-align:center;padding:48px 30px;border-radius:28px">
       <h2 style="font-size:clamp(30px,4.4vw,38px)" id="fcHeading"></h2>
       <p style="color:var(--muted-fg);margin:14px auto 0;max-width:540px" id="fcText"></p>
       <div style="display:flex;gap:11px;flex-wrap:wrap;justify-content:center;margin-top:26px">
@@ -683,6 +762,7 @@ footer.site .logo{color:var(--footer-head)}
 <div class="view" id="view-helpers" data-view="helpers">
   <section><div class="wrap">
     <div class="sec-head"><p class="eyebrow" id="helpEyebrow"></p><h2 id="helpHeading"></h2></div>
+    <div class="wide-shot"><img src="assets/students/library-team.jpg" alt="A group of students studying together around a library table with laptops" loading="lazy" width="900" height="600"></div>
     <div class="grid grid-3" id="helperGrid"></div>
   </div></section>
 
@@ -753,7 +833,7 @@ footer.site .logo{color:var(--footer-head)}
 
     <div class="card" style="max-width:840px;margin:46px auto 0">
       <h3 style="font-size:26px">Submit writing for review</h3>
-      <p class="note" style="margin:6px 0 20px">This static site can't receive uploads — submitting opens your email app with the review request pre-written. Paste or attach your document there.</p>
+      <p class="note" style="margin:6px 0 20px" id="wcModeNote">This static site can't receive uploads — submitting opens your email app with the review request pre-written. Paste or attach your document there.</p>
       <div class="err" id="wc-err" role="alert"></div>
       <form id="wcForm" novalidate>
         <div class="fgrid">
@@ -853,16 +933,134 @@ footer.site .logo{color:var(--footer-head)}
 
       <!-- confirmation -->
       <div id="rq-confirm" hidden style="margin-top:26px">
-        <h3 style="font-size:24px">✅ Your request is ready to send</h3>
-        <p style="color:var(--muted-fg);margin:8px 0 14px;font-size:14.5px">A static website has no inbox of its own, so your request travels by email — the same way the original site prepared enquiries. Open your email app with everything pre-written, or copy the text and send it yourself.</p>
+        <h3 style="font-size:24px" id="rq-confirmTitle">✅ Your request is ready to send</h3>
+        <p style="color:var(--muted-fg);margin:8px 0 14px;font-size:14.5px" id="rq-confirmText">A static website has no inbox of its own, so your request travels by email — the same way the original site prepared enquiries. Open your email app with everything pre-written, or copy the text and send it yourself.</p>
         <pre class="enquiry" id="rq-text"></pre>
         <div style="display:flex;gap:11px;flex-wrap:wrap;margin-top:18px">
           <a class="btn btn-grad" id="rq-mail" href="#" style="flex:1">Open email app &amp; send</a>
           <button class="btn btn-outline" type="button" id="rq-copy" style="flex:1">Copy enquiry text</button>
         </div>
+        <!-- PayPal payment step — only appears when content.json sets paypalClientId -->
+        <div id="rq-pay" hidden style="margin-top:20px">
+          <p class="flabel" id="rq-payLabel">Pay now — PayPal or card</p>
+          <p class="note" style="margin:6px 0 12px">Pay the amount due now with a PayPal account or as a guest by card (USD). The final price is confirmed before work begins and any difference is settled then. Payments are recorded as <b>pending verification</b> until our team confirms them with PayPal.</p>
+          <div id="rq-paypal"></div>
+          <p class="note" id="rq-payNote" aria-live="polite" style="margin-top:10px"></p>
+        </div>
         <p class="note" id="rq-done" style="margin-top:10px" aria-live="polite"></p>
       </div>
     </div>
+
+    <!-- My payments: the visitor's real payment records (backend rows
+         when configured, this browser's local records when not) -->
+    <div class="card" style="max-width:840px;margin:26px auto 0">
+      <h3 style="font-size:24px">My payments</h3>
+      <p class="note" style="margin:6px 0 12px">Payments you have made through StudyHuman. A payment shows as <b>pending verification</b> until our team confirms it with PayPal.</p>
+      <div id="my-payments-list"></div>
+      <p class="note" id="my-payments-empty">No payments yet</p>
+    </div>
+  </div></section>
+</div>
+<!-- ================= VIEW: PRIVACY ================= -->
+<div class="view" id="view-privacy" data-view="privacy">
+  <section><div class="wrap" style="max-width:840px">
+    <p class="eyebrow">Legal</p>
+    <h2 style="font-size:clamp(30px,4.4vw,40px);margin-top:8px">Privacy Policy</h2>
+    <p style="color:var(--muted-fg);margin-top:14px">StudyHuman operates a marketplace that connects learners with independent human helpers for tutoring, editing and proofreading, research guidance, data analysis guidance, presentation support, writing feedback, and survey participant recruitment. This policy explains what personal information we collect, why, and the choices you have. Questions: <a href="mailto:hello@getstudyhuman.com" style="font-weight:600">hello@getstudyhuman.com</a>.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">1. Information we collect</h3>
+    <ul style="color:var(--muted-fg);margin-top:10px;padding-left:20px;display:grid;gap:6px">
+      <li><b>Account details</b> — your name, email address, country, and academic level when you register.</li>
+      <li><b>Request details</b> — the subject, level, deadline, instructions, and any files or text you share when asking for help, so a helper can understand and respond to your request.</li>
+      <li><b>Helper application details</b> — education, experience, areas of expertise, and rates, when you apply to become a helper.</li>
+      <li><b>Messages</b> — conversations you have with helpers and with our support team.</li>
+      <li><b>Survey participation details</b> — where you take part in a study, the responses and screening information the study requires, always under that study's informed-consent terms.</li>
+      <li><b>Technical information</b> — device, browser, and usage information needed to operate, secure, and improve the site.</li>
+      <li><b>Payment information</b> — payments are processed by payment providers. We receive confirmation and limited transaction details; we do not store full card numbers on our own systems.</li>
+    </ul>
+
+    <h3 style="font-size:22px;margin-top:30px">2. How we use your information</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">To match your request with a suitable human helper and deliver the support you asked for; to communicate with you about your account, requests, and messages; to verify helpers and keep the marketplace safe and academically honest; to operate and improve the service; and to meet legal, accounting, and safety obligations. We do not sell your personal information.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">3. Who we share it with</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">The helper matched to your request receives the request details needed to help you — not your full account history. Researchers receive survey responses only as described in the study's consent information, and only for participants who opted in. Service providers that help us run StudyHuman (hosting, database, email, and payment providers) process information under their own privacy and security terms. We may share information with authorities where legally required or to protect people from harm.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">4. Survey participants</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">Participation in any survey recruited through StudyHuman is voluntary and based on informed consent. You may withdraw at any time, as described in the study's own consent information. Researchers must protect participant privacy and may only use responses for the study described.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">5. Retention and security</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">We keep personal information only for as long as needed for the purposes above, or as required by law, and then delete or anonymise it. We use access controls and reputable infrastructure providers to protect information, but no online service can guarantee absolute security.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">6. Your choices and rights</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">You may ask us to access, correct, export, or delete your personal information, and you may object to or restrict certain uses. Contact us at <a href="mailto:hello@getstudyhuman.com" style="font-weight:600">hello@getstudyhuman.com</a> and we will respond within a reasonable time. You can also stop using the service and ask us to close your account at any time.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">7. Cookies</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">We use the cookies and local storage needed for the site to work — for example to remember preferences such as the colour theme. We do not use third-party advertising trackers.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">8. Who the service is for</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">StudyHuman supports learners from high school to PhD level. Learners under the age of majority in their country should use the service with the knowledge of a parent, guardian, or their school.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">9. Changes to this policy</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">We may update this policy as the service develops. The current version will always be posted on this page, with the date it was last updated.</p>
+
+    <p class="note" style="margin-top:26px">Last updated: December 2026.</p>
+  </div></section>
+</div>
+
+<!-- ================= VIEW: TERMS ================= -->
+<div class="view" id="view-terms" data-view="terms">
+  <section><div class="wrap" style="max-width:840px">
+    <p class="eyebrow">Legal</p>
+    <h2 style="font-size:clamp(30px,4.4vw,40px);margin-top:8px">Terms of Service</h2>
+    <p style="color:var(--muted-fg);margin-top:14px">These terms govern your use of StudyHuman, a marketplace that connects learners with independent human helpers. By using the service you agree to them. If you do not agree, please do not use the service.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">1. What StudyHuman is</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">StudyHuman connects learners with human helpers for tutoring and study coaching, editing and proofreading, research guidance, data analysis guidance, formatting and citation help, presentation support, writing feedback, and survey participant recruitment. Helpers are independent providers, not employees of StudyHuman.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">2. Academic integrity — the core rule</h3>
+    <ul style="color:var(--muted-fg);margin-top:10px;padding-left:20px;display:grid;gap:6px">
+      <li>StudyHuman provides guidance, tutoring, feedback, and editing support only. Helpers never write, complete, or submit assessed work on a learner's behalf, never sit exams or tests for anyone, and never impersonate a learner.</li>
+      <li>You remain fully responsible for your own final submissions and for following your institution's academic integrity rules.</li>
+      <li>Requests that ask a helper to complete assessed work, write an assignment for submission, or otherwise breach academic integrity will be declined, and accounts involved may be closed.</li>
+      <li>We do not guarantee grades, admissions, publication, or any other outcome.</li>
+    </ul>
+
+    <h3 style="font-size:22px;margin-top:30px">3. Accounts</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">You must provide accurate information when registering and keep your login details secure. You are responsible for activity under your account. We may suspend or close accounts that breach these terms.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">4. Requests, matching, and pricing</h3>
+    <ul style="color:var(--muted-fg);margin-top:10px;padding-left:20px;display:grid;gap:6px">
+      <li>Price estimates shown on the site are indicative. The final price for a request is confirmed with you before any paid work begins — you will never be charged for work you have not agreed to.</li>
+      <li>Matching depends on helper availability and fit. We cannot guarantee a match for every request or deadline.</li>
+      <li>Scope, deadline, and deliverables for a request are those agreed between you and your helper through the platform.</li>
+    </ul>
+
+    <h3 style="font-size:22px;margin-top:30px">5. Payments and refunds</h3>
+    <ul style="color:var(--muted-fg);margin-top:10px;padding-left:20px;display:grid;gap:6px">
+      <li>Payment is arranged and confirmed before paid work starts, using the payment options we confirm with you for your request.</li>
+      <li>If agreed work is not delivered as scoped, tell us promptly and we will review the case and, where appropriate, arrange rework by another helper or a refund of amounts paid for the undelivered work.</li>
+      <li>Fees for work that has been delivered as agreed are not refundable simply because of a change of mind.</li>
+    </ul>
+
+    <h3 style="font-size:22px;margin-top:30px">6. Helpers</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">Helpers must hold the qualifications they claim, provide honest profiles, and follow the academic integrity rule in section 2 at all times. We review helper applications and credentials, but learners should still use their own judgement; a helper profile is not a guarantee of any outcome. Helpers must keep learner information and materials confidential.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">7. Survey participant recruitment</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">Researchers must have ethics approval for their study where required, must provide clear informed-consent information, and must allow participants to withdraw at any time. Deceptive research designs and the collection of unnecessary sensitive personal data are not permitted. Participants take part voluntarily and are entitled to any incentive described in the study information.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">8. Acceptable use</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">Do not use StudyHuman to break the law, infringe others' rights, harass anyone, upload material you do not have the right to share, or attempt to disrupt or misuse the platform.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">9. Your work and materials</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">Your documents, drafts, and ideas remain yours. By sharing them through the platform you give us and your matched helper permission to view and work on them solely to provide the support you requested.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">10. Disclaimers and liability</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">The service is provided "as is". To the maximum extent permitted by law, we are not liable for indirect or consequential losses arising from use of the service, and our total liability is limited to the amounts you paid us for the request in question. Nothing in these terms limits liability that cannot be limited by law.</p>
+
+    <h3 style="font-size:22px;margin-top:30px">11. Changes and contact</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">We may update these terms; the current version will always be posted on this page. These terms are governed by the laws of Kenya. Questions: <a href="mailto:hello@getstudyhuman.com" style="font-weight:600">hello@getstudyhuman.com</a>.</p>
+
+    <p class="note" style="margin-top:26px">Last updated: December 2026.</p>
   </div></section>
 </div>
 </main>
@@ -881,9 +1079,11 @@ footer.site .logo{color:var(--footer-head)}
     </ul></div>
     <div><h4>Support</h4><ul>
       <li><a id="foot-mail" href="#">Human Support — email us</a></li><li><a href="#home">FAQ</a></li><li><a href="#request">Contact via request form</a></li>
+      <li><a href="#privacy">Privacy Policy</a></li><li><a href="#terms">Terms of Service</a></li>
     </ul></div>
   </div>
   <div class="foot-base"><span id="footBaseL"></span><span id="footBaseR"></span></div>
+  <p class="foot-credits">Photos: Tima Miroshnichenko, Yaroslav Shuraev, Yan Krukau, Keira Burton, Andrea Piacquadio, Armin Rimoldi and Andy Barbour via Pexels.</p>
 </div></footer>
 
 <!-- mobile bottom tab bar -->
@@ -901,7 +1101,7 @@ footer.site .logo{color:var(--footer-head)}
 /* Embedded fallback copy of content.json — used only if the fetch of
    content.json fails (e.g. this file is opened via file://). It is generated
    from content.json and must stay identical to it. */
-var EMBEDDED_CONTENT = {"bannerText":"Share StudyHuman and earn up to $10 in credits per successful referral.","calc":{"deadlines":{"24-48 Hours":1.5,"3-6 Days":1.2,"7+ Days":1,"Under 24 Hours":2},"extras":[{"cost":5,"label":"Plagiarism and originality review"},{"cost":5,"label":"Citation review"},{"cost":5,"label":"Formatting support"},{"cost":10,"label":"Detailed feedback report"},{"cost":10,"label":"Presentation notes"},{"cost":15,"label":"Data interpretation guidance"}],"levels":{"College":0.9,"High School":0.8,"Master's":1.25,"PhD":1.5,"Undergraduate":1},"minFloor":5,"note":"This is an estimate. Final pricing is confirmed by a human helper after review.","pageHint":"Use 275 words as one page.","rangeFactor":1.35,"services":[{"base":10,"name":"Tutoring support","unit":"hours"},{"base":6,"name":"Editing and Proofreading","unit":"pages"},{"base":12,"name":"Research Guidance","unit":"pages"},{"base":15,"name":"Data Analysis Guidance","unit":"hours"},{"base":5,"name":"Formatting and Citations","unit":"pages"},{"base":8,"name":"Presentation Support","unit":"slides"},{"base":0.75,"name":"Survey Participant Recruitment","survey":true,"unit":"participants"},{"base":6,"name":"Writing Check","unit":"pages"}],"support":{"Advanced":1.25,"Standard":1,"Urgent Review":1.5}},"contactEmail":"cleanwriter@gmail.com","faqSection":{"eyebrow":"FAQ","heading":"Answers to common questions"},"faqs":[{"a":"No. StudyHuman provides guidance, tutoring, editing, and feedback. Students are responsible for their own submissions.","q":"Will you write my essay for me?"},{"a":"Yes. Every helper is verified through credentials and an experience review.","q":"Are helpers real people?"},{"a":"Funds are held securely and released to your helper after the session or deliverable is completed.","q":"How do payments work?"},{"a":"Yes. Our recruitment workflow includes informed consent, privacy controls, and optional ethics approval verification.","q":"Can I get survey participants ethically?"}],"finalCta":{"heading":"Ready to learn with a real human expert?","note":"Human support 24/7 · Verified helpers · Secure payment after scope · No AI-written work","text":"Submit your first request in minutes. Real people. Real academic support."},"footer":{"baseLeft":"© 2026 StudyHuman. All rights reserved.","baseRight":"Made for learners worldwide.","blurb":"Ethical, human academic support for students worldwide — from high school to PhD."},"helperLevels":["Bachelor's","Master's","PhD","Postdoc","Professional"],"helperSection":{"eyebrow":"Apply as a helper","heading":"Share your expertise. Help students learn ethically.","policyCheck":"I agree to StudyHuman's academic integrity and quality policy — I will provide guidance, feedback, and tutoring, never complete assignments on behalf of students.","text":"Tutors, editors, researchers, and academic mentors — join our verified global community."},"helpers":[{"name":"Dr. Amara Okafor","rating":4.9,"role":"PhD · Research Methods","sessions":320,"tags":["Literature Reviews","APA","Qualitative"]},{"name":"Marcus Chen","rating":5.0,"role":"MSc · Statistics & Data","sessions":210,"tags":["SPSS","R","Regression"]},{"name":"Priya Sharma","rating":4.9,"role":"MA · Academic Writing","sessions":480,"tags":["Editing","Structure","Clarity"]}],"helpersSection":{"eyebrow":"Meet the helpers","heading":"Verified humans, not chatbots"},"hero":{"badge":"🛡 Real people. Real guidance. No AI-written shortcuts.","ctas":[{"href":"#calculator","label":"Estimate Price →","style":"grad"},{"href":"#request","label":"Request Human Help","style":"outline"},{"href":"#survey","label":"Find Survey Participants","style":"outline"},{"href":"#become-helper","label":"Become a Helper","style":"outline"}],"headlineEm":"Academic Support","headlineTop":"Get Real Human","lede":"StudyHuman connects students from high school to PhD level with verified human academic helpers for tutoring, editing, proofreading, research guidance, study coaching, data analysis guidance, presentation support, and survey participant recruitment.","points":["Human support available 24/7","Verified helpers","Secure payment after scope confirmation","No AI-written work","80+ countries"]},"howItWorks":{"eyebrow":"How matching works","heading":"From request to real human help in minutes","steps":[{"d":"Share your subject, level, deadline, and the type of support.","n":"01","t":"Tell us what you need"},{"d":"Get a transparent price before you commit.","n":"02","t":"See an instant estimate"},{"d":"We connect you to a real expert who fits your topic.","n":"03","t":"Match with a verified human helper"},{"d":"Approve the plan, then pay securely once scope is set.","n":"04","t":"Confirm scope, deadline, and payment"}]},"integrity":{"eyebrow":"Ethical human academic support","heading":"We coach learners. We never replace them.","items":["No ghost-written assignments","No exam impersonation","No guaranteed grades","No plagiarized content","Constructive feedback only","Clear scope on every request"],"text":"StudyHuman provides ethical human support for tutoring, feedback, editing, research guidance, and survey recruitment. Students remain responsible for their own final submissions."},"levelsInfo":[{"d":"Core subjects, exam prep, study skills.","t":"High School"},{"d":"Coursework guidance, technical concepts, projects.","t":"College"},{"d":"Essays, lab reports, citations, research methods.","t":"Undergraduate"},{"d":"Thesis structure, literature reviews, data analysis.","t":"Master's"},{"d":"Dissertation coaching, methodology, publication support.","t":"PhD"}],"levelsSection":{"eyebrow":"Academic Levels","heading":"Support for every stage of learning"},"pricingSection":{"eyebrow":"Pricing","heading":"Transparent pricing, scoped to your needs","text":"We never sell finished assignments. You pay for human guidance, feedback, and expert time."},"requestSection":{"eyebrow":"Request academic help","heading":"Tell us what you need — we'll match you with a real expert","integrityCheck":"I understand that StudyHuman provides learning support, tutoring, editing, and guidance only. I will not use this service for academic dishonesty.","steps":["1 · Choose service","2 · Add details","3 · Review estimate","4 · Your details","5 · Confirmation"],"text":"Tutoring, editing, research guidance, formatting, data analysis support, and more."},"services":[{"blurb":"1:1 sessions with subject experts to deepen understanding.","icon":"📖","title":"Tutoring & Study Coaching"},{"blurb":"Polish grammar, clarity, structure, and academic tone.","icon":"✒️","title":"Editing & Proofreading"},{"blurb":"Proposals, methodology, literature reviews, frameworks.","icon":"🔬","title":"Research Guidance"},{"blurb":"SPSS, R, Stata, Python — interpret your own results.","icon":"📊","title":"Data Analysis Guidance"},{"blurb":"APA, MLA, Chicago, Harvard — done right, every time.","icon":"📄","title":"Formatting & Citations"},{"blurb":"Slides, narrative, and delivery feedback.","icon":"🖥️","title":"Presentation Support"},{"blurb":"Connect with willing, ethical participants worldwide.","icon":"👥","title":"Survey Participant Recruitment"},{"blurb":"Constructive critique — never written-for-you work.","icon":"🛡️","title":"Integrity-First Feedback"}],"servicesSection":{"eyebrow":"Services","heading":"Everything you need — ethically delivered"},"stats":[{"label":"Active learners this week","value":"2,480+"},{"label":"Verified human helpers online","value":"312"},{"label":"Avg. match time","value":"< 4 min"},{"label":"Average helper rating","value":"4.9 / 5"}],"surveyBand":{"eyebrow":"Survey Participant Recruitment","heading":"Find real participants for your academic research","text":"Ethically recruit students and adults across countries — with informed consent, privacy protection, and clear incentives."},"surveyLevels":["Undergraduate","Master's","PhD","Independent Researcher"],"surveySection":{"consentCheck":"I will provide participants with informed consent, allow withdrawal at any time, and protect their privacy.","ethicsCheck":"My research has ethics approval (or does not require one).","ethicsNote":"All recruitment campaigns follow informed-consent and data-privacy standards. Participants opt in voluntarily and may withdraw at any time.","eyebrow":"Survey participants","heading":"Find Survey Participants","intro":"Need participants for your academic survey? StudyHuman helps students and researchers connect with real human participants for ethical, consent-based survey research. All survey participation must be voluntary, privacy-respecting, and based on clear informed consent."},"surveyStats":[{"k":"Avg. recruitment time","v":"48 hrs"},{"k":"Active participant pool","v":"12,400+"},{"k":"Countries reached","v":"80+"}],"testimonials":[{"a":"Priya, Master's, India","q":"My tutor walked me through statistical analysis step by step. I actually understood it."},{"a":"Marcus, PhD, UK","q":"The editor's feedback transformed my dissertation chapter. Clearer arguments, better flow."},{"a":"Dr. Lin, Researcher","q":"We recruited 200 participants across 4 countries within a week. Smooth experience."}],"testimonialsSection":{"eyebrow":"Testimonials","heading":"What students and researchers say"},"theme":"scholar","tiers":[{"d":"Live, 1:1 subject coaching across all academic levels.","f":["Verified subject experts","Flexible scheduling","Session recordings on request"],"p":"Starting from $10/hr","t":"Tutoring Support"},{"d":"Polish grammar, clarity, structure, and academic tone.","f":["Track-changes feedback","Style guide compliance","Two revision rounds"],"p":"Custom quote","t":"Editing & Proofreading"},{"badge":"Most popular","d":"Methodology, literature, and framing support.","f":["Topic refinement","Source curation","Outline & structure"],"featured":true,"p":"Custom quote","t":"Research Guidance"},{"d":"Walkthroughs in SPSS, R, Stata, Python.","f":["Test selection guidance","Interpretation coaching","Visualization advice"],"p":"Custom quote","t":"Data Analysis Guidance"},{"d":"Ethical recruitment across regions.","f":["Informed consent flow","Targeted demographics","Quality screening"],"p":"Starting from $50","t":"Survey Participant Recruitment"},{"d":"Fast-tracked matching for tight deadlines.","f":["Priority queue","24/7 helper availability","Senior reviewer"],"p":"Custom quote based on level, deadline, and complexity","t":"Premium Urgent Support"}],"trust":["Oxford","Stanford","Dubai","Toronto","Delhi","Sydney"],"wcLevels":["High School","College or Certificate","Undergraduate","Master's","PhD"],"whyHuman":{"eyebrow":"Why human support","heading":"Because learning still happens between people","points":[{"d":"Helpers are verified academics, tutors, and researchers — not chatbots.","t":"Real expertise"},{"d":"Feedback shaped to your level, topic, and goals.","t":"Personalized guidance"},{"d":"We coach learning. We do not write or submit work for you.","t":"Ethical by design"},{"d":"Track conversations, deliverables, and milestones transparently.","t":"Accountability"}]},"writingCheck":{"badge":"🛡 Human review, not blind AI detector results.","checks":[{"d":"Sentence rhythms and phrasing that often signal generated text.","icon":"🤖","t":"AI-like writing patterns"},{"d":"Overused stock phrases and recycled structures.","icon":"🔁","t":"Repetitive or generic phrasing"},{"d":"Writing that lacks a clear authorial perspective.","icon":"💬","t":"Weak personal voice"},{"d":"Logic gaps, weak transitions, and unfocused paragraphs.","icon":"🧭","t":"Unclear argument flow"},{"d":"Missing, inconsistent, or incorrectly formatted sources.","icon":"❝","t":"Citation and referencing issues"},{"d":"Text that reads unnaturally smooth or detached.","icon":"✨","t":"Overly polished or robotic tone"},{"d":"Claims that aren't backed by data, examples, or sources.","icon":"❓","t":"Missing evidence"},{"d":"Patterns that may concern instructors or reviewers.","icon":"🛡️","t":"Academic integrity risks"}],"consent":"I understand that StudyHuman does not guarantee 100% AI detection accuracy. This service provides human feedback on writing style, originality concerns, citation quality, structure, and academic integrity.","disclaimer":"AI detection tools can produce false positives and false negatives. StudyHuman does not claim to prove whether a text was written by AI. Instead, our reviewers provide careful human feedback on whether the writing sounds overly generic, robotic, unsupported, poorly cited, or inconsistent with academic expectations.","disclaimerTitle":"⚠ AI Detection Is Not Always Accurate","eyebrow":"Writing Check","headingEm":"Sounds AI-Written","headingTop":"Check If Your Work","intro":"Get a human review of your writing to identify AI-like patterns, weak originality, unclear arguments, citation issues, and areas that need stronger human voice.","reviewTypes":["Quick AI Writing Check","Detailed Human Originality Review","Citation and Source Review","Academic Tone Improvement","Full Writing Feedback"],"steps":[{"d":"Share the text you'd like reviewed — paste it directly or upload a document.","n":"01","t":"Upload or paste your writing"},{"d":"Tell us your level and what kind of human review you want.","n":"02","t":"Choose your academic level and review type"},{"d":"A real academic reviewer reads the writing carefully — no blind AI detector.","n":"03","t":"A verified human reviewer checks the work"},{"d":"Get notes on originality, tone, structure, citations, and improvement areas.","n":"04","t":"Receive structured feedback"}],"stepsEyebrow":"What we check","stepsHeading":"Eight angles, reviewed by a real person","tiers":[{"p":"Starting from $10","t":"Quick AI Writing Check"},{"p":"Custom Quote","t":"Detailed Human Originality Review"},{"p":"Starting from $15","t":"Citation and Source Review"},{"p":"Custom Quote","t":"Full Writing Feedback"}],"tiersEyebrow":"Pricing preview","tiersHeading":"Transparent, scoped to your review","tiersNote":"Pricing depends on document length, academic level, deadline, and review depth."}};
+var EMBEDDED_CONTENT = {"bannerText":"Share StudyHuman and earn up to $10 in credits per successful referral.","calc":{"deadlines":{"24-48 Hours":1.5,"3-6 Days":1.2,"7+ Days":1,"Under 24 Hours":2},"extras":[{"cost":5,"label":"Plagiarism and originality review"},{"cost":5,"label":"Citation review"},{"cost":5,"label":"Formatting support"},{"cost":10,"label":"Detailed feedback report"},{"cost":10,"label":"Presentation notes"},{"cost":15,"label":"Data interpretation guidance"}],"levels":{"College":0.9,"High School":0.8,"Master's":1.25,"PhD":1.5,"Undergraduate":1},"minFloor":5,"note":"This is an estimate. Final pricing is confirmed by a human helper after review.","pageHint":"Use 275 words as one page.","rangeFactor":1.35,"services":[{"base":10,"name":"Tutoring support","unit":"hours"},{"base":6,"name":"Editing and Proofreading","unit":"pages"},{"base":12,"name":"Research Guidance","unit":"pages"},{"base":15,"name":"Data Analysis Guidance","unit":"hours"},{"base":5,"name":"Formatting and Citations","unit":"pages"},{"base":8,"name":"Presentation Support","unit":"slides"},{"base":0.75,"name":"Survey Participant Recruitment","survey":true,"unit":"participants"},{"base":6,"name":"Writing Check","unit":"pages"}],"support":{"Advanced":1.25,"Standard":1,"Urgent Review":1.5}},"contactEmail":"hello@getstudyhuman.com","faqSection":{"eyebrow":"FAQ","heading":"Answers to common questions"},"faqs":[{"a":"No. StudyHuman provides guidance, tutoring, editing, and feedback. Students are responsible for their own submissions.","q":"Will you write my essay for me?"},{"a":"Yes. Every helper is verified through credentials and an experience review.","q":"Are helpers real people?"},{"q":"How do payments work?","a":"Every request starts with a free estimate. You confirm the scope and the final price before any paid work begins, and payment is arranged with you at that point — no surprise charges, and nothing is taken before you agree."},{"a":"Yes. Our recruitment workflow includes informed consent, privacy controls, and optional ethics approval verification.","q":"Can I get survey participants ethically?"}],"finalCta":{"heading":"Ready to learn with a real human expert?","note":"Human support 24/7 · Verified helpers · Price confirmed before work begins · No AI-written work","text":"Submit your first request in minutes. Real people. Real academic support."},"footer":{"baseLeft":"© 2026 StudyHuman. All rights reserved.","baseRight":"Made for learners worldwide.","blurb":"Ethical, human academic support for students worldwide — from high school to PhD."},"helperLevels":["Bachelor's","Master's","PhD","Postdoc","Professional"],"helperSection":{"eyebrow":"Apply as a helper","heading":"Share your expertise. Help students learn ethically.","policyCheck":"I agree to StudyHuman's academic integrity and quality policy — I will provide guidance, feedback, and tutoring, never complete assignments on behalf of students.","text":"Tutors, editors, researchers, and academic mentors — join our verified global community."},"helpers":[{"name":"Research Methods Specialist","role":"Example profile · PhD-level support","tags":["Literature Reviews","APA","Qualitative"]},{"name":"Statistics & Data Coach","role":"Example profile · MSc-level support","tags":["SPSS","R","Regression"]},{"name":"Academic Writing Editor","role":"Example profile · MA-level support","tags":["Editing","Structure","Clarity"]}],"helpersSection":{"eyebrow":"Meet the helpers","heading":"The kinds of helpers you can request"},"hero":{"badge":"🛡 Real people. Real guidance. No AI-written shortcuts.","ctas":[{"href":"#calculator","label":"Estimate Price →","style":"grad"},{"href":"#request","label":"Request Human Help","style":"outline"},{"href":"#survey","label":"Find Survey Participants","style":"outline"},{"href":"#become-helper","label":"Become a Helper","style":"outline"}],"headlineEm":"Academic Support","headlineTop":"Get Real Human","lede":"StudyHuman connects students from high school to PhD level with verified human academic helpers for tutoring, editing, proofreading, research guidance, study coaching, data analysis guidance, presentation support, and survey participant recruitment.","points":["Human support available 24/7","Verified helpers","Price confirmed before work begins","No AI-written work","Support for learners worldwide"]},"howItWorks":{"eyebrow":"How matching works","heading":"From request to real human help in minutes","steps":[{"d":"Share your subject, level, deadline, and the type of support.","n":"01","t":"Tell us what you need"},{"d":"Get a transparent price before you commit.","n":"02","t":"See an instant estimate"},{"d":"We connect you to a real expert who fits your topic.","n":"03","t":"Match with a verified human helper"},{"d":"Approve the plan, then pay securely once scope is set.","n":"04","t":"Confirm scope, deadline, and payment"}]},"integrity":{"eyebrow":"Ethical human academic support","heading":"We coach learners. We never replace them.","items":["No ghost-written assignments","No exam impersonation","No guaranteed grades","No plagiarized content","Constructive feedback only","Clear scope on every request"],"text":"StudyHuman provides ethical human support for tutoring, feedback, editing, research guidance, and survey recruitment. Students remain responsible for their own final submissions."},"levelsInfo":[{"d":"Core subjects, exam prep, study skills.","t":"High School"},{"d":"Coursework guidance, technical concepts, projects.","t":"College"},{"d":"Essays, lab reports, citations, research methods.","t":"Undergraduate"},{"d":"Thesis structure, literature reviews, data analysis.","t":"Master's"},{"d":"Dissertation coaching, methodology, publication support.","t":"PhD"}],"levelsSection":{"eyebrow":"Academic Levels","heading":"Support for every stage of learning"},"paypalClientId":"","pricingSection":{"eyebrow":"Pricing","heading":"Transparent pricing, scoped to your needs","text":"We never sell finished assignments. You pay for human guidance, feedback, and expert time."},"requestSection":{"eyebrow":"Request academic help","heading":"Tell us what you need — we'll match you with a real expert","integrityCheck":"I understand that StudyHuman provides learning support, tutoring, editing, and guidance only. I will not use this service for academic dishonesty.","steps":["1 · Choose service","2 · Add details","3 · Review estimate","4 · Your details","5 · Confirmation"],"text":"Tutoring, editing, research guidance, formatting, data analysis support, and more."},"services":[{"blurb":"1:1 sessions with subject experts to deepen understanding.","icon":"📖","title":"Tutoring & Study Coaching"},{"blurb":"Polish grammar, clarity, structure, and academic tone.","icon":"✒️","title":"Editing & Proofreading"},{"blurb":"Proposals, methodology, literature reviews, frameworks.","icon":"🔬","title":"Research Guidance"},{"blurb":"SPSS, R, Stata, Python — interpret your own results.","icon":"📊","title":"Data Analysis Guidance"},{"blurb":"APA, MLA, Chicago, Harvard — done right, every time.","icon":"📄","title":"Formatting & Citations"},{"blurb":"Slides, narrative, and delivery feedback.","icon":"🖥️","title":"Presentation Support"},{"blurb":"Connect with willing, ethical participants worldwide.","icon":"👥","title":"Survey Participant Recruitment"},{"blurb":"Constructive critique — never written-for-you work.","icon":"🛡️","title":"Integrity-First Feedback"}],"servicesSection":{"eyebrow":"Services","heading":"Everything you need — ethically delivered"},"stats":[{"value":"100% human","label":"Real helpers — never AI-written work"},{"value":"Verified","label":"Helpers reviewed before they can help"},{"value":"5 levels","label":"High school through to PhD"},{"value":"Integrity first","label":"Guidance and feedback — never done for you"}],"supabase":{"anonKey":"","url":""},"surveyBand":{"eyebrow":"Survey Participant Recruitment","heading":"Find real participants for your academic research","text":"Ethically recruit students and adults across countries — with informed consent, privacy protection, and clear incentives."},"surveyLevels":["Undergraduate","Master's","PhD","Independent Researcher"],"surveySection":{"consentCheck":"I will provide participants with informed consent, allow withdrawal at any time, and protect their privacy.","ethicsCheck":"My research has ethics approval (or does not require one).","ethicsNote":"All recruitment campaigns follow informed-consent and data-privacy standards. Participants opt in voluntarily and may withdraw at any time.","eyebrow":"Survey participants","heading":"Find Survey Participants","intro":"Need participants for your academic survey? StudyHuman helps students and researchers connect with real human participants for ethical, consent-based survey research. All survey participation must be voluntary, privacy-respecting, and based on clear informed consent."},"surveyStats":[{"k":"Consent","v":"Informed, always"},{"k":"Participation","v":"Voluntary — withdraw anytime"},{"k":"Privacy","v":"Protected by design"}],"testimonials":[{"q":"A real subject expert reads your work and explains their feedback, step by step — so you understand it, not just receive it.","a":""},{"q":"Clear scope and a confirmed price before any paid work begins. No surprise charges, ever.","a":""},{"q":"Guidance that keeps the work yours: tutoring, editing, and feedback — never a finished assignment handed over.","a":""}],"testimonialsSection":{"eyebrow":"Our promise","heading":"What you can expect"},"theme":"scholar","tiers":[{"d":"Live, 1:1 subject coaching across all academic levels.","f":["Verified subject experts","Flexible scheduling","Session recordings on request"],"p":"Starting from $10/hr","t":"Tutoring Support"},{"d":"Polish grammar, clarity, structure, and academic tone.","f":["Track-changes feedback","Style guide compliance","Two revision rounds"],"p":"Custom quote","t":"Editing & Proofreading"},{"badge":"Most popular","d":"Methodology, literature, and framing support.","f":["Topic refinement","Source curation","Outline & structure"],"featured":true,"p":"Custom quote","t":"Research Guidance"},{"d":"Walkthroughs in SPSS, R, Stata, Python.","f":["Test selection guidance","Interpretation coaching","Visualization advice"],"p":"Custom quote","t":"Data Analysis Guidance"},{"d":"Ethical recruitment across regions.","f":["Informed consent flow","Targeted demographics","Quality screening"],"p":"Starting from $50","t":"Survey Participant Recruitment"},{"d":"Fast-tracked matching for tight deadlines.","f":["Priority queue","24/7 helper availability","Senior reviewer"],"p":"Custom quote based on level, deadline, and complexity","t":"Premium Urgent Support"}],"trust":["High School","Diploma","Undergraduate","Master's","PhD","Researchers"],"wcLevels":["High School","College or Certificate","Undergraduate","Master's","PhD"],"whyHuman":{"eyebrow":"Why human support","heading":"Because learning still happens between people","points":[{"d":"Helpers are verified academics, tutors, and researchers — not chatbots.","t":"Real expertise"},{"d":"Feedback shaped to your level, topic, and goals.","t":"Personalized guidance"},{"d":"We coach learning. We do not write or submit work for you.","t":"Ethical by design"},{"d":"Track conversations, deliverables, and milestones transparently.","t":"Accountability"}]},"writingCheck":{"badge":"🛡 Human review, not blind AI detector results.","checks":[{"d":"Sentence rhythms and phrasing that often signal generated text.","icon":"🤖","t":"AI-like writing patterns"},{"d":"Overused stock phrases and recycled structures.","icon":"🔁","t":"Repetitive or generic phrasing"},{"d":"Writing that lacks a clear authorial perspective.","icon":"💬","t":"Weak personal voice"},{"d":"Logic gaps, weak transitions, and unfocused paragraphs.","icon":"🧭","t":"Unclear argument flow"},{"d":"Missing, inconsistent, or incorrectly formatted sources.","icon":"❝","t":"Citation and referencing issues"},{"d":"Text that reads unnaturally smooth or detached.","icon":"✨","t":"Overly polished or robotic tone"},{"d":"Claims that aren't backed by data, examples, or sources.","icon":"❓","t":"Missing evidence"},{"d":"Patterns that may concern instructors or reviewers.","icon":"🛡️","t":"Academic integrity risks"}],"consent":"I understand that StudyHuman does not guarantee 100% AI detection accuracy. This service provides human feedback on writing style, originality concerns, citation quality, structure, and academic integrity.","disclaimer":"AI detection tools can produce false positives and false negatives. StudyHuman does not claim to prove whether a text was written by AI. Instead, our reviewers provide careful human feedback on whether the writing sounds overly generic, robotic, unsupported, poorly cited, or inconsistent with academic expectations.","disclaimerTitle":"⚠ AI Detection Is Not Always Accurate","eyebrow":"Writing Check","headingEm":"Sounds AI-Written","headingTop":"Check If Your Work","intro":"Get a human review of your writing to identify AI-like patterns, weak originality, unclear arguments, citation issues, and areas that need stronger human voice.","reviewTypes":["Quick AI Writing Check","Detailed Human Originality Review","Citation and Source Review","Academic Tone Improvement","Full Writing Feedback"],"steps":[{"d":"Share the text you'd like reviewed — paste it directly or upload a document.","n":"01","t":"Upload or paste your writing"},{"d":"Tell us your level and what kind of human review you want.","n":"02","t":"Choose your academic level and review type"},{"d":"A real academic reviewer reads the writing carefully — no blind AI detector.","n":"03","t":"A verified human reviewer checks the work"},{"d":"Get notes on originality, tone, structure, citations, and improvement areas.","n":"04","t":"Receive structured feedback"}],"stepsEyebrow":"What we check","stepsHeading":"Eight angles, reviewed by a real person","tiers":[{"p":"Starting from $10","t":"Quick AI Writing Check"},{"p":"Custom Quote","t":"Detailed Human Originality Review"},{"p":"Starting from $15","t":"Citation and Source Review"},{"p":"Custom Quote","t":"Full Writing Feedback"}],"tiersEyebrow":"Pricing preview","tiersHeading":"Transparent, scoped to your review","tiersNote":"Pricing depends on document length, academic level, deadline, and review depth."}};
 </script>
 <script>
 /* ---------- router + chrome (works before content loads) ---------- */
@@ -911,10 +1111,11 @@ function $(id){ return document.getElementById(id); }
 var ALIAS = { "": "home", "home": "home", "services": "services", "pricing": "services",
   "calculator": "services", "helpers": "helpers", "become-helper": "helpers",
   "writing": "writing", "writing-check": "writing", "request": "request",
-  "survey": "request", "faq": "home" };
+  "survey": "request", "faq": "home", "privacy": "privacy", "terms": "terms" };
 var TITLES = { home: "StudyHuman — Human Academic Support for Every Level of Learning",
   services: "Services & Pricing — StudyHuman", helpers: "Helpers — StudyHuman",
-  writing: "Writing Check — StudyHuman", request: "Request Help — StudyHuman" };
+  writing: "Writing Check — StudyHuman", request: "Request Help — StudyHuman",
+  privacy: "Privacy Policy — StudyHuman", terms: "Terms of Service — StudyHuman" };
 function routeName(){
   var h = (location.hash || "").replace(/^#/, "");
   return ALIAS[h] || "home";
@@ -1116,7 +1317,7 @@ function init(C){
     return '<a class="btn ' + (a.style === "grad" ? "btn-grad" : "btn-outline") + '" href="' + esc(a.href) + '"' + extra + ">" + esc(a.label) + "</a>";
   }).join(""));
   setHTML("heroPoints", C.hero.points.map(function(p){ return "<span>" + esc(p) + "</span>"; }).join(""));
-  setHTML("trustList", "<span>Trusted by learners at</span>" + C.trust.map(function(t){ return "<b>" + esc(t) + "</b>"; }).join(""));
+  setHTML("trustList", "<span>Support for every stage</span>" + C.trust.map(function(t){ return "<b>" + esc(t) + "</b>"; }).join(""));
   setHTML("statsGrid", C.stats.map(function(s){
     return '<div class="stat"><div><p class="v">' + esc(s.value) + '</p><p class="k">' + esc(s.label) + "</p></div></div>";
   }).join(""));
@@ -1133,12 +1334,20 @@ function init(C){
   setHTML("svcGrid", C.services.map(svcCard).join(""));
   setText("helpEyebrow", C.helpersSection.eyebrow); setText("helpHeading", C.helpersSection.heading);
   setHTML("helperGrid", C.helpers.map(function(h){
+    // Ratings/session counts and the Online pill render only when the
+    // data actually carries them — example profiles must not invent them.
+    var pill = h.online
+      ? '<span class="pill online" style="margin-left:auto">● Online</span>'
+      : '<span class="pill" style="margin-left:auto">Example profile</span>';
+    var meta = (typeof h.rating === "number")
+      ? '<div class="meta"><span>★ ' + h.rating + '</span><span style="color:var(--muted-fg)">' + (h.sessions || 0) + '+ sessions</span></div>'
+      : '<div class="meta"><span style="color:var(--muted-fg)">Matched to your subject and level</span></div>';
     return '<div class="card helper"><div style="display:flex;gap:12px;align-items:center">' +
       '<span class="avatar" aria-hidden="true">🎓</span>' +
       '<div><p style="font-weight:700">' + esc(h.name) + '</p><p style="font-size:12.5px;color:var(--muted-fg)">' + esc(h.role) + "</p></div>" +
-      '<span class="pill online" style="margin-left:auto">● Online</span></div>' +
+      pill + "</div>" +
       '<div class="tags">' + h.tags.map(function(t){ return '<span class="tag">' + esc(t) + "</span>"; }).join("") + "</div>" +
-      '<div class="meta"><span>★ ' + h.rating + '</span><span style="color:var(--muted-fg)">' + h.sessions + '+ sessions</span></div>' +
+      meta +
       '<a class="btn btn-grad btn-block" style="margin-top:16px" href="#request" data-helper="' + esc(h.name) + '">Request this helper</a></div>';
   }).join(""));
   setText("whyEyebrow", C.whyHuman.eyebrow); setText("whyHeading", C.whyHuman.heading);
@@ -1168,7 +1377,10 @@ function init(C){
   }).join(""));
   setText("teEyebrow", C.testimonialsSection.eyebrow); setText("teHeading", C.testimonialsSection.heading);
   setHTML("quoteGrid", C.testimonials.map(function(t){
-    return '<div class="card"><p style="color:var(--accent)" aria-label="5 star rating">★★★★★</p><p style="font-family:\'Instrument Serif\',Georgia,serif;font-size:20px;margin-top:10px">“' + esc(t.q) + '”</p><p style="color:var(--muted-fg);font-size:14px;margin-top:12px">— ' + esc(t.a) + "</p></div>";
+    // No star row: this section carries service promises, not rated
+    // reviews. The attribution line renders only for real, named quotes.
+    var attribution = t.a ? '<p style="color:var(--muted-fg);font-size:14px;margin-top:12px">— ' + esc(t.a) + "</p>" : "";
+    return '<div class="card"><p style="font-family:\'Instrument Serif\',Georgia,serif;font-size:20px;margin-top:10px">“' + esc(t.q) + '”</p>' + attribution + "</div>";
   }).join(""));
   var WC = C.writingCheck;
   setText("wcBadge", WC.badge); setText("wcEyebrow", WC.eyebrow);
@@ -1295,6 +1507,310 @@ function init(C){
   $("c-qtyRange").max = QTY_MAX[svcByName(CS.service).unit] || 100;
   renderCalc();
 
+  /* ---------- Supabase backend for the request form (optional) ----------
+     Mirrors the app's data layer (src/lib/data.ts — see BACKEND_SETUP.md).
+     When content.json's "supabase" block carries both "url" and "anonKey",
+     request-form submissions are also stored in the Supabase backend: an
+     anonymous session first (Row Level Security requires every row to
+     belong to an auth user, user_id = auth.uid()), then an insert into
+     "requests" — plus "survey_requests" for survey recruitment. The
+     visitor's name/email ride along in the description text because the
+     static edition has no accounts to attach them to. When the block is
+     missing or empty — or a submission fails for any reason — the form
+     keeps the original behaviour: the request is prepared as an email
+     enquiry, and in the unconfigured case nothing leaves the browser. */
+  var SB = (C.supabase && C.supabase.url && C.supabase.anonKey)
+    ? { url: String(C.supabase.url).replace(/\/+$/, ""), anonKey: String(C.supabase.anonKey) }
+    : null;
+  var SB_SESSION_KEY = "studyhuman_supabase_session_v1";
+  /* Form service labels → seeded service_categories names (migration
+     001) — the same map as src/lib/data.ts. The static form's labels
+     already are the category names, so unmapped labels pass through. */
+  var SB_CATEGORY_MAP = {
+    "Tutoring": "Tutoring support", "Study Coaching": "Tutoring support",
+    "Editing": "Editing and Proofreading", "Proofreading": "Editing and Proofreading",
+    "Research Guidance": "Research Guidance", "Data Analysis Guidance": "Data Analysis Guidance",
+    "Formatting": "Formatting and Citations", "Presentation Help": "Presentation Support",
+    "Survey Participant Recruitment": "Survey Participant Recruitment", "Writing Check": "Writing Check"
+  };
+  function sbStoredSession(){
+    try {
+      var s = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || "null");
+      if (s && s.accessToken && s.userId && s.expiresAt > (Date.now() / 1000) + 60) return s;
+    } catch (e) {}
+    return null;
+  }
+  function sbSaveSession(data){
+    var s = { accessToken: data.access_token, refreshToken: data.refresh_token || "",
+      userId: data.user && data.user.id, expiresAt: data.expires_at || 0 };
+    if (!s.accessToken || !s.userId) return null;
+    try { localStorage.setItem(SB_SESSION_KEY, JSON.stringify(s)); } catch (e) {}
+    return s;
+  }
+  function sbAuthRequest(path, body){
+    return fetch(SB.url + path, { method: "POST",
+        headers: { "apikey": SB.anonKey, "Content-Type": "application/json" },
+        body: JSON.stringify(body) })
+      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(sbSaveSession);
+  }
+  function sbSession(){
+    var stored = sbStoredSession();
+    if (stored) return Promise.resolve(stored);
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || "null"); } catch (e) {}
+    if (raw && raw.refreshToken) {
+      return sbAuthRequest("/auth/v1/token?grant_type=refresh_token", { refresh_token: raw.refreshToken })
+        .catch(function(){ return sbAuthRequest("/auth/v1/signup", { data: {} }); })
+        .catch(function(){ return null; });
+    }
+    return sbAuthRequest("/auth/v1/signup", { data: {} }).catch(function(){ return null; });
+  }
+  function sbHeaders(session){
+    return { "apikey": SB.anonKey, "Authorization": "Bearer " + session.accessToken,
+      "Content-Type": "application/json" };
+  }
+  function sbCategoryId(session, serviceLabel){
+    if (!serviceLabel) return Promise.resolve(null);
+    var name = SB_CATEGORY_MAP[serviceLabel] || serviceLabel;
+    return fetch(SB.url + "/rest/v1/service_categories?select=id&name=eq." + encodeURIComponent(name),
+        { headers: sbHeaders(session) })
+      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function(rows){ return (rows && rows[0] && rows[0].id) || null; })
+      .catch(function(){ return null; });
+  }
+  function sbInsert(session, table, row){
+    var headers = sbHeaders(session); headers["Prefer"] = "return=representation";
+    return fetch(SB.url + "/rest/v1/" + table, { method: "POST", headers: headers,
+        body: JSON.stringify(row) })
+      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  }
+  function sbSubmitHelp(input){
+    return sbSession().then(function(session){
+      if (!session) throw new Error("no session");
+      return sbCategoryId(session, input.service).then(function(catId){
+        var notes = ["Name: " + input.name, "Email: " + input.email];
+        if (input.service) notes.push("Service: " + input.service);
+        if (input.helper) notes.push("Preferred helper: " + input.helper);
+        if (input.quantity) notes.push("Quantity: " + input.quantity);
+        if (input.support) notes.push("Support level: " + input.support);
+        if (input.budget) notes.push("Budget (USD): " + input.budget);
+        var description = [input.description, notes.join("\n")].filter(Boolean).join("\n\n");
+        return sbInsert(session, "requests", {
+          user_id: session.userId, service_category_id: catId,
+          subject: input.subject || null,
+          academic_level: input.academicLevel || "Undergraduate",
+          deadline: input.deadline || "Not specified",
+          description: description || null,
+          status: "submitted", ethical_support_confirmed: true
+        }).then(function(rows){ return rows[0] && rows[0].id; });
+      });
+    });
+  }
+  function sbSubmitSurvey(input){
+    return sbSession().then(function(session){
+      if (!session) throw new Error("no session");
+      return sbCategoryId(session, "Survey Participant Recruitment").then(function(catId){
+        var description = [
+          input.notes,
+          input.institution ? "Institution: " + input.institution : "",
+          input.completionTime ? "Estimated completion time: " + input.completionTime : "",
+          input.incentive ? "Incentive per participant: " + input.incentive : "",
+          "Name: " + input.name, "Email: " + input.email
+        ].filter(Boolean).join("\n");
+        return sbInsert(session, "requests", {
+          user_id: session.userId, service_category_id: catId,
+          subject: input.researchTitle,
+          academic_level: input.academicLevel || "Undergraduate",
+          deadline: input.deadline || "Not specified",
+          description: description || null,
+          status: "submitted", ethical_support_confirmed: true
+        }).then(function(rows){
+          var requestId = rows[0] && rows[0].id;
+          return sbInsert(session, "survey_requests", {
+            request_id: requestId,
+            participant_count: input.participantCount > 0 ? input.participantCount : 1,
+            target_country: input.country || null,
+            participant_type: input.targetParticipants || null,
+            survey_link: input.surveyLink || null,
+            screening_requirements: input.notes || null
+          }).then(function(){ return requestId; });
+        });
+      });
+    });
+  }
+
+  /* Writing Check submissions — the same shape as the app's
+     submitWritingCheck (src/lib/data.ts): a "requests" row under the
+     seeded "Writing Check" category, with the review payload in the
+     "writing_checks" detail table (migration 004). The static form
+     has no file input (files still travel by email), so file_name
+     is null here. */
+  function sbSubmitWriting(input){
+    return sbSession().then(function(session){
+      if (!session) throw new Error("no session");
+      return sbCategoryId(session, "Writing Check").then(function(catId){
+        var notes = ["Name: " + input.name, "Email: " + input.email];
+        if (input.reviewType) notes.push("Review type: " + input.reviewType);
+        if (input.budget) notes.push("Budget (USD): " + input.budget);
+        var description = [input.instructions, notes.join("\n")].filter(Boolean).join("\n\n");
+        return sbInsert(session, "requests", {
+          user_id: session.userId, service_category_id: catId,
+          subject: input.subject || null,
+          academic_level: input.academicLevel || "Undergraduate",
+          deadline: input.deadline || "Not specified",
+          description: description || null,
+          status: "submitted", ethical_support_confirmed: true
+        }).then(function(rows){
+          var requestId = rows[0] && rows[0].id;
+          return sbInsert(session, "writing_checks", {
+            request_id: requestId,
+            review_type: input.reviewType || null,
+            writing_text: input.writingText || null,
+            instructions: input.instructions || null,
+            file_name: null
+          }).then(function(){ return requestId; });
+        });
+      });
+    });
+  }
+
+  /* ---------- PayPal Checkout for the request form (optional) ----------
+     Mirrors src/lib/payments.ts. When content.json's "paypalClientId"
+     is set, the request confirmation also offers PayPal Checkout —
+     one integration covering PayPal accounts and guest card payments.
+     Currency is always USD: PayPal does not transact in KES, and
+     StudyHuman's prices are quoted in USD. A browser-side capture is
+     NOT proof of payment: captures are recorded with status
+     'pending_verification' (in the Supabase "payments" table when the
+     backend above is configured, otherwise in localStorage) and only
+     a server-side check against PayPal's API may verify them — see
+     FOLLOW_UP.md. When no client ID is configured, no SDK is loaded
+     and the confirmation looks exactly as it always has. */
+  var PP_ID = String(C.paypalClientId || "").trim();
+  var ppSdkPromise = null;
+  function ppLoadSdk(){
+    if (window.paypal && window.paypal.Buttons) return Promise.resolve(window.paypal);
+    if (ppSdkPromise) return ppSdkPromise;
+    ppSdkPromise = new Promise(function(resolve, reject){
+      var s = document.createElement("script");
+      s.src = "https://www.paypal.com/sdk/js?client-id=" + encodeURIComponent(PP_ID) + "&currency=USD&intent=capture";
+      s.onload = function(){
+        if (window.paypal && window.paypal.Buttons) resolve(window.paypal);
+        else { ppSdkPromise = null; reject(new Error("PayPal SDK unavailable")); }
+      };
+      s.onerror = function(){ ppSdkPromise = null; reject(new Error("PayPal SDK failed to load")); };
+      document.head.appendChild(s);
+    });
+    return ppSdkPromise;
+  }
+  function ppRecordPayment(details, amount){
+    var capture = null;
+    try { capture = details.purchase_units[0].payments.captures[0]; } catch (e) {}
+    var row = { provider: "paypal", provider_order_id: details.id || null,
+      provider_capture_id: capture ? capture.id : null,
+      amount: amount, currency: "USD",
+      payer_email: (details.payer && details.payer.email_address) || null,
+      status: "pending_verification" };
+    if (SB) {
+      return sbSession().then(function(session){
+        if (!session) throw new Error("no session");
+        row.user_id = session.userId;
+        row.request_id = lastRqBackendId || null;
+        row.raw_capture = details;
+        return sbInsert(session, "payments", row);
+      });
+    }
+    try {
+      var rawList = localStorage.getItem("studyhuman_local_payments_v1");
+      var list = rawList ? JSON.parse(rawList) : [];
+      list.push(Object.assign({}, row, { request_id: null, saved_at: new Date().toISOString() }));
+      localStorage.setItem("studyhuman_local_payments_v1", JSON.stringify(list));
+    } catch (e) {}
+    return Promise.resolve();
+  }
+  /* ---------- My payments list ----------
+     The visitor's real payments, rendered into the request view.
+     With the backend configured and a session on this device, reads
+     the visitor's own rows from the "payments" table (RLS restricts
+     the select to their own); otherwise reads the payments recorded
+     in this browser (studyhuman_local_payments_v1). Statuses keep
+     their honest labels — a capture is "Pending verification" until
+     a server-side check verifies it. */
+  var PAY_STATUS_LABELS = { pending_verification: "Pending verification",
+    verified: "Verified", failed: "Failed", refunded: "Refunded" };
+  function payStatusLabel(s){ return PAY_STATUS_LABELS[s] || String(s || ""); }
+  function payRowHtml(row){
+    var when = row.created_at || row.saved_at;
+    var date = "";
+    if (when) { var d = new Date(when); if (!isNaN(d.getTime())) date = d.toLocaleDateString(); }
+    var meta = [date, row.provider_capture_id ? "PayPal capture " + row.provider_capture_id : "PayPal"]
+      .filter(Boolean).join(" · ");
+    return '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)">' +
+      '<div><b>' + esc(String(row.currency || "USD")) + " " + Number(row.amount || 0).toFixed(2) + "</b>" +
+      '<div class="note">' + esc(meta) + "</div></div>" +
+      '<span class="note" style="font-weight:600">' + esc(payStatusLabel(row.status)) + "</span></div>";
+  }
+  function renderMyPayments(){
+    var listEl = $("my-payments-list"), emptyEl = $("my-payments-empty");
+    if (!listEl || !emptyEl) return;
+    var localRows = [];
+    try {
+      var raw = localStorage.getItem("studyhuman_local_payments_v1");
+      localRows = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(localRows)) localRows = [];
+    } catch (e) { localRows = []; }
+    var show = function(rows){
+      var sorted = rows.slice().reverse();
+      listEl.innerHTML = sorted.map(payRowHtml).join("");
+      emptyEl.style.display = sorted.length ? "none" : "";
+    };
+    show(localRows);
+    var stored = SB ? sbStoredSession() : null;
+    if (stored) {
+      fetch(SB.url + "/rest/v1/payments?select=amount,currency,status,created_at,provider_capture_id" +
+          "&user_id=eq." + encodeURIComponent(stored.userId) + "&order=created_at.desc",
+          { headers: sbHeaders(stored) })
+        .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function(rows){ if (Array.isArray(rows)) show(rows); })
+        .catch(function(){ /* keep the local records on screen */ });
+    }
+  }
+  renderMyPayments();
+
+  function rqRenderPaypal(amount){
+    var wrap = $("rq-pay");
+    if (!PP_ID || !(amount > 0)) { wrap.hidden = true; return; }
+    wrap.hidden = false;
+    $("rq-payLabel").textContent = "Pay " + money(amount) + " now — PayPal or card";
+    var box = $("rq-paypal");
+    box.innerHTML = "";
+    $("rq-payNote").textContent = "";
+    ppLoadSdk().then(function(paypal){
+      paypal.Buttons({
+        createOrder: function(data, actions){
+          return actions.order.create({ intent: "CAPTURE", purchase_units: [{
+            amount: { value: amount.toFixed(2), currency_code: "USD" },
+            description: "StudyHuman — " + rqService.value }] });
+        },
+        onApprove: function(data, actions){
+          return actions.order.capture().then(function(details){
+            return ppRecordPayment(details, amount).then(function(){
+              renderMyPayments();
+              $("rq-payNote").textContent = "Payment completed — thank you. It is recorded as pending verification; we will confirm it with PayPal and email you.";
+            }).catch(function(){
+              renderMyPayments();
+              $("rq-payNote").textContent = "Payment completed with PayPal, but we could not record it automatically — please email us your PayPal confirmation so we can match it to your request.";
+            });
+          });
+        },
+        onError: function(){
+          $("rq-payNote").textContent = "PayPal could not complete the payment — no charge was made. You can try again, or send your request by email and we will arrange payment with you.";
+        }
+      }).render(box);
+    }).catch(function(){ wrap.hidden = true; });
+  }
+
   /* ---------- unified request form ---------- */
   var rqService = $("rq-service"), rqHelper = $("rq-helper"), rqDeadline = $("rq-deadline"), rqSupport = $("rq-support");
   var RQ = { level: "Undergraduate" };
@@ -1360,6 +1876,62 @@ function init(C){
       "", "Additional notes:", $("sv-notes").value.trim() || "—"];
     return L.join("\n");
   }
+  function rqGeneralInput(){
+    var date = $("rq-date").value;
+    return { name: $("rq-name").value.trim(), email: $("rq-email").value.trim(),
+      service: rqService.value, helper: rqHelper.value,
+      subject: $("rq-subject").value.trim(), academicLevel: RQ.level,
+      quantity: $("rq-qty").value, support: rqSupport.value,
+      deadline: date ? date + " (" + rqDeadline.value + ")" : rqDeadline.value,
+      description: $("rq-notes").value.trim(), budget: $("rq-budget").value };
+  }
+  function rqSurveyInput(){
+    return { name: $("rq-name").value.trim(), email: $("rq-email").value.trim(),
+      researchTitle: $("sv-title").value.trim(), academicLevel: $("sv-level").value || "Undergraduate",
+      institution: $("sv-inst").value.trim(), targetParticipants: $("sv-target").value.trim(),
+      country: $("sv-region").value.trim(), participantCount: parseInt($("sv-count").value, 10) || 0,
+      completionTime: $("sv-time").value.trim(), incentive: $("sv-incentive").value.trim(),
+      deadline: $("sv-deadline").value, surveyLink: $("sv-link").value.trim(),
+      notes: $("sv-notes").value.trim() };
+  }
+  var RQ_CONFIRM_TITLE = $("rq-confirmTitle").textContent;
+  var RQ_CONFIRM_TEXT = $("rq-confirmText").textContent;
+  var lastRqBackendId = null;
+  function rqShowConfirm(state, refId, amount){
+    lastRqBackendId = refId || null;
+    $("rq-text").textContent = lastRqText;
+    $("rq-mail").href = enquiryMailto("StudyHuman — Request: " + rqService.value, lastRqText);
+    if (state === "sent") {
+      $("rq-confirmTitle").textContent = "✅ Your request has been submitted";
+      $("rq-confirmText").textContent = "Your request went straight to the StudyHuman team — a helper will reply to the email address you gave. The full text is below if you want to keep a copy or email it as well.";
+      $("rq-mail").style.display = "none";
+      $("rq-done").textContent = refId ? "Reference: " + refId : "";
+    } else {
+      $("rq-confirmTitle").textContent = RQ_CONFIRM_TITLE;
+      $("rq-confirmText").textContent = RQ_CONFIRM_TEXT;
+      $("rq-mail").style.display = "";
+      $("rq-done").textContent = state === "fallback"
+        ? "We couldn't submit your request directly just now, so it's ready to send by email instead — nothing is lost."
+        : "";
+    }
+    $("rq-confirm").hidden = false;
+    $("rq-confirm").scrollIntoView({ behavior: "smooth", block: "center" });
+    rqRenderPaypal(amount);
+  }
+  function rqFinish(input, mode){
+    /* Amount offered at the PayPal step: the visitor's budget when one
+       was given, otherwise the low end of the estimate. */
+    var budget = mode === "general" ? parseFloat(input.budget) : 0;
+    var amount = budget > 0 ? budget : calcEstimate(rqInput()).min;
+    if (!SB) { rqShowConfirm("demo", null, amount); return; }
+    var btn = $("rq-submit");
+    var label = btn.textContent;
+    btn.disabled = true; btn.textContent = "Sending…";
+    var send = (mode === "survey") ? sbSubmitSurvey(input) : sbSubmitHelp(input);
+    send.then(function(id){ rqShowConfirm("sent", id, amount); })
+      .catch(function(){ rqShowConfirm("fallback", null, amount); })
+      .then(function(){ btn.disabled = false; btn.textContent = label; });
+  }
   var lastRqText = "";
   $("rq-submit").addEventListener("click", function(){
     hideErr("rq-err");
@@ -1377,10 +1949,7 @@ function init(C){
       if (!$("rq-ok").checked) return showErr("rq-err", "Please confirm the integrity statement.");
       lastRqText = rqGeneralText();
     }
-    $("rq-text").textContent = lastRqText;
-    $("rq-mail").href = enquiryMailto("StudyHuman — Request: " + rqService.value, lastRqText);
-    $("rq-confirm").hidden = false;
-    $("rq-confirm").scrollIntoView({ behavior: "smooth", block: "center" });
+    rqFinish(mode === "survey" ? rqSurveyInput() : rqGeneralInput(), mode);
   });
   $("rq-copy").addEventListener("click", function(){ copyText(lastRqText, $("rq-done")); });
 
@@ -1433,12 +2002,43 @@ function init(C){
       "", "Additional instructions:", $("wc-notes").value.trim() || "—"];
     return L.join("\n");
   }
+  function wcInput(){
+    return { name: $("wc-name").value.trim(), email: $("wc-email").value.trim(),
+      academicLevel: $("wc-level").value || "Undergraduate",
+      subject: $("wc-subject").value.trim(), reviewType: $("wc-type").value,
+      deadline: $("wc-deadline").value, budget: $("wc-budget").value,
+      writingText: $("wc-text").value.trim(), instructions: $("wc-notes").value.trim() };
+  }
+  function wcSendByEmail(note){
+    window.location.href = enquiryMailto("StudyHuman — Writing Check submission", wcText());
+    $("wc-done").textContent = note;
+  }
+  /* With the backend configured, the Writing Check form submits
+     directly (requests + writing_checks, like the request form);
+     if that fails for any reason it falls back to the email enquiry
+     with a note, exactly like the request form does. Unconfigured,
+     the email behaviour below is the original one, unchanged. */
+  if (SB) {
+    $("wcModeNote").textContent = "Submitting sends your writing straight to the StudyHuman team — a reviewer replies to the email address you give. To share a document instead of pasted text, email it to us after submitting.";
+    var wcBtn = $("wcForm").querySelector('button[type="submit"]');
+    if (wcBtn) wcBtn.textContent = "Submit for Human Review";
+  }
   $("wcForm").addEventListener("submit", function(e){
     e.preventDefault(); hideErr("wc-err");
     if (!$("wc-name").value.trim() || !validEmail($("wc-email").value)) return showErr("wc-err", "Please add your name and a valid email address.");
     if (!$("wc-ok").checked) return showErr("wc-err", "Please confirm you understand the review scope.");
-    window.location.href = enquiryMailto("StudyHuman — Writing Check submission", wcText());
-    $("wc-done").textContent = "Your email app should now open with the submission pre-written — just press send there.";
+    if (!SB) {
+      wcSendByEmail("Your email app should now open with the submission pre-written — just press send there.");
+      return;
+    }
+    var btn = $("wcForm").querySelector('button[type="submit"]');
+    var label = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+    sbSubmitWriting(wcInput()).then(function(){
+      $("wc-done").textContent = "✅ Your writing check has been submitted — a reviewer will reply to the email address you gave.";
+    }).catch(function(){
+      wcSendByEmail("We couldn't submit your writing check directly just now, so it's ready to send by email instead — nothing is lost. Your email app should now open with the submission pre-written — just press send there.");
+    }).then(function(){ if (btn) { btn.disabled = false; btn.textContent = label; } });
   });
   $("wc-copy").addEventListener("click", function(){ copyText(wcText(), $("wc-done")); });
 

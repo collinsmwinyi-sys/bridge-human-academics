@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   GraduationCap, BookOpen, PenLine, FlaskConical, Sigma, Presentation, Users,
-  ShieldCheck, Sparkles, Globe2, Clock, CheckCircle2, Star, ChevronRight,
+  ShieldCheck, Sparkles, Globe2, Clock, CheckCircle2, ChevronRight,
   MessageSquare, FileText, ClipboardList, BadgeCheck, Gift, ArrowRight,
-  Bot, UserCheck, X, TrendingUp, Award,
+  Bot, UserCheck, Award,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/PageShell";
@@ -80,11 +80,11 @@ function Hero() {
           <div className="mt-5 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
             <div className="flex items-center gap-2"><Clock className="h-3.5 w-3.5 text-accent" /> Human support available 24/7</div>
             <div className="flex items-center gap-2"><BadgeCheck className="h-3.5 w-3.5 text-success" /> Verified helpers</div>
-            <div className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5 text-primary" /> Secure payment after scope confirmation</div>
+            <div className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5 text-primary" /> Price confirmed before work begins</div>
             <div className="flex items-center gap-2"><Bot className="h-3.5 w-3.5 text-primary" /> No AI-written work</div>
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
-            <div className="flex items-center gap-2"><Globe2 className="h-4 w-4 text-primary" /> 80+ countries</div>
+            <div className="flex items-center gap-2"><Globe2 className="h-4 w-4 text-primary" /> Learners worldwide</div>
           </div>
         </div>
         <div id="estimate-calculator" className="scroll-mt-24">
@@ -126,59 +126,12 @@ function ReferralBanner() {
   );
 }
 
-function HeroCard() {
-  return (
-    <div className="relative">
-      <div className="rounded-3xl border border-border bg-card p-6 shadow-card sm:p-8">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="grid h-11 w-11 place-items-center rounded-full gradient-hero text-primary-foreground">
-              <GraduationCap className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold">Dr. Amara Okafor</p>
-              <p className="text-xs text-muted-foreground">PhD · Research Methods</p>
-            </div>
-          </div>
-          <span className="rounded-full bg-success/15 px-2 py-1 text-xs font-medium text-success">Available</span>
-        </div>
-        <div className="mt-5 rounded-2xl bg-muted/60 p-4">
-          <p className="text-sm">
-            "Happy to walk through your literature review structure today. I'll share feedback on framing and source quality."
-          </p>
-        </div>
-        <div className="mt-4 grid grid-cols-3 gap-3 text-center">
-          {[
-            { k: "Rating", v: "4.9★" },
-            { k: "Sessions", v: "320+" },
-            { k: "Subjects", v: "12" },
-          ].map((s) => (
-            <div key={s.k} className="rounded-xl border border-border bg-background p-3">
-              <p className="text-lg font-semibold">{s.v}</p>
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{s.k}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="absolute -bottom-6 -left-6 hidden rounded-2xl border border-border bg-card p-4 shadow-soft sm:block">
-        <div className="flex items-center gap-3">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-accent/20 text-accent-foreground"><CheckCircle2 className="h-5 w-5" /></div>
-          <div>
-            <p className="text-sm font-semibold">Request matched</p>
-            <p className="text-xs text-muted-foreground">in under 4 minutes</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function TrustBar() {
-  const items = ["Oxford", "Stanford", "Nairobi", "Toronto", "Delhi", "Sydney"];
+  const items = ["High School", "Diploma", "Undergraduate", "Master's", "PhD", "Researchers"];
   return (
     <div className="border-y border-border bg-background py-6">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-10 gap-y-3 px-6 text-xs uppercase tracking-widest text-muted-foreground">
-        <span>Trusted by learners at</span>
+        <span>Support for every stage</span>
         {items.map((i) => <span key={i} className="font-semibold text-foreground/70">{i}</span>)}
       </div>
     </div>
@@ -303,9 +256,9 @@ function SurveyCTA() {
           </div>
           <div className="rounded-2xl bg-primary-foreground/10 p-5 backdrop-blur">
             {[
-              { k: "Avg. recruitment time", v: "48 hrs" },
-              { k: "Active participant pool", v: "12,400+" },
-              { k: "Countries reached", v: "80+" },
+              { k: "Consent", v: "Informed, always" },
+              { k: "Participation", v: "Voluntary — withdraw anytime" },
+              { k: "Privacy", v: "Protected by design" },
             ].map((s) => (
               <div key={s.k} className="flex items-center justify-between border-b border-primary-foreground/10 py-3 last:border-0">
                 <span className="text-sm text-primary-foreground/80">{s.k}</span>
@@ -330,7 +283,6 @@ function PricingOverview() {
       <div className="grid gap-5 md:grid-cols-3">
         {tiers.map((t, i) => (
           <div key={t.t} className={`rounded-2xl border bg-card p-7 shadow-card ${i === 1 ? "border-primary/40 ring-1 ring-primary/20" : "border-border"}`}>
-            {i === 1 && <p className="mb-3 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">Most chosen</p>}
             <p className="font-display text-2xl">{t.t}</p>
             <p className="mt-2 text-sm text-muted-foreground">{t.d}</p>
             <p className="mt-4 font-display text-3xl text-primary">{t.p}</p>
@@ -384,34 +336,12 @@ function Integrity() {
   );
 }
 
-function Testimonials() {
-  const t = [
-    { q: "My tutor walked me through statistical analysis step by step. I actually understood it.", a: "Priya, Master's, India" },
-    { q: "The editor's feedback transformed my dissertation chapter. Clearer arguments, better flow.", a: "Marcus, PhD, UK" },
-    { q: "We recruited 200 participants across 4 countries within a week. Smooth experience.", a: "Dr. Lin, Researcher" },
-  ];
-  return (
-    <Section eyebrow="Testimonials" title="What students and researchers say">
-      <div className="grid gap-5 md:grid-cols-3">
-        {t.map((x, i) => (
-          <div key={i} className="rounded-2xl border border-border bg-card p-6 shadow-card">
-            <div className="flex gap-0.5 text-accent">
-              {Array.from({ length: 5 }).map((_, k) => <Star key={k} className="h-4 w-4 fill-current" />)}
-            </div>
-            <p className="mt-4 font-display text-xl leading-snug">"{x.q}"</p>
-            <p className="mt-4 text-sm text-muted-foreground">— {x.a}</p>
-          </div>
-        ))}
-      </div>
-    </Section>
-  );
-}
 
 function FAQ() {
   const faqs = [
     { q: "Will you write my essay for me?", a: "No. StudyHuman provides guidance, tutoring, editing, and feedback. Students are responsible for their own submissions." },
     { q: "Are helpers real people?", a: "Yes. Every helper is verified through credentials and an experience review." },
-    { q: "How do payments work?", a: "Funds are held securely and released to your helper after the session or deliverable is completed." },
+    { q: "How do payments work?", a: "Every request starts with a free estimate. You confirm the scope and the final price before any paid work begins, and payment is arranged with you at that point — no surprise charges, and nothing is taken before you agree." },
     { q: "Can I get survey participants ethically?", a: "Yes. Our recruitment workflow includes informed consent, privacy controls, and optional ethics approval verification." },
   ];
   return (
@@ -460,7 +390,7 @@ function FinalCTA() {
         <div className="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-accent" /> Human support 24/7</span>
           <span className="flex items-center gap-1.5"><BadgeCheck className="h-3.5 w-3.5 text-success" /> Verified helpers</span>
-          <span className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-primary" /> Secure payment after scope</span>
+          <span className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-primary" /> Price confirmed before work begins</span>
           <span className="flex items-center gap-1.5"><Bot className="h-3.5 w-3.5 text-primary" /> No AI-written work</span>
         </div>
       </div>
@@ -488,11 +418,13 @@ function Section({
 void MessageSquare;
 
 function LiveStats() {
+  // Launch-stage honesty: no invented learner counts, ratings, or match
+  // times. This band states what the service is, not numbers we don't have.
   const stats = [
-    { icon: Users, k: "Active learners this week", v: "2,480+" },
-    { icon: UserCheck, k: "Verified human helpers online", v: "312" },
-    { icon: Clock, k: "Avg. match time", v: "< 4 min" },
-    { icon: Star, k: "Average helper rating", v: "4.9 / 5" },
+    { icon: Users, k: "Real people — never AI-written work", v: "100% human" },
+    { icon: UserCheck, k: "Helpers reviewed before they can help", v: "Verified" },
+    { icon: BookOpen, k: "High school through to PhD", v: "5 levels" },
+    { icon: ShieldCheck, k: "Guidance and feedback — never done for you", v: "Integrity first" },
   ];
   return (
     <section className="border-b border-border bg-card/40">
@@ -514,13 +446,21 @@ function LiveStats() {
 }
 
 function HelperSpotlight() {
+  // Example profiles: StudyHuman is at launch stage, so these cards show
+  // the kinds of specialists you can request — not real people, ratings,
+  // or session counts. Real profiles replace them as helpers are verified.
   const helpers = [
-    { name: "Dr. Amara Okafor", role: "PhD · Research Methods", tags: ["Literature Reviews", "APA", "Qualitative"], rating: 4.9, sessions: 320 },
-    { name: "Marcus Chen", role: "MSc · Statistics & Data", tags: ["SPSS", "R", "Regression"], rating: 5.0, sessions: 210 },
-    { name: "Priya Sharma", role: "MA · Academic Writing", tags: ["Editing", "Structure", "Clarity"], rating: 4.9, sessions: 480 },
+    { name: "Research Methods Specialist", role: "Example profile · PhD-level support", tags: ["Literature Reviews", "APA", "Qualitative"] },
+    { name: "Statistics & Data Coach", role: "Example profile · MSc-level support", tags: ["SPSS", "R", "Regression"] },
+    { name: "Academic Writing Editor", role: "Example profile · MA-level support", tags: ["Editing", "Structure", "Clarity"] },
   ];
   return (
     <Section eyebrow="Meet the helpers" title="Verified humans, not chatbots">
+      <p className="-mt-4 mb-8 max-w-2xl text-sm text-muted-foreground">
+        These example profiles show the kinds of specialists you can request. Real helper
+        profiles — with names, backgrounds, and reviews — will appear here as helpers complete
+        verification and onboarding.
+      </p>
       <div className="grid gap-5 md:grid-cols-3">
         {helpers.map((h) => (
           <div key={h.name} className="group flex flex-col rounded-2xl border border-border bg-card p-6 shadow-card transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-elegant">
@@ -532,8 +472,8 @@ function HelperSpotlight() {
                 <p className="font-semibold">{h.name}</p>
                 <p className="text-xs text-muted-foreground">{h.role}</p>
               </div>
-              <span className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-success/15 px-2 py-1 text-xs font-medium text-success">
-                <span className="h-1.5 w-1.5 rounded-full bg-success" /> Online
+              <span className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
+                Example
               </span>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -542,8 +482,7 @@ function HelperSpotlight() {
               ))}
             </div>
             <div className="mt-5 flex items-center justify-between border-t border-border pt-4 text-sm">
-              <span className="flex items-center gap-1 text-accent"><Star className="h-4 w-4 fill-current" /> {h.rating}</span>
-              <span className="text-muted-foreground">{h.sessions}+ sessions</span>
+              <span className="text-muted-foreground">Matched to your subject and level</span>
               <Award className="h-4 w-4 text-primary" />
             </div>
             <div className="mt-5 flex flex-col gap-2">
@@ -572,7 +511,7 @@ function HowMatchingWorks() {
     { n: "01", t: "Tell us what you need", d: "Share your subject, level, deadline, and the type of support.", icon: ClipboardList },
     { n: "02", t: "See an instant estimate", d: "Get a transparent price before you commit.", icon: Sigma },
     { n: "03", t: "Match with a verified human helper", d: "We connect you to a real expert who fits your topic.", icon: UserCheck },
-    { n: "04", t: "Confirm scope, deadline, and payment", d: "Approve the plan, then pay securely once scope is set.", icon: ShieldCheck },
+    { n: "04", t: "Confirm scope, deadline, and price", d: "Approve the plan and the final price before any work begins.", icon: ShieldCheck },
   ];
   return (
     <Section eyebrow="How matching works" title="From request to real human help in minutes">
@@ -592,34 +531,3 @@ function HowMatchingWorks() {
   );
 }
 
-function CompareVsAI() {
-  const rows = [
-    { k: "Understands your professor's rubric", ai: false, sh: true },
-    { k: "Explains reasoning in your own words", ai: false, sh: true },
-    { k: "Real subject expertise you can verify", ai: false, sh: true },
-    { k: "Ethical, integrity-first guidance", ai: false, sh: true },
-    { k: "Original work stays yours", ai: false, sh: true },
-    { k: "Available 24/7", ai: true, sh: true },
-  ];
-  return (
-    <Section eyebrow="Human vs. AI" title="Why students still choose real people">
-      <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-card">
-        <div className="grid grid-cols-[1.5fr_1fr_1fr] items-center gap-4 border-b border-border bg-muted/40 px-6 py-4 text-sm font-medium">
-          <span className="text-muted-foreground">What you actually need</span>
-          <span className="flex items-center gap-2"><Bot className="h-4 w-4 text-muted-foreground" /> Generic AI tool</span>
-          <span className="flex items-center gap-2"><UserCheck className="h-4 w-4 text-primary" /> StudyHuman</span>
-        </div>
-        {rows.map((r) => (
-          <div key={r.k} className="grid grid-cols-[1.5fr_1fr_1fr] items-center gap-4 border-b border-border px-6 py-4 text-sm last:border-0">
-            <span>{r.k}</span>
-            <span>{r.ai ? <CheckCircle2 className="h-5 w-5 text-success" /> : <X className="h-5 w-5 text-muted-foreground" />}</span>
-            <span>{r.sh ? <CheckCircle2 className="h-5 w-5 text-success" /> : <X className="h-5 w-5 text-muted-foreground" />}</span>
-          </div>
-        ))}
-      </div>
-      <p className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-        <TrendingUp className="h-3.5 w-3.5" /> 92% of returning students say human guidance improved their next grade.
-      </p>
-    </Section>
-  );
-}

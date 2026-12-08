@@ -22,10 +22,10 @@ export function SiteFooter() {
     {
       title: "Support",
       links: [
-        { to: "/", label: "Human Support" },
-        { to: "/", label: "Contact" },
-        { to: "/", label: "Privacy Policy" },
-        { to: "/", label: "Terms of Service" },
+        { to: "/messages", label: "Human Support" },
+        { to: "/messages", label: "Contact" },
+        { to: "/privacy", label: "Privacy Policy" },
+        { to: "/terms", label: "Terms of Service" },
       ],
     },
   ] as const;

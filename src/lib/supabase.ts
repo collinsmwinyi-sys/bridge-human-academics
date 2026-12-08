@@ -1,14 +1,26 @@
-﻿import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+/**
+ * Supabase client — configured entirely from environment variables.
+ *
+ * Set these in `.env.local` (local dev) or in the hosting platform's
+ * environment settings (see BACKEND_SETUP.md):
+ *
+ *   VITE_SUPABASE_URL=
+ *   VITE_SUPABASE_ANON_KEY=
+ *
+ * When either value is missing the app runs in local demo mode:
+ * `supabase` is null, `isSupabaseConfigured` is false, and the data
+ * layer (src/lib/data.ts) falls back to browser-local storage so every
+ * flow keeps working exactly as it did before the backend existed.
+ * This module must never throw at import time.
+ */
 
-if (!supabaseUrl) {
-  throw new Error("Missing VITE_SUPABASE_URL environment variable");
-}
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-if (!supabaseAnonKey) {
-  throw new Error("Missing VITE_SUPABASE_ANON_KEY environment variable");
-}
+export const isSupabaseConfigured: boolean = Boolean(supabaseUrl && supabaseAnonKey);
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase: SupabaseClient | null = isSupabaseConfigured
+  ? createClient(supabaseUrl as string, supabaseAnonKey as string)
+  : null;
