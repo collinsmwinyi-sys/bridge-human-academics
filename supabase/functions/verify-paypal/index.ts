@@ -17,7 +17,10 @@
  * leaves the row unpaid. Definitive mismatches (PayPal answered and
  * the answer disagrees with the row) mark the row 'failed' with the
  * reason; transient problems leave it 'pending_verification' so a
- * later call can retry.
+ * later call can retry. On the fresh transition to 'verified' (only
+ * there — never on the idempotent re-check) the function also asks
+ * notify-client to email the client "Payment confirmed"; that email
+ * is best-effort and never affects the verdict.
  *
  * Secrets (Supabase dashboard → Edge Functions → verify-paypal →
  * Secrets; never in code, never in chat):
@@ -219,5 +222,26 @@ Deno.serve(async (req: Request) => {
       reason: "Verification passed but could not be saved yet.",
     });
   }
+
+  // The payment is verified — tell the client (notify-client sends
+  // "Payment confirmed — work on your request has begun" from
+  // hello@getstudyhuman.com). Best-effort and fire-and-forget in
+  // spirit: this runs only on the fresh transition (the idempotent
+  // path above returns earlier), and a failed email — function not
+  // deployed, Zoho not configured — must never change the verdict.
+  try {
+    await fetch(`${supabaseUrl}/functions/v1/notify-client`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${serviceRoleKey}`,
+        apikey: serviceRoleKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ kind: "payment_confirmed", payment_id: paymentId }),
+    });
+  } catch {
+    // Email is a courtesy copy of the verdict, never part of it.
+  }
+
   return json({ status: "verified", captureId: decision.captureId });
 });
