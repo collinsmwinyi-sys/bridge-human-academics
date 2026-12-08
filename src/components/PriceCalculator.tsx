@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Calculator, ChevronDown, MessageCircle, ShieldCheck } from "lucide-react";
+import { calculateSurveyEstimate, surveyPricing, surveyRecommendedIncentive } from "@/lib/pricing";
 
 type Mode = "standard" | "survey";
 
@@ -61,10 +62,22 @@ export function PriceCalculator({
   const [deadline, setDeadline] = useState<string>("7+ Days");
   const [quality, setQuality] = useState<string>("Standard");
   const [extras, setExtras] = useState<Record<string, boolean>>({});
-  const [incentive, setIncentive] = useState<number>(0);
+  /* Survey incentive starts at the recommended hourly rate for the
+     default 10-minute survey and follows the recommendation when
+     the minutes change — unless the visitor sets their own figure. */
+  const [incentive, setIncentive] = useState<number>(() => surveyRecommendedIncentive(10));
   const [region, setRegion] = useState<string>("");
-  const [completionTime, setCompletionTime] = useState<string>("");
+  const [minutes, setMinutes] = useState<number>(10);
+  const [prevRec, setPrevRec] = useState<number>(() => surveyRecommendedIncentive(10));
   const [extrasOpen, setExtrasOpen] = useState<boolean>(false);
+
+  const onMinutesChange = (v: number) => {
+    const m = Math.max(1, v || 10);
+    setMinutes(m);
+    const rec = surveyRecommendedIncentive(m);
+    if (Math.abs(incentive - prevRec) < 0.001) setIncentive(rec);
+    setPrevRec(rec);
+  };
 
   const svc = SERVICES.find((s) => s.label === service) ?? SERVICES[1];
   const isSurvey = svc.unit === "participant";
@@ -80,13 +93,18 @@ export function PriceCalculator({
 
   const extrasTotal = EXTRAS.reduce((sum, e) => (extras[e.label] ? sum + e.cost : sum), 0);
 
+  /* Survey mode prices with the shared Prolific-model helper
+     (src/lib/pricing.ts) — the same maths as the survey page's
+     Participants Calculator, so the two always agree. Its display
+     is a range, not the single figure below. */
+  const surveyEst = useMemo(
+    () => (isSurvey ? calculateSurveyEstimate({ participants: Math.max(1, Number(quantity) || 1), minutes, incentive }) : null),
+    [isSurvey, quantity, minutes, incentive],
+  );
+
   const estimate = useMemo(() => {
     const qty = Math.max(1, Number(quantity) || 1);
-    if (isSurvey) {
-      const base = qty * svc.base;
-      const total = base * (DEADLINES[deadline] ?? 1) + (Number(incentive) || 0) * qty;
-      return Math.round(total * 100) / 100;
-    }
+    if (isSurvey) return 0;
     const base = svc.base * qty;
     const total =
       base *
@@ -95,7 +113,7 @@ export function PriceCalculator({
         (QUALITY[quality] ?? 1) +
       extrasTotal;
     return Math.round(total * 100) / 100;
-  }, [svc, quantity, level, deadline, quality, extrasTotal, isSurvey, incentive]);
+  }, [svc, quantity, level, deadline, quality, extrasTotal, isSurvey]);
 
   const selectedExtras = EXTRAS.filter((e) => extras[e.label]).map((e) => e.label);
 
@@ -154,8 +172,13 @@ export function PriceCalculator({
             </Field>
           )}
           {isSurvey && (
+            <Field label="Survey Completion Time (minutes)">
+              <Input type="number" min={1} value={minutes} onChange={(e) => onMinutesChange(Number(e.target.value))} />
+            </Field>
+          )}
+          {isSurvey && (
             <Field label="Incentive / participant (USD)">
-              <Input type="number" min={0} value={incentive} onChange={(e) => setIncentive(Number(e.target.value))} />
+              <Input type="number" min={0} step="any" value={incentive} onChange={(e) => setIncentive(Number(e.target.value))} />
             </Field>
           )}
         </div>
@@ -184,7 +207,7 @@ export function PriceCalculator({
         <div className="mt-5 flex items-end justify-between rounded-2xl bg-muted/60 p-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Estimated Support Cost</p>
-            <p className="font-display text-4xl text-primary">${estimate.toFixed(2)}</p>
+            <p className="font-display text-4xl text-primary">{isSurvey && surveyEst ? `$${surveyEst.minPrice.toLocaleString()} – $${surveyEst.maxPrice.toLocaleString()}` : `$${estimate.toFixed(2)}`}</p>
           </div>
           <p className="max-w-[12rem] text-right text-[11px] text-muted-foreground">
             This is an estimate. Final pricing may vary after human review.
@@ -266,11 +289,11 @@ export function PriceCalculator({
                 <Field label="Target Country or Region">
                   <Input value={region} onChange={(e) => setRegion(e.target.value)} placeholder="e.g. Global, EU, East Africa" />
                 </Field>
-                <Field label="Survey Completion Time">
-                  <Input value={completionTime} onChange={(e) => setCompletionTime(e.target.value)} placeholder="e.g. 10 minutes" />
+                <Field label="Survey Completion Time (minutes)">
+                  <Input type="number" min={1} value={minutes} onChange={(e) => onMinutesChange(Number(e.target.value))} />
                 </Field>
-                <Field label="Optional Incentive per Participant (USD)">
-                  <Input type="number" min={0} value={incentive} onChange={(e) => setIncentive(Number(e.target.value))} />
+                <Field label="Incentive per Participant (USD)">
+                  <Input type="number" min={0} step="any" value={incentive} onChange={(e) => setIncentive(Number(e.target.value))} />
                 </Field>
               </>
             )}
@@ -300,7 +323,7 @@ export function PriceCalculator({
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
             <Calculator className="h-4 w-4" /> Human academic support estimate
           </div>
-          <p className="mt-3 font-display text-5xl text-primary">${estimate.toFixed(2)}</p>
+          <p className="mt-3 font-display text-5xl text-primary">{isSurvey && surveyEst ? `$${surveyEst.minPrice.toLocaleString()} – $${surveyEst.maxPrice.toLocaleString()}` : `$${estimate.toFixed(2)}`}</p>
           <p className="mt-1 text-xs text-muted-foreground">Estimated price</p>
 
           <dl className="mt-6 space-y-2 text-sm">
@@ -310,8 +333,10 @@ export function PriceCalculator({
             <Row k="Deadline" v={deadline} />
             {!isSurvey && <Row k="Quality Level" v={quality} />}
             {isSurvey && region && <Row k="Region" v={region} />}
-            {isSurvey && completionTime && <Row k="Completion Time" v={completionTime} />}
-            {isSurvey && incentive > 0 && <Row k="Incentive / participant" v={`$${incentive}`} />}
+            {isSurvey && <Row k="Completion Time" v={`${minutes} minutes`} />}
+            {isSurvey && surveyEst && <Row k="Incentive / participant" v={`$${surveyEst.effectiveIncentive.toFixed(2)}`} />}
+            {isSurvey && surveyEst && <Row k="Participant payments" v={`$${Math.round(surveyEst.payments).toLocaleString()}`} />}
+            {isSurvey && surveyEst && <Row k={`Recruitment fee (${surveyPricing.feePercent}%)`} v={`$${Math.round(surveyEst.fee).toLocaleString()}`} />}
             {!isSurvey && selectedExtras.length > 0 && (
               <Row k="Extra Services" v={selectedExtras.join(", ")} />
             )}
@@ -320,6 +345,16 @@ export function PriceCalculator({
           <p className="mt-5 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
             This is an estimate. Final pricing may vary after review.
           </p>
+          {isSurvey && surveyEst?.belowFloor && (
+            <p className="mt-3 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
+              That incentive is below the ${surveyPricing.hourlyMin}/hour minimum for a {minutes}-minute survey — priced at the minimum instead.
+            </p>
+          )}
+          {isSurvey && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Priced like Prolific: participants are paid for their time (${surveyPricing.hourlyMin}–${surveyPricing.hourlyRecommended} per hour), plus a {surveyPricing.feePercent}% recruitment fee.
+            </p>
+          )}
 
           <div className="mt-5 flex flex-col gap-2">
             <Button asChild className="gradient-hero text-primary-foreground shadow-elegant">
