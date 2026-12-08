@@ -175,7 +175,7 @@ function Page() {
           {surveyEstimate.belowFloor && (
             <p className="mt-3 text-sm text-muted-foreground">That incentive is below the {usd(surveyPricing.hourlyMin)}/hour minimum for a {surveyEstimate.minutes}-minute survey — priced at the minimum ({usd2(surveyEstimate.floorIncentive)} per participant) instead.</p>
           )}
-          <p className="mt-3 text-sm text-muted-foreground">Priced like Prolific: participants are paid for their time ({usd(surveyPricing.hourlyMin)}–{usd(surveyPricing.hourlyRecommended)} per hour), plus a {surveyPricing.feePercent}% recruitment fee.</p>
+          <p className="mt-3 text-sm text-muted-foreground">Participants are paid for their time ({usd(surveyPricing.hourlyMin)}–{usd(surveyPricing.hourlyRecommended)} per hour), plus a {surveyPricing.feePercent}% recruitment fee.</p>
         </div>
         <form onSubmit={onSubmit} className="space-y-5 rounded-3xl border border-border bg-card p-8 shadow-card">
           <Wrap label="Research title"><Input placeholder="e.g. Mental health and remote learning" value={title} onChange={(e) => setTitle(e.target.value)} /></Wrap>
