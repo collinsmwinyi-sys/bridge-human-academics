@@ -12,7 +12,7 @@
   FIVE VIEWS, one page (hash-routed, no reloads):
     #home      hero, trust+stats, how it works, featured services,
                why-human + integrity promise, testimonials, FAQ, CTA
-    #services  price calculator v2, all services, pricing tiers
+    #services  price calculator v2, all services (prices on the cards)
     #helpers   helper cards, survey recruitment band, join-as-helper form
     #writing   AI Check & Humanizing (steps, checks, tiers, submit form)
     #request   ONE unified request form (survey fields appear in place;
@@ -303,16 +303,22 @@ section{padding:64px 0}
 .rv.in{opacity:1;transform:none}
 /* header — sticky glass */
 header.site{position:sticky;top:0;z-index:50;background:var(--header-bg);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);border-bottom:1px solid var(--border)}
-.header-in{display:flex;align-items:center;justify-content:space-between;height:70px;gap:12px}
+/* Header layout (tidied 2026-12-10, Thomas: the spaced-out
+   groups looked untidy): logo + nav grouped on the left, the
+   account actions as one even cluster on the right — the nav's
+   auto right margin is what pushes the cluster over, so the
+   gaps stay deliberate instead of being whatever
+   space-between happened to leave. */
+.header-in{display:flex;align-items:center;height:70px;gap:18px}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--fg);font-weight:700;font-size:19px;letter-spacing:-.01em}
 .logo-badge{width:38px;height:38px;border-radius:12px;background:var(--grad);display:grid;place-items:center;color:var(--on-grad);font-size:20px;flex:none;box-shadow:var(--shadow-lg)}
-nav.main{display:flex;gap:28px}
+nav.main{display:flex;gap:28px;margin-right:auto}
 nav.main a{color:var(--muted-fg);text-decoration:none;font-size:14.5px;font-weight:500;transition:color .15s;padding:6px 2px;border-bottom:2px solid transparent}
 nav.main a:hover{color:var(--fg)}
 nav.main a.on{color:var(--primary);border-bottom-color:var(--primary)}
-.header-cta{display:flex;gap:12px;align-items:center}
+.header-cta{display:flex;gap:10px;align-items:center}
 .header-cta .btn{min-height:46px;padding:9px 18px;font-size:14px}
-.header-cta .btn-ghost{padding:9px 10px}
+.header-cta .btn-ghost{padding:9px 14px}
 .hdr-user{font-size:14px;font-weight:600;color:var(--fg);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .header-cta [hidden],#mobileNav [hidden]{display:none!important}
 .mobile-auth{display:flex;gap:10px;align-items:center;padding:10px 10px 2px}
@@ -351,6 +357,10 @@ nav.main a.on{color:var(--primary);border-bottom-color:var(--primary)}
 .hero-points{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:18px;font-size:14px;color:var(--muted-fg)}
 .hero-points span::before{content:"✓ ";color:var(--success);font-weight:800}
 .hero-ctas{display:flex;flex-wrap:wrap;gap:11px;margin-top:24px}
+.hero-ctas .btn{min-height:52px;padding:12px 26px;font-size:15.5px}
+.hero-alt{margin-top:15px;font-size:14px;color:var(--muted-fg)}
+.hero-alt a{color:var(--fg);font-weight:600;text-decoration:none;border-bottom:1px solid var(--border);padding-bottom:1px}
+.hero-alt a:hover{color:var(--primary);border-bottom-color:var(--primary)}
 .hero .pill{background:var(--card);border:1px solid var(--border);color:var(--muted-fg);box-shadow:var(--shadow-sm)}
 /* merged trust + stats band */
 .band-merge{background:var(--card);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:26px 0 30px}
@@ -362,6 +372,9 @@ nav.main a.on{color:var(--primary);border-bottom-color:var(--primary)}
 .stat .k{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted-fg);margin-top:5px}
 /* content cards */
 .svc-ic{width:48px;height:48px;border-radius:14px;background:var(--tint);display:grid;place-items:center;font-size:22px;margin-bottom:16px}
+.svc-price{margin-top:14px;font-weight:700;color:var(--primary);font-size:17px}
+.svc-price span{font-weight:500;color:var(--muted-fg);font-size:13.5px}
+.svc-price-note{font-weight:500;color:var(--muted-fg);font-size:13.5px;line-height:1.45}
 .svc h3,.price-card h3{font-size:21px}
 .svc p,.price-card .d{color:var(--muted-fg);font-size:14.5px;margin-top:8px}
 .price-card .p{font-family:'Instrument Serif',Georgia,serif;font-size:30px;color:var(--primary);margin-top:16px}
@@ -495,21 +508,9 @@ footer.site .logo{color:var(--footer-head)}
   footer.site{padding-bottom:96px}
   #toTop{bottom:96px}
 }
-/* visitor theme picker */
-.theme-wrap{position:relative;flex:none}
-#themeBtn{display:grid;place-items:center;background:var(--card);border:1px solid var(--border);border-radius:12px;width:46px;height:46px;cursor:pointer;color:var(--primary);transition:border-color .15s}
-#themeBtn:hover{border-color:var(--tint-border)}
-#themeMenu{position:absolute;right:0;top:calc(100% + 10px);background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:8px;min-width:218px;z-index:80}
-#themeMenu[hidden]{display:none}
-#themeMenu .tm-head{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-fg);padding:6px 10px 8px}
-.theme-opt{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:10px;padding:9px 10px;font:inherit;font-size:14px;font-weight:600;color:var(--fg);cursor:pointer;text-align:left}
-.theme-opt:hover{background:var(--muted)}
-.theme-opt[aria-checked="true"]{background:var(--tint)}
-.theme-opt .dots{display:inline-flex;flex:none}
-.theme-opt .dots i{width:15px;height:15px;border-radius:50%;border:2px solid var(--card);margin-left:-6px}
-.theme-opt .dots i:first-child{margin-left:0}
-.theme-opt .tick{margin-left:auto;color:var(--primary);font-weight:800;visibility:hidden}
-.theme-opt[aria-checked="true"] .tick{visibility:visible}
+/* The visitor theme picker was removed from the header
+   (Thomas, 2026-12-10). The [data-theme] palettes stay: the
+   owner default from content.json is still applied on load. */
 /* ===== Modern refresh (design/modern-refresh): animated aurora
    backgrounds, photo layout, alignment polish. Pure CSS only — no JS
    hooks changed. Every animation below is switched off by the
@@ -565,12 +566,6 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
   .rv{opacity:1;transform:none}
 }
 </style>
-<script>
-/* Apply the visitor's saved theme before first paint (no flash of the
-   wrong colours). No saved choice -> :root (Scholar Blue) paints first,
-   then the owner default from content.json is applied once it loads. */
-(function(){ try { var t = localStorage.getItem("studyhuman-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
-</script>
 </head>
 <body>
 
@@ -589,10 +584,6 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <span class="hdr-user auth-in auth-user-label" hidden></span>
       <button class="btn btn-ghost auth-in auth-signout" type="button" hidden>Sign out</button>
       <a class="btn btn-grad" href="#request">Request Help</a>
-    </div>
-    <div class="theme-wrap">
-      <button id="themeBtn" type="button" aria-label="Change colour theme" aria-haspopup="true" aria-expanded="false" title="Change theme"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a10 10 0 1 1 10-10c0 2.2-1.8 3.5-3.5 3.5H16a2.5 2.5 0 0 0-2 4c.4.5.5 1 .5 1.5Z"/><circle cx="7.5" cy="10.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="16.5" cy="10.5" r="1.1" fill="currentColor" stroke="none"/></svg></button>
-      <div id="themeMenu" role="menu" aria-label="Colour themes" hidden></div>
     </div>
     <button id="navToggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
   </div>
@@ -675,6 +666,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <h1 style="margin-top:20px" id="heroH1"></h1>
       <p class="lede" id="heroLede"></p>
       <div class="hero-ctas" id="heroCtas"></div>
+      <p class="hero-alt" id="heroLinks"></p>
       <div class="hero-points" id="heroPoints"></div>
     </div>
     <div class="hero-media">
@@ -748,10 +740,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <h2 style="font-size:clamp(30px,4.4vw,38px)" id="fcHeading"></h2>
       <p style="color:var(--muted-fg);margin:14px auto 0;max-width:540px" id="fcText"></p>
       <div style="display:flex;gap:11px;flex-wrap:wrap;justify-content:center;margin-top:26px">
-        <a class="btn btn-grad" href="#services">Estimate Price</a>
-        <a class="btn btn-outline" href="#request">Request Human Help</a>
-        <a class="btn btn-outline" href="#request" data-preset="survey">Find Survey Participants</a>
-        <a class="btn btn-outline" href="#helpers">Become an Expert</a>
+        <a class="btn btn-grad" href="#request" style="min-height:52px;padding:12px 26px;font-size:15.5px">Get Human Help →</a>
       </div>
       <p class="note" style="margin-top:20px" id="fcNote"></p>
     </div>
@@ -830,9 +819,10 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
     <div class="sec-head" style="margin-top:64px"><p class="eyebrow" id="svcEyebrow2"></p><h2 id="svcHeading2"></h2></div>
     <div class="grid grid-4" id="svcGrid"></div>
 
-    <!-- PRICING TIERS -->
-    <div class="sec-head" style="margin-top:64px"><p class="eyebrow">Plans</p><h2>Starting prices at a glance</h2></div>
-    <div class="grid grid-3" id="tierGrid"></div>
+    <!-- The pricing tiers that used to sit here repeated the
+         services list a second time on this page; they were
+         removed 2026-12-10 and each service card above now
+         carries its own starting price. -->
     <p style="text-align:center;margin-top:30px;color:var(--muted-fg);font-size:14.5px">Need a custom quote? <a href="#request" style="font-weight:600">Submit a request</a> and we'll respond within hours.</p>
   </div></section>
 </div>
@@ -1345,7 +1335,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 /* Embedded fallback copy of content.json — used only if the fetch of
    content.json fails (e.g. this file is opened via file://). It is generated
    from content.json and must stay identical to it. */
-var EMBEDDED_CONTENT = {"bannerText":"Share StudyHuman and earn credits worth 15% of what your referred friend pays.","calc":{"deadlines":{"24-48 Hours":1.5,"3-6 Days":1.2,"7+ Days":1,"Under 24 Hours":2},"extras":[{"cost":5,"label":"Plagiarism and originality review"},{"cost":5,"label":"Citation review"},{"cost":5,"label":"Formatting support"},{"cost":10,"label":"Detailed feedback report"},{"cost":10,"label":"Presentation notes"},{"cost":15,"label":"Data interpretation guidance"}],"levels":{"College":0.9,"High School":0.8,"Master's":1.25,"PhD":1.5,"Undergraduate":1},"minFloor":5,"note":"This is an estimate. Final pricing is confirmed by a human expert after review.","pageHint":"Use 275 words as one page.","rangeFactor":1.35,"services":[{"base":12,"name":"Essay & Paper Writing","unit":"pages"},{"base":0.75,"name":"Survey Participants","survey":true,"unit":"participants"},{"base":6,"name":"Editing & Proofreading","unit":"pages"},{"base":8,"name":"PowerPoint Presentations","unit":"slides"},{"base":15,"name":"Data Analysis & Maths","unit":"hours"},{"base":6,"name":"AI Check & Humanizing","unit":"pages"}],"support":{"Advanced":1.25,"Standard":1,"Urgent Review":1.5},"surveyPricing":{"feePercent":33.3,"hourlyMin":8,"hourlyRecommended":12}},"contactEmail":"hello@getstudyhuman.com","faqSection":{"eyebrow":"FAQ","heading":"Answers to common questions"},"faqs":[{"a":"Yes. A verified human writer writes your essay or paper from scratch, to your brief — original work, never AI-generated or copied. You remain responsible for how you use the work you receive.","q":"Will you write my essay for me?"},{"a":"Yes. Every expert is verified through credentials and an experience review.","q":"Are experts real people?"},{"a":"Every request starts with a free estimate. You confirm the scope and the final price before any paid work begins, and payment is arranged with you at that point — no surprise charges, and nothing is taken before you agree.","q":"How do payments work?"},{"a":"Yes. Our recruitment workflow includes informed consent, privacy controls, and optional ethics approval verification.","q":"Can I get survey participants ethically?"}],"finalCta":{"heading":"Ready to learn with a real human expert?","note":"Human support 24/7 · Verified experts · Price confirmed before work begins · Written by humans — never AI-generated","text":"Submit your first request in minutes. Real people. Real academic support."},"footer":{"baseLeft":"© 2026 StudyHuman. All rights reserved.","baseRight":"Made for learners worldwide.","blurb":"Ethical, human academic support for students worldwide — from high school to PhD."},"helperLevels":["Bachelor's","Master's","PhD","Postdoc","Professional"],"helperSection":{"eyebrow":"Apply as an expert","heading":"Share your expertise. Help students learn ethically.","policyCheck":"I agree to StudyHuman's original-work policy — I will produce original work of my own, never plagiarise, and never impersonate a student in an exam or test.","text":"Writers, editors, analysts, and academic mentors — join our verified global community."},"helpers":[{"name":"Research Methods Specialist","role":"Example profile · PhD-level support","tags":["Literature Reviews","APA","Qualitative"]},{"name":"Statistics & Data Coach","role":"Example profile · MSc-level support","tags":["SPSS","R","Regression"]},{"name":"Academic Writing Editor","role":"Example profile · MA-level support","tags":["Editing","Structure","Clarity"]}],"helpersSection":{"eyebrow":"Meet the experts","heading":"The kinds of experts you can request"},"hero":{"badge":"🛡 Real people. Original human work — never AI-generated.","ctas":[{"href":"#calculator","label":"Estimate Price →","style":"grad"},{"href":"#request","label":"Request Human Help","style":"outline"},{"href":"#survey","label":"Find Survey Participants","style":"outline"},{"href":"#become-helper","label":"Become an Expert","style":"outline"}],"headlineEm":"Academic Support","headlineTop":"Get Real Human","lede":"StudyHuman connects students from high school to PhD level with verified human experts for essay and paper writing, editing and proofreading, survey participants, PowerPoint presentations, data analysis and maths, and AI check & humanizing.","points":["Human support available 24/7","Verified experts","Price confirmed before work begins","Written by humans — never AI-generated","Support for learners worldwide"]},"howItWorks":{"eyebrow":"How matching works","heading":"From request to real human help in minutes","steps":[{"d":"Share your subject, level, deadline, and the type of support.","n":"01","t":"Tell us what you need"},{"d":"Get a transparent price before you commit.","n":"02","t":"See an instant estimate"},{"d":"We connect you to a real expert who fits your topic.","n":"03","t":"Match with a verified human expert"},{"d":"Approve the plan, then pay securely once scope is set.","n":"04","t":"Confirm scope, deadline, and payment"}]},"integrity":{"eyebrow":"Ethical human academic support","heading":"Original work, written by real people.","items":["100% original — checked for plagiarism","Written by humans — never AI-generated","No exam impersonation","No guaranteed grades","Clear scope on every request","Private and confidential"],"text":"StudyHuman's experts write original essays and papers from scratch, edit and proofread, build presentations, work through data analysis and maths, recruit survey participants, and check and humanize writing. Every piece of work is produced by a real person. You remain responsible for how you use the work you receive."},"levelsInfo":[{"d":"Core subjects, exam prep, study skills.","t":"High School"},{"d":"Coursework guidance, technical concepts, projects.","t":"College"},{"d":"Essays, lab reports, citations, research methods.","t":"Undergraduate"},{"d":"Thesis structure, literature reviews, data analysis.","t":"Master's"},{"d":"Dissertation coaching, methodology, publication support.","t":"PhD"}],"levelsSection":{"eyebrow":"Academic Levels","heading":"Support for every stage of learning"},"paypalClientId":"BAA-oGKjpD1wXDdP-n_TKcbgrj3CslaXM-pg5fNiTrkJL1VbS5sC6dOj0vuXzkr9Of61qpT3PmKwoZIbJ0","pricingSection":{"eyebrow":"Pricing","heading":"Transparent pricing, scoped to your needs","text":"You pay for human writing, feedback, and expert time — original work, scoped before you commit."},"requestSection":{"eyebrow":"Request academic help","heading":"Tell us what you need — we'll match you with a real expert","integrityCheck":"I understand that StudyHuman's experts produce original, human-written work, and that I am responsible for how I use the work I receive.","steps":["1 · Choose service","2 · Add details","3 · Review estimate","4 · Your details","5 · Confirmation"],"text":"Writing from scratch, editing, survey participants, presentations, data analysis and maths, and more."},"services":[{"blurb":"Original essays and papers written from scratch by a human writer, to your brief.","icon":"✍️","title":"Essay & Paper Writing"},{"blurb":"Connect with willing, ethical participants worldwide.","icon":"👥","title":"Survey Participants"},{"blurb":"Polish grammar, clarity, structure, and academic tone.","icon":"✒️","title":"Editing & Proofreading"},{"blurb":"Clear, well-structured slides with speaker notes, built around your topic.","icon":"🖥️","title":"PowerPoint Presentations"},{"blurb":"SPSS, R, Stata, Python, and maths — analysis worked through and explained.","icon":"📊","title":"Data Analysis & Maths"},{"blurb":"A human check for AI-like patterns, and humanizing that keeps your own voice.","icon":"🤖","title":"AI Check & Humanizing"}],"servicesSection":{"eyebrow":"Services","heading":"Everything you need — ethically delivered"},"stats":[{"label":"Real experts — never AI-written work","value":"100% human"},{"label":"Experts reviewed before they can help","value":"Verified"},{"label":"High school through to PhD","value":"5 levels"},{"label":"Original work — written for you by humans","value":"Integrity first"}],"supabase":{"anonKey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9iemtneHVsaXVzcWlyeHN3Z2ZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxMzY2NDMsImV4cCI6MjA5ODcxMjY0M30.-EqBjhK31LNK4n7Y2GmoJ2U2F8SSug9Rm0KZOEOQdVo","url":"https://obzkgxuliusqirxswgfg.supabase.co"},"surveyBand":{"eyebrow":"Survey Participants","heading":"Find real participants for your academic research","text":"Ethically recruit students and adults across countries — with informed consent, privacy protection, and clear incentives."},"surveyLevels":["Undergraduate","Master's","PhD","Independent Researcher"],"surveySection":{"consentCheck":"I will provide participants with informed consent, allow withdrawal at any time, and protect their privacy.","ethicsCheck":"My research has ethics approval (or does not require one).","ethicsNote":"All recruitment campaigns follow informed-consent and data-privacy standards. Participants opt in voluntarily and may withdraw at any time.","eyebrow":"Survey participants","heading":"Find Survey Participants","intro":"Need participants for your academic survey? StudyHuman helps students and researchers connect with real human participants for ethical, consent-based survey research. All survey participation must be voluntary, privacy-respecting, and based on clear informed consent."},"surveyStats":[{"k":"Consent","v":"Informed, always"},{"k":"Participation","v":"Voluntary — withdraw anytime"},{"k":"Privacy","v":"Protected by design"}],"testimonials":[{"a":"","q":"A real subject expert reads your work and explains their feedback, step by step — so you understand it, not just receive it."},{"a":"","q":"Clear scope and a confirmed price before any paid work begins. No surprise charges, ever."},{"a":"","q":"Original work, written for you by a real person — checked for plagiarism, and never AI-generated."}],"testimonialsSection":{"eyebrow":"Our promise","heading":"What you can expect"},"theme":"scholar","tiers":[{"badge":"Most popular","d":"Original essays and papers written from scratch by a human writer.","f":["Written to your brief and level","100% original — plagiarism-checked","Structured, referenced, and on deadline"],"featured":true,"p":"Custom quote","t":"Essay & Paper Writing"},{"d":"Polish grammar, clarity, structure, and academic tone.","f":["Track-changes feedback","Style guide compliance","Two revision rounds"],"p":"Custom quote","t":"Editing & Proofreading"},{"d":"Slides that make your argument clear and easy to present.","f":["Clean, consistent slide design","Speaker notes included","Charts and visuals organised"],"p":"Custom quote","t":"PowerPoint Presentations"},{"d":"Analysis and maths worked through and explained, step by step.","f":["SPSS, R, Stata, Python","Methods explained in plain language","Results interpreted for your write-up"],"p":"Custom quote","t":"Data Analysis & Maths"},{"d":"Ethical recruitment across regions.","f":["Informed consent flow","Targeted demographics","Quality screening"],"p":"Starting from $50","t":"Survey Participants"},{"d":"A human check for AI-like patterns, and humanizing that keeps your voice.","f":["AI-pattern review by a real person","Humanizing that keeps your voice","Originality and citation notes"],"p":"Starting from $10","t":"AI Check & Humanizing"}],"trust":["High School","Diploma","Undergraduate","Master's","PhD","Researchers"],"wcLevels":["High School","College or Certificate","Undergraduate","Master's","PhD"],"whyHuman":{"eyebrow":"Why human support","heading":"Because learning still happens between people","points":[{"d":"Experts are verified academics, writers, and researchers — not chatbots.","t":"Real expertise"},{"d":"Feedback shaped to your level, topic, and goals.","t":"Personalized guidance"},{"d":"Every piece of work is written and checked by a real person — never generated by AI.","t":"Human, not AI"},{"d":"Track conversations, deliverables, and milestones transparently.","t":"Accountability"}]},"writingCheck":{"badge":"🛡 Human review, not blind AI detector results.","checks":[{"d":"Sentence rhythms and phrasing that often signal generated text.","icon":"🤖","t":"AI-like writing patterns"},{"d":"Overused stock phrases and recycled structures.","icon":"🔁","t":"Repetitive or generic phrasing"},{"d":"Writing that lacks a clear authorial perspective.","icon":"💬","t":"Weak personal voice"},{"d":"Logic gaps, weak transitions, and unfocused paragraphs.","icon":"🧭","t":"Unclear argument flow"},{"d":"Missing, inconsistent, or incorrectly formatted sources.","icon":"❝","t":"Citation and referencing issues"},{"d":"Text that reads unnaturally smooth or detached.","icon":"✨","t":"Overly polished or robotic tone"},{"d":"Claims that aren't backed by data, examples, or sources.","icon":"❓","t":"Missing evidence"},{"d":"Patterns that may concern instructors or reviewers.","icon":"🛡️","t":"Academic integrity risks"}],"consent":"I understand that StudyHuman does not guarantee 100% AI detection accuracy. This service provides human feedback on writing style, originality concerns, citation quality, structure, and academic integrity.","disclaimer":"AI detection tools can produce false positives and false negatives. StudyHuman does not claim to prove whether a text was written by AI. Instead, our reviewers provide careful human feedback on whether the writing sounds overly generic, robotic, unsupported, poorly cited, or inconsistent with academic expectations.","disclaimerTitle":"⚠ AI Detection Is Not Always Accurate","eyebrow":"AI Check & Humanizing","headingEm":"Humanizing","headingTop":"AI Check &","intro":"Get a human review of your writing to identify AI-like patterns, weak originality, unclear arguments, citation issues, and areas that need stronger human voice — or have a real person humanize AI-sounding text so it reads naturally, in your own voice.","reviewTypes":["Quick AI Writing Check","Detailed Human Originality Review","Citation and Source Review","Academic Tone Improvement","Full Writing Feedback","AI Humanizing"],"steps":[{"d":"Share the text you'd like reviewed — paste it directly or upload a document.","n":"01","t":"Upload or paste your writing"},{"d":"Tell us your level and what kind of human review you want.","n":"02","t":"Choose your academic level and review type"},{"d":"A real academic reviewer reads the writing carefully — no blind AI detector.","n":"03","t":"A verified human reviewer checks the work"},{"d":"Get notes on originality, tone, structure, citations, and improvement areas.","n":"04","t":"Receive structured feedback"}],"stepsEyebrow":"What we check","stepsHeading":"Eight angles, reviewed by a real person","tiers":[{"p":"Starting from $10","t":"Quick AI Writing Check"},{"p":"Custom Quote","t":"Detailed Human Originality Review"},{"p":"Starting from $15","t":"Citation and Source Review"},{"p":"Custom Quote","t":"Full Writing Feedback"},{"p":"Starting from $10","t":"AI Humanizing"}],"tiersEyebrow":"Pricing preview","tiersHeading":"Transparent, scoped to your review","tiersNote":"Pricing depends on document length, academic level, deadline, and review depth."}};
+var EMBEDDED_CONTENT = {"bannerText":"Share StudyHuman and earn credits worth 15% of what your referred friend pays.","calc":{"deadlines":{"24-48 Hours":1.5,"3-6 Days":1.2,"7+ Days":1,"Under 24 Hours":2},"extras":[{"cost":5,"label":"Plagiarism and originality review"},{"cost":5,"label":"Citation review"},{"cost":5,"label":"Formatting support"},{"cost":10,"label":"Detailed feedback report"},{"cost":10,"label":"Presentation notes"},{"cost":15,"label":"Data interpretation guidance"}],"levels":{"College":0.9,"High School":0.8,"Master's":1.25,"PhD":1.5,"Undergraduate":1},"minFloor":5,"note":"This is an estimate. Final pricing is confirmed by a human expert after review.","pageHint":"Use 275 words as one page.","rangeFactor":1.35,"services":[{"base":12,"name":"Essay & Paper Writing","unit":"pages"},{"base":0.75,"name":"Survey Participants","survey":true,"unit":"participants"},{"base":6,"name":"Editing & Proofreading","unit":"pages"},{"base":8,"name":"PowerPoint Presentations","unit":"slides"},{"base":15,"name":"Data Analysis & Maths","unit":"hours"},{"base":6,"name":"AI Check & Humanizing","unit":"pages"}],"support":{"Advanced":1.25,"Standard":1,"Urgent Review":1.5},"surveyPricing":{"feePercent":33.3,"hourlyMin":8,"hourlyRecommended":12}},"contactEmail":"hello@getstudyhuman.com","faqSection":{"eyebrow":"FAQ","heading":"Answers to common questions"},"faqs":[{"a":"Yes. A verified human writer writes your essay or paper from scratch, to your brief — original work, never AI-generated or copied. You remain responsible for how you use the work you receive.","q":"Will you write my essay for me?"},{"a":"Yes. Every expert is verified through credentials and an experience review.","q":"Are experts real people?"},{"a":"Every request starts with a free estimate. You confirm the scope and the final price before any paid work begins, and payment is arranged with you at that point — no surprise charges, and nothing is taken before you agree.","q":"How do payments work?"},{"a":"Yes. Our recruitment workflow includes informed consent, privacy controls, and optional ethics approval verification.","q":"Can I get survey participants ethically?"}],"finalCta":{"heading":"Ready to learn with a real human expert?","note":"Human support 24/7 · Verified experts · Price confirmed before work begins","text":"Submit your first request in minutes. Real people. Real academic support."},"footer":{"baseLeft":"© 2026 StudyHuman. All rights reserved.","baseRight":"Made for learners worldwide.","blurb":"Ethical, human academic support for students worldwide — from high school to PhD."},"helperLevels":["Bachelor's","Master's","PhD","Postdoc","Professional"],"helperSection":{"eyebrow":"Apply as an expert","heading":"Share your expertise. Help students learn ethically.","policyCheck":"I agree to StudyHuman's original-work policy — I will produce original work of my own, never plagiarise, and never impersonate a student in an exam or test.","text":"Writers, editors, analysts, and academic mentors — join our verified global community."},"helpers":[{"name":"Research Methods Specialist","role":"Example profile · PhD-level support","tags":["Literature Reviews","APA","Qualitative"]},{"name":"Statistics & Data Coach","role":"Example profile · MSc-level support","tags":["SPSS","R","Regression"]},{"name":"Academic Writing Editor","role":"Example profile · MA-level support","tags":["Editing","Structure","Clarity"]}],"helpersSection":{"eyebrow":"Meet the experts","heading":"The kinds of experts you can request"},"hero":{"badge":"🛡 Real people. Original human work — never AI-generated.","ctas":[{"href":"#request","label":"Get Human Help →","style":"grad"}],"headlineEm":"Academic Support","headlineTop":"Get Real Human","lede":"StudyHuman connects students from high school to PhD level with verified human experts for essay and paper writing, editing and proofreading, survey participants, PowerPoint presentations, data analysis and maths, and AI check & humanizing.","points":["Human support available 24/7","Verified experts","Price confirmed before work begins","Support for learners worldwide"],"altLinks":[{"href":"#services","label":"Estimate your price first"},{"href":"#survey","label":"Find survey participants"},{"href":"#helpers","label":"Become an expert"}]},"howItWorks":{"eyebrow":"How matching works","heading":"From request to real human help in minutes","steps":[{"d":"Share your subject, level, deadline, and the type of support.","n":"01","t":"Tell us what you need"},{"d":"Get a transparent price before you commit.","n":"02","t":"See an instant estimate"},{"d":"We connect you to a real expert who fits your topic.","n":"03","t":"Match with a verified human expert"},{"d":"Approve the plan, then pay securely once scope is set.","n":"04","t":"Confirm scope, deadline, and payment"}]},"integrity":{"eyebrow":"Ethical human academic support","heading":"Original work, written by real people.","items":["100% original — checked for plagiarism","No exam impersonation","No guaranteed grades","Clear scope on every request","Private and confidential"],"text":"StudyHuman's experts write original essays and papers from scratch, edit and proofread, build presentations, work through data analysis and maths, recruit survey participants, and check and humanize writing. Every piece of work is produced by a real person. You remain responsible for how you use the work you receive."},"levelsInfo":[{"d":"Core subjects, exam prep, study skills.","t":"High School"},{"d":"Coursework guidance, technical concepts, projects.","t":"College"},{"d":"Essays, lab reports, citations, research methods.","t":"Undergraduate"},{"d":"Thesis structure, literature reviews, data analysis.","t":"Master's"},{"d":"Dissertation coaching, methodology, publication support.","t":"PhD"}],"levelsSection":{"eyebrow":"Academic Levels","heading":"Support for every stage of learning"},"paypalClientId":"BAA-oGKjpD1wXDdP-n_TKcbgrj3CslaXM-pg5fNiTrkJL1VbS5sC6dOj0vuXzkr9Of61qpT3PmKwoZIbJ0","pricingSection":{"eyebrow":"Pricing","heading":"Transparent pricing, scoped to your needs","text":"You pay for human writing, feedback, and expert time — original work, scoped before you commit."},"requestSection":{"eyebrow":"Request academic help","heading":"Tell us what you need — we'll match you with a real expert","integrityCheck":"I understand that StudyHuman's experts produce original, human-written work, and that I am responsible for how I use the work I receive.","steps":["1 · Choose service","2 · Add details","3 · Review estimate","4 · Your details","5 · Confirmation"],"text":"Writing from scratch, editing, survey participants, presentations, data analysis and maths, and more."},"services":[{"blurb":"Original essays and papers written from scratch by a human writer, to your brief.","icon":"✍️","title":"Essay & Paper Writing"},{"blurb":"Connect with willing, ethical participants worldwide.","icon":"👥","title":"Survey Participants"},{"blurb":"Polish grammar, clarity, structure, and academic tone.","icon":"✒️","title":"Editing & Proofreading"},{"blurb":"Clear, well-structured slides with speaker notes, built around your topic.","icon":"🖥️","title":"PowerPoint Presentations"},{"blurb":"SPSS, R, Stata, Python, and maths — analysis worked through and explained.","icon":"📊","title":"Data Analysis & Maths"},{"blurb":"A human check for AI-like patterns, and humanizing that keeps your own voice.","icon":"🤖","title":"AI Check & Humanizing"}],"servicesSection":{"eyebrow":"Services","heading":"Everything you need — ethically delivered"},"stats":[{"label":"Every request handled by a real expert","value":"100% human"},{"label":"Experts reviewed before they can help","value":"Verified"},{"value":"24/7","label":"Human support, day and night"},{"value":"Free","label":"Revisions that match your original brief"}],"supabase":{"anonKey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9iemtneHVsaXVzcWlyeHN3Z2ZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxMzY2NDMsImV4cCI6MjA5ODcxMjY0M30.-EqBjhK31LNK4n7Y2GmoJ2U2F8SSug9Rm0KZOEOQdVo","url":"https://obzkgxuliusqirxswgfg.supabase.co"},"surveyBand":{"eyebrow":"Survey Participants","heading":"Find real participants for your academic research","text":"Ethically recruit students and adults across countries — with informed consent, privacy protection, and clear incentives."},"surveyLevels":["Undergraduate","Master's","PhD","Independent Researcher"],"surveySection":{"consentCheck":"I will provide participants with informed consent, allow withdrawal at any time, and protect their privacy.","ethicsCheck":"My research has ethics approval (or does not require one).","ethicsNote":"All recruitment campaigns follow informed-consent and data-privacy standards. Participants opt in voluntarily and may withdraw at any time.","eyebrow":"Survey participants","heading":"Find Survey Participants","intro":"Need participants for your academic survey? StudyHuman helps students and researchers connect with real human participants for ethical, consent-based survey research. All survey participation must be voluntary, privacy-respecting, and based on clear informed consent."},"surveyStats":[{"k":"Consent","v":"Informed, always"},{"k":"Participation","v":"Voluntary — withdraw anytime"},{"k":"Privacy","v":"Protected by design"}],"testimonials":[{"a":"","q":"A real subject expert reads your work and explains their feedback, step by step — so you understand it, not just receive it."},{"a":"","q":"Revisions are free until the work matches your original brief — you only pay more when you change the instructions."},{"a":"","q":"Your contact details stay private: you and your expert message through StudyHuman, never by personal email or phone."}],"testimonialsSection":{"eyebrow":"Our promise","heading":"What you can expect"},"theme":"scholar","trust":["High School","Diploma","Undergraduate","Master's","PhD","Researchers"],"wcLevels":["High School","College or Certificate","Undergraduate","Master's","PhD"],"whyHuman":{"eyebrow":"Why human support","heading":"Because learning still happens between people","points":[{"d":"Experts are verified academics, writers, and researchers — not chatbots.","t":"Real expertise"},{"d":"Feedback shaped to your level, topic, and goals.","t":"Personalized guidance"},{"d":"Every piece of work is written and checked by a real person — never generated by AI.","t":"Human, not AI"},{"d":"Track conversations, deliverables, and milestones transparently.","t":"Accountability"}]},"writingCheck":{"badge":"🛡 Human review, not blind AI detector results.","checks":[{"d":"Sentence rhythms and phrasing that often signal generated text.","icon":"🤖","t":"AI-like writing patterns"},{"d":"Overused stock phrases and recycled structures.","icon":"🔁","t":"Repetitive or generic phrasing"},{"d":"Writing that lacks a clear authorial perspective.","icon":"💬","t":"Weak personal voice"},{"d":"Logic gaps, weak transitions, and unfocused paragraphs.","icon":"🧭","t":"Unclear argument flow"},{"d":"Missing, inconsistent, or incorrectly formatted sources.","icon":"❝","t":"Citation and referencing issues"},{"d":"Text that reads unnaturally smooth or detached.","icon":"✨","t":"Overly polished or robotic tone"},{"d":"Claims that aren't backed by data, examples, or sources.","icon":"❓","t":"Missing evidence"},{"d":"Patterns that may concern instructors or reviewers.","icon":"🛡️","t":"Academic integrity risks"}],"consent":"I understand that StudyHuman does not guarantee 100% AI detection accuracy. This service provides human feedback on writing style, originality concerns, citation quality, structure, and academic integrity.","disclaimer":"AI detection tools can produce false positives and false negatives. StudyHuman does not claim to prove whether a text was written by AI. Instead, our reviewers provide careful human feedback on whether the writing sounds overly generic, robotic, unsupported, poorly cited, or inconsistent with academic expectations.","disclaimerTitle":"⚠ AI Detection Is Not Always Accurate","eyebrow":"AI Check & Humanizing","headingEm":"Humanizing","headingTop":"AI Check &","intro":"Get a human review of your writing to identify AI-like patterns, weak originality, unclear arguments, citation issues, and areas that need stronger human voice — or have a real person humanize AI-sounding text so it reads naturally, in your own voice.","reviewTypes":["Quick AI Writing Check","Detailed Human Originality Review","Citation and Source Review","Academic Tone Improvement","Full Writing Feedback","AI Humanizing"],"steps":[{"d":"Share the text you'd like reviewed — paste it directly or upload a document.","n":"01","t":"Upload or paste your writing"},{"d":"Tell us your level and what kind of human review you want.","n":"02","t":"Choose your academic level and review type"},{"d":"A real academic reviewer reads the writing carefully — no blind AI detector.","n":"03","t":"A verified human reviewer checks the work"},{"d":"Get notes on originality, tone, structure, citations, and improvement areas.","n":"04","t":"Receive structured feedback"}],"stepsEyebrow":"What we check","stepsHeading":"Eight angles, reviewed by a real person","tiers":[{"p":"Starting from $10","t":"Quick AI Writing Check"},{"p":"Custom Quote","t":"Detailed Human Originality Review"},{"p":"Starting from $15","t":"Citation and Source Review"},{"p":"Custom Quote","t":"Full Writing Feedback"},{"p":"Starting from $10","t":"AI Humanizing"}],"tiersEyebrow":"Pricing preview","tiersHeading":"Transparent, scoped to your review","tiersNote":"Pricing depends on document length, academic level, deadline, and review depth."}};
 </script>
 <script>
 /* ---------- router + chrome (works before content loads) ---------- */
@@ -1429,47 +1419,14 @@ function currentTheme(){
   var t = document.documentElement.getAttribute("data-theme");
   return themeIds().indexOf(t) >= 0 ? t : "scholar";
 }
-function markThemeMenu(){
-  var cur = currentTheme();
-  Array.prototype.forEach.call(document.querySelectorAll(".theme-opt"), function(b){
-    b.setAttribute("aria-checked", b.getAttribute("data-theme-id") === cur ? "true" : "false");
-  });
-}
-function applyTheme(id, save){
+/* Colour themes: the palettes and the owner default (applied
+   from content.json on load) remain; the visitor-facing picker
+   that used to sit in the header was removed 2026-12-10. */
+function applyTheme(id){
   if (themeIds().indexOf(id) < 0) id = "scholar";
   document.documentElement.setAttribute("data-theme", id);
-  if (save) { try { localStorage.setItem("studyhuman-theme", id); } catch (e) {} }
-  markThemeMenu();
 }
 window.StudyHumanTheme = { apply: applyTheme, current: currentTheme, list: THEMES };
-var themeBtn = $("themeBtn"), themeMenu = $("themeMenu");
-if (themeBtn && themeMenu) {
-  themeMenu.innerHTML = '<p class="tm-head">Colour theme</p>' + THEMES.map(function(t){
-    return '<button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-id="' + t.id + '"><span class="dots" aria-hidden="true">' +
-      t.dots.map(function(c){ return '<i style="background:' + c + '"></i>'; }).join("") + "</span>" + t.name + '<span class="tick" aria-hidden="true">✓</span></button>';
-  }).join("");
-  themeBtn.addEventListener("click", function(){
-    var open = themeMenu.hidden;
-    themeMenu.hidden = !open;
-    themeBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    if (open) markThemeMenu();
-  });
-  themeMenu.addEventListener("click", function(e){
-    var b = e.target.closest ? e.target.closest("[data-theme-id]") : null;
-    if (!b) return;
-    applyTheme(b.getAttribute("data-theme-id"), true);
-    themeMenu.hidden = true; themeBtn.setAttribute("aria-expanded", "false");
-  });
-  document.addEventListener("click", function(e){
-    if (!themeMenu.hidden && !(e.target.closest && e.target.closest(".theme-wrap"))) {
-      themeMenu.hidden = true; themeBtn.setAttribute("aria-expanded", "false");
-    }
-  });
-  document.addEventListener("keydown", function(e){
-    if (e.key === "Escape" && !themeMenu.hidden) { themeMenu.hidden = true; themeBtn.setAttribute("aria-expanded", "false"); }
-  });
-  markThemeMenu();
-}
 
 showView(routeName(), true);
 scrollAlias((location.hash || "").replace(/^#/, ""));
@@ -1521,12 +1478,10 @@ function segGroup(el, values, current, onPick){
 }
 
 function init(C){
-  /* Owner's default theme (content.json "theme") — only when the visitor
-     has not saved their own choice with the header palette button. */
+  /* Owner's default theme (content.json "theme"). The visitor
+     picker is gone, so the default always applies. */
   if (window.StudyHumanTheme && C.theme) {
-    var savedTheme = null;
-    try { savedTheme = localStorage.getItem("studyhuman-theme"); } catch (e) {}
-    if (!savedTheme) window.StudyHumanTheme.apply(C.theme, false);
+    window.StudyHumanTheme.apply(C.theme);
   }
   function svcByName(name){ for (var i=0;i<C.calc.services.length;i++) if (C.calc.services[i].name===name) return C.calc.services[i]; return C.calc.services[0]; }
   /* Recommended per-participant incentive for a survey of the given
@@ -1601,6 +1556,13 @@ function init(C){
     var extra = a.href === "#survey" ? ' data-preset="survey"' : "";
     return '<a class="btn ' + (a.style === "grad" ? "btn-grad" : "btn-outline") + '" href="' + esc(a.href) + '"' + extra + ">" + esc(a.label) + "</a>";
   }).join(""));
+  /* One hero button (Thomas, 2026-12-10: the four buttons all
+     funnelled to the same journey). The other doors survive as
+     one quiet line of text links under the button. */
+  setHTML("heroLinks", "or " + (C.hero.altLinks || []).map(function(a){
+    var extra = a.href === "#survey" ? ' data-preset="survey"' : "";
+    return '<a href="' + esc(a.href) + '"' + extra + ">" + esc(a.label) + "</a>";
+  }).join(" · "));
   setHTML("heroPoints", C.hero.points.map(function(p){ return "<span>" + esc(p) + "</span>"; }).join(""));
   setHTML("trustList", "<span>Support for every stage</span>" + C.trust.map(function(t){ return "<b>" + esc(t) + "</b>"; }).join(""));
   setHTML("statsGrid", C.stats.map(function(s){
@@ -1610,8 +1572,23 @@ function init(C){
   setHTML("matchSteps", C.howItWorks.steps.map(function(s){
     return '<div class="card"><span class="stepnum">' + esc(s.n) + '</span><h3 style="font-size:20px;margin-top:10px">' + esc(s.t) + '</h3><p style="color:var(--muted-fg);font-size:14.5px;margin-top:6px">' + esc(s.d) + "</p></div>";
   }).join(""));
+  /* Service prices live on the service cards now (Thomas,
+     2026-12-10: the separate pricing-tiers section repeated the
+     services list). The figure is the calculator's own base price
+     for the service — one source, shown as a single bare figure
+     per unit. Survey Participants has no per-unit figure; its
+     card carries the standing participant-pay note instead. */
+  var SVC_PRICE = {};
+  (C.calc.services || []).forEach(function(s){ SVC_PRICE[s.name] = s; });
+  var SVC_UNIT1 = { pages: "page", slides: "slide", hours: "hour" };
+  function svcPriceHtml(s){
+    var c = SVC_PRICE[s.title];
+    if (!c) return "";
+    if (c.survey) return '<p class="svc-price svc-price-note">Participants are paid for their time ($8-$12 per hour), plus a 33.3% recruitment fee.</p>';
+    return '<p class="svc-price">$' + c.base + ' <span>per ' + (SVC_UNIT1[c.unit] || c.unit) + "</span></p>";
+  }
   function svcCard(s){
-    return '<div class="card svc"><div class="svc-ic" aria-hidden="true">' + esc(s.icon) + '</div><h3>' + esc(s.title) + "</h3><p>" + esc(s.blurb) + "</p></div>";
+    return '<div class="card svc"><div class="svc-ic" aria-hidden="true">' + esc(s.icon) + '</div><h3>' + esc(s.title) + "</h3><p>" + esc(s.blurb) + "</p>" + svcPriceHtml(s) + "</div>";
   }
   setText("svcEyebrow", C.servicesSection.eyebrow); setText("svcHeading", C.servicesSection.heading);
   setHTML("featSvcGrid", C.services.slice(0, 4).map(svcCard).join(""));
@@ -1649,17 +1626,6 @@ function init(C){
     return '<div class="statrow"><span style="color:rgba(255,255,255,.85)">' + esc(s.k) + "</span><b>" + esc(s.v) + "</b></div>";
   }).join(""));
   setText("prEyebrow", C.pricingSection.eyebrow); setText("prHeading", C.pricingSection.heading); setText("prText", C.pricingSection.text);
-  var TIER_SVC = ["Essay & Paper Writing", "Editing & Proofreading", "PowerPoint Presentations", "Data Analysis & Maths", "Survey Participants", "AI Check & Humanizing"];
-  setHTML("tierGrid", C.tiers.map(function(t, i){
-    var svcName = TIER_SVC[i];
-    var btn = svcName === "AI Check & Humanizing"
-      ? '<a class="btn btn-grad btn-block" style="margin-top:18px" href="#writing">Request this service</a>'
-      : '<a class="btn btn-grad btn-block" style="margin-top:18px" href="#request" data-tier-svc="' + esc(svcName) + '">Request this service</a>';
-    return '<div class="card price-card' + (t.featured ? " featured" : "") + '">' +
-      (t.badge ? '<span class="pill" style="background:var(--tint);color:var(--primary);margin-bottom:10px">⚡ ' + esc(t.badge) + "</span>" : "") +
-      "<h3>" + esc(t.t) + '</h3><p class="d">' + esc(t.d) + '</p><p class="p">' + esc(t.p) + "</p><ul>" +
-      t.f.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" + btn + "</div>";
-  }).join(""));
   setText("teEyebrow", C.testimonialsSection.eyebrow); setText("teHeading", C.testimonialsSection.heading);
   setHTML("quoteGrid", C.testimonials.map(function(t){
     // No star row: this section carries service promises, not rated
