@@ -27,6 +27,43 @@
  *      holds EXACTLY ONE message — the one just sent. Later
  *      messages, repeat calls, and team replies never re-alert.
  *
+ * A fourth family, addressed to the EXPERT on a job (the in-app
+ * half of these events is the expert_notifications feed,
+ * migration 019 — the triggers there are the system of record;
+ * these emails are the out-of-app copy):
+ *
+ *   4. Expert events — the acting client or panel calls this
+ *      fire-and-forget right after the action, with only a
+ *      reference, and the recipient and facts are loaded here:
+ *        POST { "kind": "revision_requested",
+ *               "revision_id": "<uuid>" }        (the client)
+ *        POST { "kind": "change_quote_needed",
+ *               "change_request_id": "<uuid>" }  (the client)
+ *        POST { "kind": "change_ready",
+ *               "change_request_id": "<uuid>" }  (the client,
+ *               after their change payment verified and the
+ *               change was marked paid_delivered)
+ *        POST { "kind": "cancellation_requested",
+ *               "cancellation_id": "<uuid>" }    (the client)
+ *        POST { "kind": "cancellation_decided",
+ *               "cancellation_id": "<uuid>" }    (the deciding
+ *               team member)
+ *        POST { "kind": "payout_released",
+ *               "payout_id": "<uuid>" }          (the owner,
+ *               after release_payout — migration 020)
+ *        POST { "kind": "team_message",
+ *               "conversation_id": "<uuid>" }    (the team member
+ *               who sent a team↔expert thread's first message)
+ *      Every one is validated against the caller's JWT and the
+ *      stored state: the caller must be the event's own actor
+ *      (the requesting client, a team member, the owner), the
+ *      record must be in the state the event claims (a revision
+ *      still open, a change still awaiting its quote / already
+ *      paid, a cancellation pending / decided, a payout that
+ *      exists), and team_message de-duplicates exactly like the
+ *      support alert — it sends only when the thread holds
+ *      EXACTLY ONE message, sent by the caller.
+ *
  * The caller supplies ONLY a reference. Everything the email says —
  * recipient, service, subject, dates — is loaded here, server-side,
  * from the stored submission, so no client can steer an email to
@@ -60,12 +97,14 @@
 // @ts-ignore: remote module, resolved by Deno at deploy time.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
+  buildExpertEventEmail,
   buildPaymentConfirmedEmail,
   buildRequestReceivedEmail,
   buildSupportChatAlertEmail,
   buildZohoSendPayload,
   FROM_ADDRESS,
   type BuiltEmail,
+  type ExpertEventKind,
   type SubmissionKind,
 } from "./email.ts";
 
@@ -279,6 +318,10 @@ Deno.serve(async (req: Request) => {
   let requestId = "";
   let paymentId = "";
   let conversationId = "";
+  let revisionId = "";
+  let changeRequestId = "";
+  let cancellationId = "";
+  let payoutId = "";
   try {
     const body = await req.json();
     // The client emails name the event "kind"; the support-chat
@@ -288,6 +331,10 @@ Deno.serve(async (req: Request) => {
     requestId = String(body?.request_id ?? "").trim();
     paymentId = String(body?.payment_id ?? "").trim();
     conversationId = String(body?.conversation_id ?? "").trim();
+    revisionId = String(body?.revision_id ?? "").trim();
+    changeRequestId = String(body?.change_request_id ?? "").trim();
+    cancellationId = String(body?.cancellation_id ?? "").trim();
+    payoutId = String(body?.payout_id ?? "").trim();
   } catch {
     return fail("Invalid request body.", 400);
   }
@@ -442,6 +489,223 @@ Deno.serve(async (req: Request) => {
     });
     if (!email) {
       return fail("no_message");
+    }
+  } else if (
+    kind === "revision_requested" || kind === "change_quote_needed" ||
+    kind === "change_ready" || kind === "cancellation_requested" ||
+    kind === "cancellation_decided" || kind === "payout_released" ||
+    kind === "team_message"
+  ) {
+    // Expert events (family 4 in the header): the caller is the
+    // event's own actor, proven by their JWT; everything else —
+    // the expert's address, the order's label, the payout total —
+    // is loaded from the database, never from the request body.
+    const token = authHeader.slice("Bearer ".length).trim();
+    const { data: callerData } = await admin.auth.getUser(token);
+    const caller = callerData?.user;
+    if (!caller) {
+      return fail("Sign-in required.", 401);
+    }
+    const { data: callerProfile } = await admin
+      .from("profiles")
+      .select("role")
+      .eq("id", caller.id)
+      .maybeSingle();
+    const callerRole = String((callerProfile as Row | null)?.role ?? "");
+    const callerIsTeam = callerRole === "admin" || callerRole === "staff";
+
+    /** The expert behind a helpers row: email + display name. */
+    async function expertContact(helperId: unknown) {
+      if (!helperId) return { to: null as string | null, expertName: null as string | null };
+      const { data: helper } = await admin
+        .from("helpers")
+        .select("profile_id, display_name")
+        .eq("id", String(helperId))
+        .maybeSingle();
+      const h = helper as Row | null;
+      if (!h?.profile_id) return { to: null, expertName: null };
+      const { data: profile } = await admin
+        .from("profiles")
+        .select("email, full_name")
+        .eq("id", h.profile_id)
+        .maybeSingle();
+      const p = profile as Row | null;
+      return {
+        to: p?.email ? String(p.email) : null,
+        expertName: h.display_name
+          ? String(h.display_name)
+          : p?.full_name
+            ? String(p.full_name)
+            : null,
+      };
+    }
+
+    /** An order's subject + service, for the email's wording. */
+    async function orderLabel(requestIdValue: unknown) {
+      if (!requestIdValue) return { subject: null as string | null, service: null as string | null };
+      const { data: request } = await admin
+        .from("requests")
+        .select("subject, service_categories(name)")
+        .eq("id", String(requestIdValue))
+        .maybeSingle();
+      const r = request as Row | null;
+      const category = r?.service_categories as Row | null;
+      return {
+        subject: r?.subject ? String(r.subject) : null,
+        service: category?.name ? String(category.name) : null,
+      };
+    }
+
+    /** The claiming expert of a request, or null when unclaimed. */
+    async function claimerOf(requestIdValue: unknown) {
+      if (!requestIdValue) return null;
+      const { data: request } = await admin
+        .from("requests")
+        .select("claimed_by")
+        .eq("id", String(requestIdValue))
+        .maybeSingle();
+      const claimedBy = (request as Row | null)?.claimed_by;
+      return claimedBy ? String(claimedBy) : null;
+    }
+
+    const evKind = kind as ExpertEventKind;
+
+    if (kind === "revision_requested") {
+      if (!revisionId) return fail("revision_id is required.", 400);
+      const { data: revision } = await admin
+        .from("revision_requests")
+        .select("id, request_id, user_id, status")
+        .eq("id", revisionId)
+        .maybeSingle();
+      if (!revision) return fail("not_found", 404);
+      const rev = revision as Row;
+      if (String(rev.user_id) !== caller.id) {
+        return fail("not_your_revision", 403);
+      }
+      // Only a live revision is worth an email — a repeat call
+      // after delivery finds it closed and sends nothing.
+      if (rev.status !== "open") return fail("revision_not_open");
+      const claimer = await claimerOf(rev.request_id);
+      if (!claimer) return fail("job_not_claimed");
+      email = buildExpertEventEmail({
+        kind: evKind,
+        ...(await expertContact(claimer)),
+        ...(await orderLabel(rev.request_id)),
+      });
+    } else if (kind === "change_quote_needed" || kind === "change_ready") {
+      if (!changeRequestId) return fail("change_request_id is required.", 400);
+      const { data: change } = await admin
+        .from("change_requests")
+        .select("id, request_id, user_id, status")
+        .eq("id", changeRequestId)
+        .maybeSingle();
+      if (!change) return fail("not_found", 404);
+      const ch = change as Row;
+      if (String(ch.user_id) !== caller.id) {
+        return fail("not_your_change_request", 403);
+      }
+      if (kind === "change_quote_needed" && ch.status !== "pending_quote") {
+        return fail("change_not_pending_quote");
+      }
+      if (kind === "change_ready" && ch.status !== "paid_delivered") {
+        return fail("change_not_paid");
+      }
+      const claimer = await claimerOf(ch.request_id);
+      if (!claimer) return fail("job_not_claimed");
+      email = buildExpertEventEmail({
+        kind: evKind,
+        ...(await expertContact(claimer)),
+        ...(await orderLabel(ch.request_id)),
+      });
+    } else if (kind === "cancellation_requested" || kind === "cancellation_decided") {
+      if (!cancellationId) return fail("cancellation_id is required.", 400);
+      const { data: cancellation } = await admin
+        .from("cancellation_requests")
+        .select("id, request_id, user_id, status")
+        .eq("id", cancellationId)
+        .maybeSingle();
+      if (!cancellation) return fail("not_found", 404);
+      const cx = cancellation as Row;
+      if (kind === "cancellation_requested") {
+        if (String(cx.user_id) !== caller.id) {
+          return fail("not_your_cancellation", 403);
+        }
+        if (cx.status !== "pending") return fail("cancellation_not_pending");
+      } else {
+        // The decision is the team's to announce: only a team
+        // caller, and only once the decision is on the record.
+        if (!callerIsTeam) return fail("team_only", 403);
+        if (cx.status !== "approved" && cx.status !== "rejected") {
+          return fail("cancellation_not_decided");
+        }
+      }
+      const claimer = await claimerOf(cx.request_id);
+      if (!claimer) return fail("job_not_claimed");
+      email = buildExpertEventEmail({
+        kind: evKind,
+        ...(await expertContact(claimer)),
+        ...(await orderLabel(cx.request_id)),
+        decision: kind === "cancellation_decided"
+          ? (cx.status as "approved" | "rejected")
+          : null,
+      });
+    } else if (kind === "payout_released") {
+      if (!payoutId) return fail("payout_id is required.", 400);
+      // Releasing money is the owner's act (release_payout
+      // refuses everyone else), so the announcement is the
+      // owner's too.
+      if (callerRole !== "admin") return fail("owner_only", 403);
+      const { data: payout } = await admin
+        .from("payouts")
+        .select("id, helper_id, total_amount, currency, status")
+        .eq("id", payoutId)
+        .maybeSingle();
+      if (!payout) return fail("not_found", 404);
+      const po = payout as Row;
+      if (po.status !== "released") return fail("payout_not_released");
+      email = buildExpertEventEmail({
+        kind: evKind,
+        ...(await expertContact(po.helper_id)),
+        amount: Number(po.total_amount),
+        currency: po.currency ? String(po.currency) : "USD",
+      });
+    } else if (kind === "team_message") {
+      if (!conversationId) {
+        return fail("conversation_id is required.", 400);
+      }
+      if (!callerIsTeam) return fail("team_only", 403);
+      const { data: conversation } = await admin
+        .from("conversations")
+        .select("id, request_id, helper_id")
+        .eq("id", conversationId)
+        .maybeSingle();
+      if (!conversation) return fail("not_found", 404);
+      const conv = conversation as Row;
+      // Team↔expert threads only: a support conversation alerts
+      // through support_first_message, and an order chat never
+      // emails anyone.
+      if (conv.request_id !== null || conv.helper_id === null) {
+        return fail("not_a_team_conversation", 400);
+      }
+      // De-duplication, as with the support alert: only the
+      // thread's FIRST message emails the expert, and only when
+      // the caller is the one who sent it. The panel fires this
+      // on every team send; later sends answer without sending.
+      const { data: messages } = await admin
+        .from("messages")
+        .select("sender_id, message_body, created_at")
+        .eq("conversation_id", conversationId)
+        .order("created_at", { ascending: true });
+      const msgs = (messages ?? []) as Row[];
+      if (msgs.length !== 1 || String(msgs[0].sender_id) !== caller.id) {
+        return fail("not_first_message");
+      }
+      email = buildExpertEventEmail({
+        kind: evKind,
+        ...(await expertContact(conv.helper_id)),
+        firstMessage: String(msgs[0].message_body ?? ""),
+      });
+      if (!email) return fail("no_message");
     }
   } else {
     return fail("Unknown kind.", 400);
