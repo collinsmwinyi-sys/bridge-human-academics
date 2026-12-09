@@ -13,7 +13,7 @@ import { signUpWithEmail } from "@/lib/data";
 export const Route = createFileRoute("/register")({
   head: () => ({ meta: [
     { title: "Create your student account — StudyHuman" },
-    { name: "description", content: "Sign up as a student to access verified academic helpers worldwide." },
+    { name: "description", content: "Sign up as a student to access verified academic experts worldwide." },
   ]}),
   component: Register,
 });
@@ -63,8 +63,8 @@ function Register() {
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Subject area"><Input required placeholder="e.g. Biology, Economics" value={subjectArea} onChange={(e) => setSubjectArea(e.target.value)} /></Field>
-          <Field label="Type of help needed"><Textarea placeholder="Briefly describe what you're looking for" value={helpNeeded} onChange={(e) => setHelpNeeded(e.target.value)} /></Field>
+          <Field label="Subject area"><Input required spellCheck placeholder="e.g. Biology, Economics" value={subjectArea} onChange={(e) => setSubjectArea(e.target.value)} /></Field>
+          <Field label="Type of help needed"><Textarea spellCheck placeholder="Briefly describe what you're looking for" value={helpNeeded} onChange={(e) => setHelpNeeded(e.target.value)} /></Field>
           <label className="flex items-start gap-3 rounded-xl bg-muted/60 p-4 text-sm">
             <Checkbox checked={agree} onCheckedChange={(v) => setAgree(Boolean(v))} className="mt-0.5" />
             <span>I agree that StudyHuman provides ethical human academic support — guidance, tutoring, and feedback only, not completed assignments. I remain responsible for my own final submissions.</span>

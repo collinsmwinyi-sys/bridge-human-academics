@@ -164,7 +164,7 @@ function Page() {
           <p className="mt-3 text-sm text-muted-foreground">Participants are paid for their time ({usd(surveyPricing.hourlyMin)}–{usd(surveyPricing.hourlyRecommended)} per hour), plus a {surveyPricing.feePercent}% recruitment fee.</p>
         </div>
         <form onSubmit={onSubmit} className="space-y-5 rounded-3xl border border-border bg-card p-8 shadow-card">
-          <Wrap label="Research title"><Input placeholder="e.g. Mental health and remote learning" value={title} onChange={(e) => setTitle(e.target.value)} /></Wrap>
+          <Wrap label="Research title"><Input spellCheck placeholder="e.g. Mental health and remote learning" value={title} onChange={(e) => setTitle(e.target.value)} /></Wrap>
           <div className="grid gap-5 sm:grid-cols-2">
             <Wrap label="Academic level">
               <Select value={level} onValueChange={setLevel}><SelectTrigger><SelectValue placeholder="Select level" /></SelectTrigger>
@@ -172,7 +172,7 @@ function Page() {
               </Select>
             </Wrap>
             <Wrap label="Institution"><Input placeholder="University / organization" value={institution} onChange={(e) => setInstitution(e.target.value)} /></Wrap>
-            <Wrap label="Target participants"><Input placeholder="e.g. university students 18–25" value={target} onChange={(e) => setTarget(e.target.value)} /></Wrap>
+            <Wrap label="Target participants"><Input spellCheck placeholder="e.g. university students 18–25" value={target} onChange={(e) => setTarget(e.target.value)} /></Wrap>
             <Wrap label="Country / region"><Input placeholder="e.g. Global, East Africa, EU" value={region} onChange={(e) => setRegion(e.target.value)} /></Wrap>
             <Wrap label="Participants needed"><Input type="number" placeholder="e.g. 200" value={count} onChange={(e) => setCount(e.target.value)} /></Wrap>
             <Wrap label="Estimated completion time"><Input placeholder="e.g. 8 minutes" value={completionTime} onChange={(e) => setCompletionTime(e.target.value)} /></Wrap>
@@ -180,7 +180,7 @@ function Page() {
             <Wrap label="Deadline"><Input type="date" min={todayISO()} value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Wrap>
           </div>
           <Wrap label="Survey link"><Input type="url" placeholder="https://..." value={link} onChange={(e) => setLink(e.target.value)} /></Wrap>
-          <Wrap label="Additional notes"><Textarea rows={4} placeholder="Eligibility criteria, exclusions, screening questions, etc." value={notes} onChange={(e) => setNotes(e.target.value)} /></Wrap>
+          <Wrap label="Additional notes"><Textarea rows={4} spellCheck placeholder="Eligibility criteria, exclusions, screening questions, etc." value={notes} onChange={(e) => setNotes(e.target.value)} /></Wrap>
           <label className="flex items-start gap-3 rounded-xl bg-muted/60 p-4 text-sm">
             <Checkbox checked={ethics} onCheckedChange={(v) => setEthics(Boolean(v))} className="mt-0.5" />
             <span>My research has ethics approval (or does not require one).</span>

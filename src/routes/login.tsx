@@ -9,7 +9,7 @@ import { useState } from "react";
 import { signInWithEmail } from "@/lib/data";
 
 export const Route = createFileRoute("/login")({
-  head: () => ({ meta: [{ title: "Log in — StudyHuman" }, { name: "description", content: "Secure login for StudyHuman students and helpers." }]}),
+  head: () => ({ meta: [{ title: "Log in — StudyHuman" }, { name: "description", content: "Secure login for StudyHuman students and experts." }]}),
   component: Login,
 });
 

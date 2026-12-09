@@ -18,6 +18,27 @@ import {
   type SupportConversationAdmin,
   type SupportMessage,
 } from "@/lib/data";
+import {
+  getMyProfileRole,
+  getMyUserId,
+  listTeamMembers,
+  addStaffByEmail,
+  removeStaffMember,
+  listWriterApplications,
+  approveWriter,
+  findOrCreateWriterThread,
+  listWriterThreads,
+  notifyExpertEvent,
+  listAllPayableJobs,
+  listAllPayouts,
+  releasePayout,
+  type ProfileRole,
+  type TeamMember,
+  type WriterApplication,
+  type WriterThread,
+  type PayableJob,
+  type PayoutRecord,
+} from "@/lib/data";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Admin dashboard — StudyHuman" }] }),
@@ -94,9 +115,9 @@ function ChangeRequestsAdmin() {
     <div className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-card">
       <h2 className="text-2xl">Change requests</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Priced scope changes on orders where work has started. You may reduce the writer's pay,
-        then add the platform fee on top — the client pays the final price; the writer only ever
-        sees their own pay. The change reaches the writer when the client's payment verifies.
+        Priced scope changes on orders where work has started. You may reduce the expert's pay,
+        then add the platform fee on top — the client pays the final price; the expert only ever
+        sees their own pay. The change reaches the expert when the client's payment verifies.
       </p>
       {changes === null ? (
         <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
@@ -111,12 +132,12 @@ function ChangeRequestsAdmin() {
               </p>
               <p className="mt-1 whitespace-pre-line text-sm">{c.note}</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Writer quoted: {money(c.writerQuote)} · Writer pay: {money(c.writerPay)} · Client price: {money(c.finalPrice)}
+                Expert quoted: {money(c.writerQuote)} · Expert pay: {money(c.writerPay)} · Client price: {money(c.finalPrice)}
               </p>
               {c.status === "quoted" ? (
                 <div className="mt-2 flex flex-wrap items-end gap-2">
                   <label className="text-sm text-muted-foreground">
-                    Writer pay ($)
+                    Expert pay ($)
                     <Input
                       type="number"
                       min="0"
@@ -152,15 +173,17 @@ function ChangeRequestsAdmin() {
   );
 }
 
-/* Cancellations (migration 015) — the admin side of the
+/* Cancellations (migration 015) — the team side of the
    owner's rule: clients cancel unclaimed orders themselves;
    once work has started they can only ask, and the pending
    requests land here. Approving performs the one update on the
    request row — the database cancels the order. Below, the
    read-only cancelled-paid list is the refund checklist:
    refunds are manual (PayPal), never automatic, and no refund
-   amount or timing is promised to clients. RLS restricts all
-   of this to admins. */
+   amount or timing is promised to clients. The list reads the
+   cancelled_paid_orders view (migration 017) — the payments
+   table stays owner-only; the view is the team's one window
+   onto it, for owner and staff alike. */
 function CancellationsAdmin() {
   const [pending, setPending] = useState<AdminCancellationRecord[] | null>(null);
   const [paidCancelled, setPaidCancelled] = useState<CancelledPaidOrder[] | null>(null);
@@ -249,6 +272,115 @@ function CancellationsAdmin() {
           ))}
         </div>
       )}
+      {note ? <p className="mt-2 text-sm text-muted-foreground">{note}</p> : null}
+    </div>
+  );
+}
+
+/* Expert payouts (migration 020) — money OUT, so the release is
+   the owner's alone (release_payout itself refuses everyone
+   else; staff see the run sheet and the history but no Release
+   button, exactly like refunds). The payable rows come from the
+   database's expert_payable_jobs view: accepted work only
+   (explicitly or by the 7-day auto-accept), nothing cancelled,
+   nothing with an open revision, nothing already paid — and
+   delivered change work rides along as its own rows. Releasing
+   is atomic and exactly-once: a second release finds nothing
+   payable. */
+function PayoutsAdmin({ role }: { role: ProfileRole | null }) {
+  const [payable, setPayable] = useState<PayableJob[] | null>(null);
+  const [history, setHistory] = useState<PayoutRecord[] | null>(null);
+  const [names, setNames] = useState<Map<string, string>>(new Map());
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    listAllPayableJobs().then(setPayable).catch(() => setPayable([]));
+    listAllPayouts().then(setHistory).catch(() => setHistory([]));
+    listWriterApplications()
+      .then(({ approved }) => {
+        const m = new Map<string, string>();
+        for (const a of approved) m.set(a.helperId, a.profileName || a.displayName || a.profileEmail || a.helperId);
+        setNames(m);
+      })
+      .catch(() => undefined);
+  }, []);
+  useEffect(load, [load]);
+
+  const money = (n: number) =>
+    `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const groups = new Map<string, { total: number; count: number }>();
+  for (const p of payable ?? []) {
+    const g = groups.get(p.helperId) ?? { total: 0, count: 0 };
+    g.total += p.amount;
+    g.count += 1;
+    groups.set(p.helperId, g);
+  }
+
+  const release = async (helperId: string) => {
+    if (busy) return;
+    setBusy(helperId);
+    setNote("");
+    const res = await releasePayout(helperId);
+    setBusy(null);
+    setNote(
+      res.ok
+        ? `Released ${money(res.totalAmount ?? 0)} to ${names.get(helperId) ?? "the expert"} (${res.itemsCount ?? 0} item${res.itemsCount === 1 ? "" : "s"}).`
+        : res.error ?? "That release didn't go through — please try again.",
+    );
+    load();
+  };
+
+  return (
+    <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card">
+      <h2 className="text-2xl">Payouts</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Experts are paid every two weeks, for work the client has accepted. Releasing pays out
+        everything currently payable for that expert — each job and delivered change is paid
+        exactly once.
+      </p>
+      {payable === null ? (
+        <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
+      ) : groups.size === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">Nothing is payable right now.</p>
+      ) : (
+        <div className="mt-4 divide-y divide-border">
+          {[...groups.entries()].map(([helperId, g]) => (
+            <div key={helperId} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div>
+                <p className="font-medium">{names.get(helperId) ?? helperId}</p>
+                <p className="text-xs text-muted-foreground">
+                  {g.count} payable item{g.count === 1 ? "" : "s"} — {money(g.total)}
+                </p>
+              </div>
+              {role === "admin" ? (
+                <Button disabled={busy === helperId} onClick={() => release(helperId)}>
+                  {busy === helperId ? "Releasing…" : `Release ${money(g.total)}`}
+                </Button>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      )}
+      {role !== "admin" ? (
+        <p className="mt-2 text-sm text-muted-foreground">
+          Only the owner can release payouts.
+        </p>
+      ) : null}
+      {history && history.length ? (
+        <>
+          <h3 className="mt-5 text-lg font-semibold">Payout history</h3>
+          <div className="mt-2 divide-y divide-border">
+            {history.map((p) => (
+              <p key={p.id} className="py-2 text-sm">
+                {names.get(p.helperId) ?? p.helperId} — {money(p.totalAmount)}
+                {p.releasedAt ? ` · ${new Date(p.releasedAt).toLocaleDateString()}` : ""}
+              </p>
+            ))}
+          </div>
+        </>
+      ) : null}
       {note ? <p className="mt-2 text-sm text-muted-foreground">{note}</p> : null}
     </div>
   );
@@ -366,7 +498,7 @@ function SupportChatsAdmin() {
                 </div>
                 <form onSubmit={send} className="border-t border-border p-3">
                   <div className="flex gap-2">
-                    <Input value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Reply as the StudyHuman team..." />
+                    <Input value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Reply as the StudyHuman team..." spellCheck />
                     <Button type="submit" className="gradient-hero text-primary-foreground"><Send className="h-4 w-4" /></Button>
                   </div>
                   {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
@@ -380,11 +512,403 @@ function SupportChatsAdmin() {
   );
 }
 
+/* One team ↔ writer thread, opened from the Writers card or
+   the Writer chats group: full history (the writer's messages
+   under their name, everything else as "StudyHuman team") and
+   a reply box. Sends ride sendSupportChatMessage, so they are
+   contact-redacted before they are stored, exactly like
+   support-chat replies. */
+function WriterThreadView({ thread }: { thread: WriterThread }) {
+  const [msgs, setMsgs] = useState<SupportMessage[]>([]);
+  const [reply, setReply] = useState("");
+  const [note, setNote] = useState("");
+
+  const loadMsgs = useCallback(() => {
+    listSupportMessages(thread.conversationId)
+      .then(setMsgs)
+      .catch(() => setMsgs([]));
+  }, [thread.conversationId]);
+  useEffect(loadMsgs, [loadMsgs]);
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reply.trim()) return;
+    const res = await sendSupportChatMessage(thread.conversationId, reply.trim());
+    if (!res.ok) {
+      setNote("That message didn't send — please try again.");
+      return;
+    }
+    /* The expert's Updates feed gets a row from the database
+       trigger; the email fires only for a thread's FIRST team
+       message (the function counts server-side) — fired here on
+       every send, de-duped there. */
+    notifyExpertEvent({ kind: "team_message", conversation_id: thread.conversationId });
+    setNote(res.redactions > 0
+      ? "Sent — contact details were removed from your message."
+      : `Message sent to ${thread.writerLabel}.`);
+    setReply("");
+    loadMsgs();
+  };
+
+  return (
+    <div className="mt-4 rounded-xl border border-border bg-background p-4">
+      <p className="text-sm text-muted-foreground">
+        Team chat with {thread.writerLabel} — the writer sees your messages as from
+        the StudyHuman team.
+      </p>
+      <div className="mt-3 space-y-2">
+        {msgs.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No messages yet — say hello.</p>
+        ) : (
+          msgs.map((m, i) => {
+            const fromWriter = m.senderId === thread.writerProfileId;
+            return (
+              <p key={m.id ?? i} className="whitespace-pre-line text-sm">
+                <span className="font-semibold">
+                  {fromWriter ? thread.writerLabel : "StudyHuman team"}:
+                </span>{" "}
+                {m.text}
+              </p>
+            );
+          })
+        )}
+      </div>
+      <form onSubmit={send} className="mt-3 flex gap-2">
+        <Input
+          value={reply}
+          onChange={(e) => setReply(e.target.value)}
+          placeholder={`Message ${thread.writerLabel} as the StudyHuman team…`}
+          spellCheck
+        />
+        <Button type="submit" className="gradient-hero text-primary-foreground">
+          <Send className="h-4 w-4" />
+        </Button>
+      </form>
+      {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
+    </div>
+  );
+}
+
+/* Writer chats — existing team ↔ writer threads, grouped with
+   the support chats so a writer's reply is findable without
+   going through the Writers card. Threads are started from the
+   Writers card (Message button); this group only lists ones
+   that already exist. Kept distinct from homepage support
+   chats above: these rows have helper_id set and request_id
+   NULL, and clients never see them. */
+function WriterChatsAdmin() {
+  const [threads, setThreads] = useState<WriterThread[] | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    listWriterThreads()
+      .then(setThreads)
+      .catch(() => setThreads([]));
+  }, []);
+  useEffect(load, [load]);
+
+  const active = threads?.find((t) => t.conversationId === activeId) ?? null;
+
+  return (
+    <div className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-card">
+      <div className="flex items-center gap-2">
+        <MessageCircle className="h-5 w-5 text-primary" />
+        <h2 className="text-2xl">Expert chats</h2>
+        {threads && (
+          <Badge className="bg-primary/10 text-primary">{threads.length} thread{threads.length === 1 ? "" : "s"}</Badge>
+        )}
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Private threads between the team and individual experts — started with the
+        Message button in the Experts card. The expert sees your messages as from
+        the StudyHuman team; clients never see these threads.
+      </p>
+      {threads === null ? (
+        <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
+      ) : threads.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">No expert chats yet — start one from the Experts card.</p>
+      ) : (
+        <>
+          <div className="mt-4 divide-y divide-border">
+            {threads.map((t) => (
+              <div key={t.conversationId} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div>
+                  <p className="font-medium">{t.writerLabel} <span className="text-muted-foreground">— {t.status}</span></p>
+                  {t.lastMessage && (
+                    <p className="mt-0.5 max-w-xl truncate text-sm text-muted-foreground">{t.lastMessage}</p>
+                  )}
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setActiveId(activeId === t.conversationId ? null : t.conversationId)}
+                >
+                  {activeId === t.conversationId ? "Close chat" : "Open chat"}
+                </Button>
+              </div>
+            ))}
+          </div>
+          {active ? <WriterThreadView key={active.conversationId} thread={active} /> : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+/* Team management (migration 017) — OWNER ONLY. The owner adds
+   staff by email (the person must already have a StudyHuman
+   account); staff can run everything else in this panel but
+   never see this section, and the database refuses staff role
+   changes regardless of what any UI shows. Guardrails: you
+   can't remove yourself, admins aren't removed here, and the
+   last admin can't be removed. */
+function TeamAdmin() {
+  const [members, setMembers] = useState<TeamMember[] | null>(null);
+  const [email, setEmail] = useState("");
+  const [note, setNote] = useState("");
+  const [myId, setMyId] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    listTeamMembers().then(setMembers).catch(() => setMembers([]));
+    getMyUserId().then(setMyId).catch(() => setMyId(null));
+  }, []);
+  useEffect(load, [load]);
+
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await addStaffByEmail(email);
+    setNote(res.ok ? `${email.trim().toLowerCase()} is now staff.` : res.error ?? "That didn't save — please try again.");
+    if (res.ok) { setEmail(""); load(); }
+  };
+
+  const remove = async (m: TeamMember) => {
+    const admins = (members ?? []).filter((x) => x.role === "admin").length;
+    const res = await removeStaffMember(m, myId, admins);
+    setNote(res.ok ? `${m.email ?? "That person"} is no longer staff.` : res.error ?? "That didn't save — please try again.");
+    if (res.ok) load();
+  };
+
+  return (
+    <div className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-card">
+      <h2 className="text-2xl">Team</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Owner only. Staff can do everything in this panel except team management, site
+        prices and payment settings. A staff member must already have a StudyHuman
+        account — ask them to sign up on the website first, then add them by email.
+      </p>
+      {members === null ? (
+        <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
+      ) : members.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">No team members yet.</p>
+      ) : (
+        <div className="mt-4 divide-y divide-border">
+          {members.map((m) => (
+            <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <p className="font-medium">
+                {m.fullName || m.email || "Team member"}
+                <span className="text-muted-foreground"> — {m.email} · {m.role}</span>
+              </p>
+              {m.role === "staff" ? (
+                <Button size="sm" variant="outline" onClick={() => remove(m)}>
+                  Remove staff
+                </Button>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      )}
+      <form onSubmit={add} className="mt-4 flex flex-wrap items-end gap-2">
+        <label className="text-sm text-muted-foreground">
+          Add staff by email
+          <Input
+            type="email"
+            className="mt-1 w-[260px]"
+            placeholder="teammate@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+        <Button type="submit">Add staff</Button>
+        <Button type="button" variant="outline" onClick={load}>
+          Refresh
+        </Button>
+      </form>
+      {note ? <p className="mt-2 text-sm text-muted-foreground">{note}</p> : null}
+    </div>
+  );
+}
+
+/* Writer approval (migration 017) — OPERATIONS, so the whole
+   team (owner + staff) sees this card, unlike Team above.
+   Approving does both halves of approval: the helpers row is
+   verified AND the profile role becomes 'helper' (only the
+   first half runs when the role is already 'helper'). Approval
+   is one-way here — no un-approve in this build. */
+function WritersAdmin() {
+  const [pending, setPending] = useState<WriterApplication[] | null>(null);
+  const [approved, setApproved] = useState<WriterApplication[]>([]);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState("");
+  const [thread, setThread] = useState<WriterThread | null>(null);
+
+  const openChat = async (app: WriterApplication) => {
+    setBusy(app.helperId);
+    const res = await findOrCreateWriterThread(app);
+    setBusy(null);
+    if (!res.ok || !res.conversationId) {
+      setMsg(res.error ?? "That chat couldn't be opened — please try again.");
+      return;
+    }
+    setMsg("");
+    setThread({
+      conversationId: res.conversationId,
+      helperId: app.helperId,
+      writerProfileId: app.profileId ?? "",
+      writerLabel: nameOf(app),
+      status: "open",
+    });
+  };
+
+  const load = useCallback(() => {
+    listWriterApplications()
+      .then(({ pending, approved }) => { setPending(pending); setApproved(approved); })
+      .catch(() => setPending([]));
+  }, []);
+  useEffect(load, [load]);
+
+  const approve = async (app: WriterApplication) => {
+    setBusy(app.helperId);
+    setNotes((n) => ({ ...n, [app.helperId]: "Approving…" }));
+    const res = await approveWriter(app);
+    setBusy(null);
+    if (res.ok) {
+      setMsg(`${app.profileName || app.displayName || "Expert"} is now an approved expert — they can see and claim paid jobs.`);
+      load();
+    } else {
+      setNotes((n) => ({
+        ...n,
+        [app.helperId]: res.error ?? "That approval didn't save — please try again.",
+      }));
+    }
+  };
+
+  const nameOf = (a: WriterApplication) => a.profileName || a.displayName || a.profileEmail || "Expert";
+  const detailBits = (a: WriterApplication) =>
+    [
+      a.title,
+      a.specialties.length ? `Specialties: ${a.specialties.join(", ")}` : null,
+      a.expertiseTags.length ? `Tags: ${a.expertiseTags.join(", ")}` : null,
+      a.hourlyRate != null ? `Rate: $${a.hourlyRate.toFixed(2)}/hr` : null,
+      a.responseTime ? `Responds: ${a.responseTime}` : null,
+      a.createdAt ? `Applied: ${a.createdAt.slice(0, 10)}` : null,
+    ].filter(Boolean) as string[];
+
+  return (
+    <div className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-card">
+      <h2 className="text-2xl">Experts</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Expert applications and approvals — an operations job for the whole team, not
+        owner-only. Approving an expert does both halves of approval: their expert profile
+        is marked verified <b>and</b> their account is given the expert role, so they can see
+        and claim paid jobs. If they already have the expert role, only the verification
+        half runs.
+      </p>
+      <h3 className="mt-5 font-semibold">Waiting for approval</h3>
+      {pending === null ? (
+        <p className="mt-3 text-sm text-muted-foreground">Loading…</p>
+      ) : pending.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">No expert applications waiting.</p>
+      ) : (
+        <div className="mt-2 divide-y divide-border">
+          {pending.map((a) => (
+            <div key={a.helperId} className="py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="font-medium">
+                  {nameOf(a)}
+                  {a.profileEmail ? (
+                    <span className="text-muted-foreground"> — {a.profileEmail}</span>
+                  ) : null}
+                </p>
+                {a.profileMissing ? null : (
+                  <Button
+                    size="sm"
+                    disabled={busy === a.helperId}
+                    onClick={() => approve(a)}
+                  >
+                    Approve expert
+                  </Button>
+                )}
+              </div>
+              {detailBits(a).length ? (
+                <p className="mt-1 text-sm text-muted-foreground">{detailBits(a).join(" · ")}</p>
+              ) : null}
+              {a.bio ? <p className="mt-1 whitespace-pre-line text-sm">{a.bio}</p> : null}
+              {a.profileMissing ? (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Account missing — this application has no StudyHuman account attached, so
+                  it can't be approved here.
+                </p>
+              ) : null}
+              {notes[a.helperId] ? (
+                <p className="mt-1 text-sm text-muted-foreground">{notes[a.helperId]}</p>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      )}
+      <h3 className="mt-6 font-semibold">Approved experts</h3>
+      {approved.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">No approved experts yet.</p>
+      ) : (
+        <div className="mt-2 divide-y divide-border">
+          {approved.map((a) => (
+            <div key={a.helperId} className="py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="font-medium">
+                  {nameOf(a)}
+                  {a.profileEmail ? (
+                    <span className="text-muted-foreground"> — {a.profileEmail}</span>
+                  ) : a.profileMissing ? (
+                    <span className="text-muted-foreground"> — account missing</span>
+                  ) : null}
+                </p>
+                {a.profileMissing ? null : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy === a.helperId}
+                    onClick={() => openChat(a)}
+                  >
+                    Message
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {thread ? (
+        <WriterThreadView
+          key={thread.conversationId}
+          thread={thread}
+        />
+      ) : null}
+      <div className="mt-4">
+        <Button type="button" variant="outline" onClick={load}>
+          Refresh
+        </Button>
+      </div>
+      {msg ? <p className="mt-2 text-sm text-muted-foreground">{msg}</p> : null}
+    </div>
+  );
+}
+
 function Admin() {
   const stats = [
     { icon: Users, k: "Total users", v: "12,480" },
     { icon: ClipboardList, k: "Student requests", v: "1,236" },
-    { icon: FileText, k: "Helper applications", v: "84" },
+    { icon: FileText, k: "Expert applications", v: "84" },
     { icon: TrendingUp, k: "Survey requests", v: "172" },
     { icon: CreditCard, k: "Payments processed", v: "$48,300" },
     { icon: AlertTriangle, k: "Open disputes", v: "3" },
@@ -421,6 +945,23 @@ function Admin() {
     setUser(null);
     navigate({ to: "/" });
   };
+
+  /* Team-role gate (migration 017): the panel opens only for
+     profile role 'admin' (owner) or 'staff'. The owner alone
+     sees the Team section; anything else gets the team-only
+     blocked state with no data. RLS enforces the same line in
+     the database — this gating is the panel keeping up. */
+  const [role, setRole] = useState<ProfileRole | null>(null);
+  const [roleLoaded, setRoleLoaded] = useState(false);
+  useEffect(() => {
+    if (!user) { setRole(null); setRoleLoaded(false); return; }
+    let alive = true;
+    getMyProfileRole()
+      .then((r) => { if (alive) { setRole(r); setRoleLoaded(true); } })
+      .catch(() => { if (alive) { setRole(null); setRoleLoaded(true); } });
+    return () => { alive = false; };
+  }, [user]);
+  const isTeam = role === "admin" || role === "staff";
 
   useEffect(() => {
     const load = () => {
@@ -516,6 +1057,22 @@ function Admin() {
             )}
           </div>
         </div>
+        {user && !roleLoaded ? (
+          <p className="mt-8 text-sm text-muted-foreground">Checking your team role…</p>
+        ) : user && !isTeam ? (
+          <div className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-card">
+            <h2 className="text-2xl">This panel is for the StudyHuman team</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              You're signed in, but this account isn't the owner or a staff member, so
+              the panel stays closed and no data is shown. If you help run StudyHuman,
+              ask the owner to add you as staff (Team section of this panel).
+            </p>
+          </div>
+        ) : null}
+        {isTeam ? (
+        <>
+        {role === "admin" ? <TeamAdmin /> : null}
+        <WritersAdmin />
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((s) => {
             const Icon = s.icon as ComponentType<{ className?: string }>;
@@ -533,12 +1090,14 @@ function Admin() {
 
         <ChangeRequestsAdmin />
         <CancellationsAdmin />
+        <PayoutsAdmin role={role} />
         <SupportChatsAdmin />
+        <WriterChatsAdmin />
 
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
           <div className="rounded-2xl border border-border bg-card p-6 shadow-card">
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl">Helper applications</h2>
+              <h2 className="text-2xl">Expert applications</h2>
               <Badge className="bg-primary/10 text-primary">{applicants.filter((a) => !a.status).length} pending</Badge>
             </div>
             <div className="mt-4 divide-y divide-border">
@@ -570,7 +1129,7 @@ function Admin() {
                 "Survey campaign launched — 200 participants",
                 "Dispute opened on REQ-0982",
                 "New category added: Engineering Lab Reports",
-                "Helper Dr. Amara onboarded",
+                "Expert Dr. Amara onboarded",
               ].map((x) => (
                 <li key={x} className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 text-success" />{x}</li>
               ))}
@@ -645,7 +1204,7 @@ function Admin() {
                     ))}
                   </div>
                   <form onSubmit={sendReply} className="flex gap-2 border-t border-border p-3">
-                    <Input value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Reply as human agent..." />
+                    <Input value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Reply as human agent..." spellCheck />
                     <Button type="submit" className="gradient-hero text-primary-foreground"><Send className="h-4 w-4" /></Button>
                   </form>
                 </>
@@ -653,6 +1212,8 @@ function Admin() {
             </div>
           </div>
         </div>
+        </>
+        ) : null}
       </section>
     </PageShell>
   );

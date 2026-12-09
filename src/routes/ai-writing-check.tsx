@@ -198,7 +198,7 @@ function SubmitForm() {
               </SelectContent>
             </Select>
           </Wrap>
-          <Wrap label="Subject area"><Input placeholder="e.g. Psychology" value={subject} onChange={(e) => setSubject(e.target.value)} /></Wrap>
+          <Wrap label="Subject area"><Input spellCheck placeholder="e.g. Psychology" value={subject} onChange={(e) => setSubject(e.target.value)} /></Wrap>
           <Wrap label="Review type">
             <Select value={reviewType} onValueChange={setReviewType}>
               <SelectTrigger><SelectValue placeholder="Select review" /></SelectTrigger>
@@ -210,7 +210,7 @@ function SubmitForm() {
           <Wrap label="Deadline"><Input type="date" min={todayISO()} value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Wrap>
           <Wrap label="Budget (USD)"><Input type="number" placeholder="e.g. 25" value={budget} onChange={(e) => setBudget(e.target.value)} /></Wrap>
         </div>
-        <Wrap label="Paste text"><Textarea rows={8} placeholder="Paste the writing you'd like reviewed..." value={text} onChange={(e) => setText(e.target.value)} /></Wrap>
+        <Wrap label="Paste text"><Textarea rows={8} spellCheck placeholder="Paste the writing you'd like reviewed..." value={text} onChange={(e) => setText(e.target.value)} /></Wrap>
         <div>
           <Label className="text-sm font-medium">Upload file (optional)</Label>
           <label className="mt-2 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border bg-muted/40 px-6 py-10 text-center text-sm text-muted-foreground hover:border-primary/40">
@@ -219,7 +219,7 @@ function SubmitForm() {
             <input type="file" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </label>
         </div>
-        <Wrap label="Additional instructions"><Textarea rows={4} placeholder="Anything specific you want the reviewer to focus on?" value={instructions} onChange={(e) => setInstructions(e.target.value)} /></Wrap>
+        <Wrap label="Additional instructions"><Textarea rows={4} spellCheck placeholder="Anything specific you want the reviewer to focus on?" value={instructions} onChange={(e) => setInstructions(e.target.value)} /></Wrap>
         <label className="flex items-start gap-3 rounded-xl bg-primary/5 p-4 text-sm">
           <Checkbox checked={ok} onCheckedChange={(v) => setOk(Boolean(v))} className="mt-0.5" />
           <span>I understand that StudyHuman does not guarantee 100% AI detection accuracy. This service provides human feedback on writing style, originality concerns, citation quality, structure, and academic integrity.</span>
@@ -267,7 +267,7 @@ function WhoCanUse() {
     { icon: UserCheck, t: "Teachers reviewing suspicious writing" },
     { icon: FlaskConical, t: "Researchers checking academic tone" },
     { icon: PenLine, t: "Writers improving originality" },
-    { icon: Users, t: "Academic helpers reviewing client drafts" },
+    { icon: Users, t: "Academic experts reviewing client drafts" },
   ];
   return (
     <Section eyebrow="Who it's for" title="Who can use this service">

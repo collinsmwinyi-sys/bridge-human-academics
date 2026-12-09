@@ -8,7 +8,11 @@ import {
   listMyPayments, paymentStatusLabel, type PaymentRecord,
   listMyRequests, requestStatusLabel, type DataMode, type MyRequestRecord,
   orderProgress, orderStageLabels,
-  getApprovedHelper, listAvailableJobs, listMyJobs, claimJob, completeJob,
+  getApprovedHelper, listAvailableJobs, listMyJobs, claimJob, deliverJob,
+  acceptWork, autoAcceptAt, effectiveRequestStatus, canRequestRevision,
+  listMyNotifications, markMyNotificationsRead,
+  listMyPayableJobs, listMyPayouts, nextPayoutDate,
+  type ExpertNotification, type PayableJob, type PayoutRecord,
   type ApprovedHelper, type JobRecord, type MyJobRecord,
   listOrderFiles, uploadOrderFile, getOrderFileUrl, type OrderFileRecord,
   isImageFile, checkImageBeforeUpload,
@@ -21,6 +25,8 @@ import {
   type RevisionRecord,
   listCancellations, cancelOrder, createCancellationRequest,
   type CancellationRecord,
+  listMyTeamThreads, listConversationMessages, sendConversationMessage,
+  type WriterThread, type ConversationMessage,
 } from "@/lib/data";
 import { redactContacts } from "@/lib/redact";
 import { renderPaypalButtons, isPaypalConfigured } from "@/lib/payments";
@@ -70,7 +76,7 @@ function Dashboard() {
             { icon: BookOpen, k: "Active requests", v: "2" },
             { icon: MessageSquare, k: "Unread messages", v: "3" },
             { icon: CreditCard, k: "In escrow", v: "$240" },
-            { icon: Settings, k: "Helpers worked with", v: "5" },
+            { icon: Settings, k: "Experts worked with", v: "5" },
           ].map((s) => (
             <div key={s.k} className="rounded-2xl border border-border bg-card p-5 shadow-card">
               <div className="flex items-center justify-between">
@@ -256,7 +262,7 @@ function OrderFiles({
     perspective === "client"
       ? ownerUserId && f.uploaderId === ownerUserId
         ? "From you"
-        : "From your writer"
+        : "From your expert"
       : ownerUserId && f.uploaderId === ownerUserId
         ? "From the client"
         : "From you";
@@ -368,7 +374,7 @@ function OrderChat({
   const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
   const { gate, ui: gateUi } = useImageGate();
-  const otherLabel = perspective === "client" ? "Your writer" : "The client";
+  const otherLabel = perspective === "client" ? "Your expert" : "The client";
 
   const loadMessages = (id: string) => {
     listOrderMessages(id)
@@ -420,7 +426,7 @@ function OrderChat({
   return (
     <div className="mt-3">
       <p className="text-sm font-semibold">
-        Chat with {perspective === "client" ? "your writer" : "the client"}
+        Chat with {perspective === "client" ? "your expert" : "the client"}
       </p>
       {perspective === "client" && !cancelled ? (
         <p className="mt-1 text-xs text-muted-foreground">
@@ -464,6 +470,7 @@ function OrderChat({
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Write a message…"
+              spellCheck
               className="min-w-[180px] flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm"
             />
             <Button onClick={send} disabled={sending}>
@@ -491,11 +498,11 @@ function OrderChat({
    PayPal path, and on verification the change is delivered. The
    client only ever sees final_price. */
 const CLIENT_CHANGE_STATUS: Record<string, string> = {
-  pending_quote: "Waiting for your writer's quote",
+  pending_quote: "Waiting for your expert's quote",
   quoted: "Being reviewed",
   approved: "Approved — ready to pay",
-  paid_delivered: "Paid — change delivered to your writer",
-  declined_by_writer: "Your writer declined this change",
+  paid_delivered: "Paid — change delivered to your expert",
+  declined_by_writer: "Your expert declined this change",
   rejected_by_admin: "This change wasn't approved",
   cancelled: "Cancelled",
 };
@@ -521,7 +528,7 @@ function ChangePayButton({
       requestId,
       onPaid: (info) => {
         if (info.verification === "verified") {
-          onNote("Payment confirmed — your change has been delivered to your writer.");
+          onNote("Payment confirmed — your change has been delivered to your expert.");
           onDelivered();
         } else {
           onNote("Payment received — confirmation pending; your change will be delivered once it confirms.");
@@ -596,7 +603,7 @@ function OrderChanges({
     setFiles([]);
     setOpen(false);
     setNote(
-      "Change request sent — your writer will price it, and the final price will appear here once it's approved." +
+      "Change request sent — your expert will price it, and the final price will appear here once it's approved." +
         (created.redactions ? " (Contact details were removed from your note.)" : ""),
     );
     load();
@@ -626,7 +633,7 @@ function OrderChanges({
           </div>
         </>
       ) : null}
-      {locked && request.status === "in_progress" ? (
+      {locked && (request.status === "in_progress" || effectiveRequestStatus(request) === "delivered") ? (
         open ? (
           <div className="mt-2">
             <label className="block text-sm text-muted-foreground">
@@ -635,6 +642,7 @@ function OrderChanges({
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
                 rows={3}
+                spellCheck
                 className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
               />
             </label>
@@ -666,11 +674,14 @@ function OrderChanges({
 /* Client revision requests (migration 014): FREE fixes of the
    delivered work against the ORIGINAL instructions — never a
    substitute for a change request, which is what changing the
-   instructions themselves costs. Available on a completed
-   order; submitting reopens the order (the database does it),
-   so the tracker falls back to In progress until the writer
-   delivers the revision and the order completes again. There
-   is no cap: after a delivery the client may ask again. */
+   instructions themselves costs. Available while an order is
+   delivered and awaiting review (and on legacy completed orders
+   from before migration 018); submitting reopens the order (the
+   database does it), so the tracker falls back to In progress
+   until the expert re-delivers and the client decides again.
+   Once the client accepts (or the 7 days run out), the order is
+   final and no revision is possible. There is no cap on rounds:
+   after a re-delivery the client may ask again. */
 function OrderRevisions({
   request,
   onChanged,
@@ -702,7 +713,7 @@ function OrderRevisions({
   const submit = async () => {
     const text = noteText.trim();
     if (!text) {
-      setNote("Tell your writer what needs revising first.");
+      setNote("Tell your expert what needs revising first.");
       return;
     }
     setBusy(true);
@@ -713,9 +724,9 @@ function OrderRevisions({
       setNote(created.error ?? "That revision couldn't be requested just now — please try again.");
       return;
     }
-    /* Revision attachments are the exception to a completed
+    /* Revision attachments are the exception to a delivered
        order's closed uploads: they ride the revision itself and
-       the writer sees them immediately. */
+       the expert sees them immediately. */
     for (const f of files) {
       const gated = await gateImageUpload(f, gate, setNote);
       if (!gated) continue;
@@ -729,7 +740,7 @@ function OrderRevisions({
     setFiles([]);
     setOpen(false);
     setNote(
-      "Revision requested — your order is back with your writer." +
+      "Revision requested — your order is back with your expert." +
         (created.redactions ? " (Contact details were removed from your note.)" : ""),
     );
     load();
@@ -746,7 +757,7 @@ function OrderRevisions({
               <div key={rv.id} className="py-2">
                 <p className="text-xs text-muted-foreground">
                   {rv.status === "open"
-                    ? `Revision requested ${rv.createdAt ? new Date(rv.createdAt).toLocaleDateString() : ""} — your writer is working on it`
+                    ? `Revision requested ${rv.createdAt ? new Date(rv.createdAt).toLocaleDateString() : ""} — your expert is working on it`
                     : `Revision delivered ${rv.deliveredAt ? new Date(rv.deliveredAt).toLocaleDateString() : ""} (requested ${rv.createdAt ? new Date(rv.createdAt).toLocaleDateString() : ""})`}
                 </p>
                 <p className="mt-0.5 whitespace-pre-line text-sm">{rv.note}</p>
@@ -755,7 +766,7 @@ function OrderRevisions({
           </div>
         </>
       ) : null}
-      {request.status === "completed" ? (
+      {canRequestRevision(request) ? (
         open ? (
           <div className="mt-2">
             <p className="text-sm text-muted-foreground">{REVISION_LINE}</p>
@@ -765,6 +776,7 @@ function OrderRevisions({
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
                 rows={3}
+                spellCheck
                 className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
               />
             </label>
@@ -827,7 +839,7 @@ function OrderCancellations({
   };
   useEffect(load, [requestId]);
 
-  if (!request.id || request.status === "cancelled" || request.status === "completed") return null;
+  if (!request.id || request.status === "cancelled" || effectiveRequestStatus(request) === "completed") return null;
 
   const pending = (cancels ?? []).some((c) => c.status === "pending");
   const cancellable = !request.claimed;
@@ -923,6 +935,7 @@ function OrderCancellations({
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
               rows={3}
+              spellCheck
               className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
             />
           </label>
@@ -1068,12 +1081,13 @@ function JobChanges({ job }: { job: MyJobRecord }) {
   );
 }
 
-/* Writer revisions (migration 014): an open revision on a
+/* Expert revisions (migration 014): an open revision on a
    claimed job is work — shown prominently with the client's
    note, its files (visible immediately: they are the work,
    unlike change files), and the Deliver action. Delivering
-   moves the revision to delivered and completes the job again
-   (data layer). Delivered revisions stay as dated entries. */
+   moves the revision to delivered and puts the job back into
+   'delivered' for the client's next decision (data layer,
+   migration 018). Delivered revisions stay as dated entries. */
 function JobRevisions({
   job,
   helperId,
@@ -1108,7 +1122,7 @@ function JobRevisions({
     setBusy(null);
     setNote(
       res.ok
-        ? "Revision delivered — the job is completed again."
+        ? "Revision delivered — the client can review it now."
         : res.error ?? "That revision couldn't be delivered just now — please try again.",
     );
     if (res.ok) {
@@ -1181,6 +1195,54 @@ function JobRevisions({
   );
 }
 
+/* Client acceptance (migration 018): while an order is
+   delivered and awaiting review, the client either accepts the
+   work (the order becomes final and the job becomes payable)
+   or asks for a free revision below. If they do nothing, the
+   work counts as accepted 7 days after delivery — the date is
+   shown up front so the deadline is never a surprise. */
+function OrderAccept({
+  request,
+  onChanged,
+}: {
+  request: MyRequestRecord;
+  onChanged?: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  if (!request.id) return null;
+  const autoAt = autoAcceptAt(request.deliveredAt);
+
+  const accept = async () => {
+    setBusy(true);
+    setNote("");
+    const res = await acceptWork(request.id!);
+    setBusy(false);
+    if (!res.ok) {
+      setNote(res.error ?? "That couldn't be accepted just now — please try again.");
+      return;
+    }
+    setNote("Thank you — work accepted. Your order is complete.");
+    onChanged?.();
+  };
+
+  return (
+    <div className="mt-3">
+      <p className="text-sm font-semibold">Your expert has delivered this order</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Review the delivered files above. If you're happy with the work, accept it to complete
+        your order — or ask for a free revision below if it needs fixing against your original
+        instructions.
+        {autoAt ? ` If you don't respond, the work counts as accepted on ${autoAt.toLocaleDateString()}.` : ""}
+      </p>
+      <Button className="mt-2" onClick={accept} disabled={busy}>
+        {busy ? "Accepting…" : "Accept work"}
+      </Button>
+      {note ? <p className="mt-1 text-sm text-muted-foreground">{note}</p> : null}
+    </div>
+  );
+}
+
 /* The visitor's real orders — deliberately separate from the
    labelled sample data above. Reads the signed-in user's own rows
    through the data layer when Supabase is configured, and the
@@ -1234,8 +1296,9 @@ function MyRequests() {
         <div className="mt-4 divide-y divide-border">
           {state.requests.map((r, i) => {
             const progress = orderProgress(r);
-            const labels = orderStageLabels(progress.paid);
+            const labels = orderStageLabels(progress.paid, progress.delivered);
             const cancelled = r.status === "cancelled";
+            const effStatus = effectiveRequestStatus(r);
             return (
               <div key={r.id ?? i} className="py-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1261,8 +1324,12 @@ function MyRequests() {
                 <div className="mt-3 flex flex-wrap gap-1.5" aria-label={`Progress: ${labels[progress.stage - 1]}`}>
                   {labels.map((label, li) => {
                     const n = li + 1;
-                    const done = n < progress.stage || (progress.stage === 4 && n === 4);
-                    const current = n === progress.stage && progress.stage !== 4;
+                    const done = progress.delivered
+                      ? n <= 3
+                      : n < progress.stage || (progress.stage === 4 && n === 4);
+                    const current = progress.delivered
+                      ? n === 4
+                      : n === progress.stage && progress.stage !== 4;
                     return (
                       <span
                         key={label}
@@ -1306,12 +1373,23 @@ function MyRequests() {
                       <p className="mt-1 text-sm text-muted-foreground">This order is cancelled.</p>
                     ) : orderLocked(r) ? (
                       <p className="mt-1 text-sm text-muted-foreground">
-                        {r.status === "completed"
+                        {effStatus === "completed"
                           ? "Uploads are closed because this order is complete. If the work needs fixing against your original instructions, use “Request a revision” below — revision files attach there."
-                          : "Uploads are closed because work has started. To add files or change anything, use “Request a change” below — adding files happens only inside a change request."}
+                          : effStatus === "delivered"
+                            ? "Uploads are closed while your order is delivered. Accept the work or request a revision below — files for a revision attach to the revision."
+                            : "Uploads are closed because work has started. To add files or change anything, use “Request a change” below — adding files happens only inside a change request."}
                       </p>
                     ) : null}
                   </>
+                ) : null}
+                {r.id && state.mode === "supabase" && !cancelled && effStatus === "delivered" ? (
+                  <OrderAccept request={r} onChanged={() => setRefreshTick((t) => t + 1)} />
+                ) : null}
+                {r.id && state.mode === "supabase" && !cancelled && r.status === "delivered" && effStatus === "completed" ? (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    Accepted — you didn't respond within 7 days of delivery, so the work counted as accepted
+                    {autoAcceptAt(r.deliveredAt) ? ` on ${autoAcceptAt(r.deliveredAt)!.toLocaleDateString()}` : ""}. This order is complete.
+                  </p>
                 ) : null}
                 {r.id && state.mode === "supabase" && !cancelled ? (
                   <OrderChanges request={r} locked={orderLocked(r)} />
@@ -1404,6 +1482,118 @@ function MyPayments() {
    only to approved writers (profile role 'helper' + a verified
    helpers row). Everyone else gets the plain writers-only notice.
    Claiming assigns the job to the writer and moves it to My jobs. */
+/* Messages from the team — the writer side of the team ↔
+   writer chat: private threads the StudyHuman team starts
+   with this writer (conversations with helper_id = the
+   writer's helpers id, request_id NULL). The panel renders
+   NOTHING until at least one thread exists — writers can't
+   start one. Team messages are labelled "StudyHuman team";
+   replies ride sendConversationMessage, so they are
+   contact-redacted before they are stored. Kept separate
+   from the writer's own support chat (helper_id NULL) and
+   from order chats (request_id set). */
+function TeamThreadsPanel() {
+  const [threads, setThreads] = useState<WriterThread[] | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [msgs, setMsgs] = useState<ConversationMessage[]>([]);
+  const [reply, setReply] = useState("");
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    listMyTeamThreads()
+      .then((rows) => { if (!cancelled) setThreads(rows); })
+      .catch(() => { if (!cancelled) setThreads([]); });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!activeId) { setMsgs([]); return; }
+    let cancelled = false;
+    listConversationMessages(activeId)
+      .then((rows) => { if (!cancelled) setMsgs(rows); })
+      .catch(() => { if (!cancelled) setMsgs([]); });
+    return () => { cancelled = true; };
+  }, [activeId]);
+
+  if (!threads || threads.length === 0) return null;
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeId || !reply.trim()) return;
+    const r = redactContacts(reply);
+    const ok = await sendConversationMessage(activeId, reply.trim());
+    if (!ok) {
+      setNote("That message didn't send — please try again.");
+      return;
+    }
+    setNote(r.redactions > 0
+      ? "Contact details were removed from your message — please keep the conversation here."
+      : "");
+    setReply("");
+    const rows = await listConversationMessages(activeId);
+    setMsgs(rows);
+  };
+
+  return (
+    <>
+      <h3 className="mt-6 text-lg font-semibold">Messages from the team</h3>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Private messages between you and the StudyHuman team — separate from your
+        order chats with clients.
+      </p>
+      <div className="mt-2 divide-y divide-border">
+        {threads.map((t) => (
+          <div key={t.conversationId} className="py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-medium">StudyHuman team <span className="text-muted-foreground">— {t.status}</span></p>
+                {t.lastMessage && (
+                  <p className="mt-0.5 max-w-xl truncate text-sm text-muted-foreground">{t.lastMessage}</p>
+                )}
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setActiveId(activeId === t.conversationId ? null : t.conversationId)}
+              >
+                {activeId === t.conversationId ? "Close chat" : "Open chat"}
+              </Button>
+            </div>
+            {activeId === t.conversationId && (
+              <div className="mt-3 rounded-xl border border-border bg-background p-4">
+                <div className="space-y-2">
+                  {msgs.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">No messages yet.</p>
+                  ) : (
+                    msgs.map((m, i) => (
+                      <p key={m.id ?? i} className="whitespace-pre-line text-sm">
+                        <span className="font-semibold">{m.fromMe ? "You" : "StudyHuman team"}:</span>{" "}
+                        {redactContacts(m.text).text}
+                      </p>
+                    ))
+                  )}
+                </div>
+                <form onSubmit={send} className="mt-3 flex gap-2">
+                  <input
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    value={reply}
+                    onChange={(e) => setReply(e.target.value)}
+                    placeholder="Write a message…"
+                    spellCheck
+                  />
+                  <Button type="submit">Send</Button>
+                </form>
+                {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function JobsPanel() {
   const [helper, setHelper] = useState<ApprovedHelper | null | undefined>(undefined);
   const [jobs, setJobs] = useState<JobRecord[]>([]);
@@ -1447,19 +1637,21 @@ function JobsPanel() {
     loadLists(helper.helperId);
   };
 
-  /* Marking a job completed (migration 010): only the claiming
-     writer, only from in_progress — the data layer's filtered
-     update and the database both enforce exactly that. */
-  const onComplete = async (job: MyJobRecord) => {
+  /* Marking a job delivered (migration 018, replacing the old
+     "completed" mark): only the claiming expert, only from
+     in_progress — the data layer's filtered update and the
+     database both enforce exactly that. Delivery starts the
+     client's review: accept, revise, or auto-accept in 7 days. */
+  const onDeliver = async (job: MyJobRecord) => {
     if (!helper || completing) return;
     setCompleting(job.id);
     setMessage("");
-    const result = await completeJob(job.id, helper.helperId);
+    const result = await deliverJob(job.id, helper.helperId);
     setCompleting(null);
     setMessage(
       result.ok
-        ? "Job marked as completed — the client can see it's finished."
-        : result.error ?? "We couldn't mark that job as completed just now — please try again.",
+        ? "Job delivered — the client can review it now. It counts as accepted if they don't respond within 7 days."
+        : result.error ?? "We couldn't mark that job as delivered just now — please try again.",
     );
     loadLists(helper.helperId);
   };
@@ -1499,22 +1691,22 @@ function JobsPanel() {
 
   return (
     <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card">
-      <h2 className="text-2xl">Jobs for writers</h2>
+      <h2 className="text-2xl">Jobs for experts</h2>
       {helper === undefined ? (
         <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
       ) : helper === null ? (
         <>
-          <p className="mt-2 text-sm font-medium">Writers only</p>
+          <p className="mt-2 text-sm font-medium">Experts only</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            This area is for StudyHuman writers. If you write with us, sign in with your
-            writer account and your jobs will appear here. Not a writer yet? You can
-            apply from the Helpers page.
+            This area is for StudyHuman experts. If you write with us, sign in with your
+            expert account and your jobs will appear here. Not an expert yet? You can
+            apply from the Experts page.
           </p>
         </>
       ) : (
         <>
           <p className="mt-1 text-sm text-muted-foreground">
-            Paid client requests waiting for a writer. A job appears here only once the
+            Paid client requests waiting for an expert. A job appears here only once the
             client's payment has been verified — claiming assigns it to you.
           </p>
           {message ? <p className="mt-3 text-sm text-muted-foreground">{message}</p> : null}
@@ -1577,8 +1769,26 @@ function JobsPanel() {
                     </div>
                     {j.status === "cancelled" ? (
                       <Badge className="bg-accent/20 text-accent-foreground">Cancelled</Badge>
-                    ) : j.status === "completed" ? (
-                      <Badge className="bg-accent/20 text-accent-foreground">Completed</Badge>
+                    ) : effectiveRequestStatus(j) === "completed" ? (
+                      <div className="text-right">
+                        <Badge className="bg-accent/20 text-accent-foreground">Completed</Badge>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {j.acceptedAt
+                            ? `Accepted by the client ${new Date(j.acceptedAt).toLocaleDateString()} — payable in the next payout run`
+                            : j.status === "completed" && j.deliveredAt
+                              ? `Auto-accepted ${autoAcceptAt(j.deliveredAt)?.toLocaleDateString() ?? ""} — payable in the next payout run`
+                              : "Completed"}
+                        </p>
+                      </div>
+                    ) : j.status === "delivered" ? (
+                      <div className="text-right">
+                        <Badge className="bg-accent/20 text-accent-foreground">Delivered — awaiting client review</Badge>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {autoAcceptAt(j.deliveredAt)
+                            ? `Counts as accepted on ${autoAcceptAt(j.deliveredAt)!.toLocaleDateString()} if the client doesn't respond`
+                            : "Delivered — the client is reviewing it"}
+                        </p>
+                      </div>
                     ) : (
                       <div className="text-right">
                         <Badge className="bg-accent/20 text-accent-foreground">
@@ -1588,9 +1798,9 @@ function JobsPanel() {
                           <Button
                             className="mt-2"
                             disabled={completing === j.id}
-                            onClick={() => onComplete(j)}
+                            onClick={() => onDeliver(j)}
                           >
-                            {completing === j.id ? "Finishing…" : "Mark as completed"}
+                            {completing === j.id ? "Delivering…" : "Mark as delivered"}
                           </Button>
                         </div>
                       </div>
@@ -1627,8 +1837,100 @@ function JobsPanel() {
               ))}
             </div>
           )}
+          <TeamThreadsPanel />
+          <ExpertUpdatesPanel />
+          <ExpertPayPanel />
         </>
       )}
     </div>
+  );
+}
+
+/* The expert's Updates feed (migration 019): everything that
+   happened on their jobs — revision requests, change quotes and
+   payments, cancellation requests and decisions, team messages,
+   payout releases. Rows are written by the database; opening
+   the feed marks them read. */
+function ExpertUpdatesPanel() {
+  const [items, setItems] = useState<ExpertNotification[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    listMyNotifications()
+      .then((rows) => {
+        if (cancelled) return;
+        setItems(rows);
+        if (rows.some((n) => !n.readAt)) void markMyNotificationsRead();
+      })
+      .catch(() => {
+        if (!cancelled) setItems([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (items === null || items.length === 0) return null;
+  return (
+    <>
+      <h3 className="mt-6 text-lg font-semibold">Updates</h3>
+      <div className="mt-2 divide-y divide-border">
+        {items.map((n) => (
+          <div key={n.id} className="py-2">
+            <p className={"text-sm " + (n.readAt ? "text-muted-foreground" : "font-medium")}>
+              {n.body}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {n.createdAt ? new Date(n.createdAt).toLocaleString() : ""}
+            </p>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/* "Your pay" (migration 020): what is currently payable
+   (accepted work the owner hasn't released yet), when the next
+   payout run is scheduled, and what has already been paid out.
+   Payouts run every two weeks from the 18 Dec 2026 anchor; the
+   release itself is manual from the admin panel. */
+function ExpertPayPanel() {
+  const [payable, setPayable] = useState<PayableJob[] | null>(null);
+  const [payouts, setPayouts] = useState<PayoutRecord[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    listMyPayableJobs().then((rows) => { if (!cancelled) setPayable(rows); }).catch(() => { if (!cancelled) setPayable([]); });
+    listMyPayouts().then((rows) => { if (!cancelled) setPayouts(rows); }).catch(() => { if (!cancelled) setPayouts([]); });
+    return () => { cancelled = true; };
+  }, []);
+
+  if (payable === null || payouts === null) return null;
+  const money = (n: number) =>
+    `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const total = payable.reduce((s, p) => s + p.amount, 0);
+  return (
+    <>
+      <h3 className="mt-6 text-lg font-semibold">Your pay</h3>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Experts are paid every two weeks, for work the client has accepted.
+        Next payout: {nextPayoutDate().toLocaleDateString()}.
+      </p>
+      <p className="mt-2 text-sm">
+        {payable.length
+          ? <>Currently payable: <strong>{money(total)}</strong> across {payable.length} item{payable.length === 1 ? "" : "s"}.</>
+          : "Nothing payable right now — accepted work will show here until the next payout run."}
+      </p>
+      {payouts.length ? (
+        <div className="mt-2 divide-y divide-border">
+          {payouts.map((p) => (
+            <p key={p.id} className="py-1.5 text-sm">
+              {p.releasedAt ? new Date(p.releasedAt).toLocaleDateString() : ""} — {money(p.totalAmount)} paid out
+            </p>
+          ))}
+        </div>
+      ) : null}
+    </>
   );
 }
