@@ -196,6 +196,101 @@ dashboard where writers claim it.
   names always scanned; OCR only where the platform provides
   it; everything else is warning + review flag, never a claimed
   scan.
+- **Revision requests** (migration `014_revision_requests.sql`):
+  a revision is NOT a change. A revision fixes the delivered
+  work so it meets the client's ORIGINAL instructions — the
+  owner's rule is that revisions are **free and uncapped**;
+  changing the instructions themselves stays a priced change
+  request (migration 013, untouched). The line is stated in the
+  UI wherever the client chooses: "Revisions fix work against
+  your original instructions — free. Changing the instructions
+  themselves is a change request." The flow:
+  1. The client, on a COMPLETED order only, submits a revision
+     (note — contact-redacted like all cross-party text — plus
+     optional files). The insert policy is the gate: the
+     order's owner only, the order completed only, a fresh
+     `open` row only. Revision files upload through the revision
+     form — the one exception to a completed order's closed
+     uploads, mirroring change files — and carry
+     `revision_request_id`.
+  2. The order REOPENS: an AFTER INSERT trigger moves the
+     request `completed` → `in_progress` (one new narrow branch
+     in the request guard trigger permits exactly that
+     transition, by the owner, while an open revision exists;
+     every other field is forced unchanged). The client's
+     progress tracker falls back to "In progress" on its own,
+     because it derives from the status. While a revision is
+     open the order is not completed, so a second concurrent
+     revision cannot be created — the completed check blocks
+     it; after delivery, the client may request another.
+  3. The claiming writer sees the open revision prominently on
+     the job: the note and its files — visible IMMEDIATELY,
+     unlike change files, because they are the work (the two
+     file read policies carry an explicit revision pass
+     alongside the untouched 013 change gate). The writer
+     uploads revised files through the job's normal file area,
+     then "Deliver revision": a guard trigger lets the claimer
+     move the revision `open` → `delivered` only (it stamps
+     `delivered_at` and freezes everything else; the client has
+     no update path at all; admins are unrestricted), and the
+     job completes again through migration 010's existing
+     completion path. Delivered revisions remain as dated
+     entries on both sides ("Revision requested …" /
+     "Revision delivered …"). No figures exist on a revision,
+     so there is nothing to hide: client, claiming writer and
+     admins read the same rows under RLS.
+- **Order cancellations** (migration
+  `015_client_cancellations.sql`): the owner's rule — a client
+  cancels **freely until work starts**; work starts when a
+  writer claims the order. After that, cancellation is a
+  **request the admin decides**. Paid cancellations are
+  refunded **manually by the owner from PayPal** — there are
+  no automated refunds anywhere, and no UI copy promises a
+  refund amount or timing, only that paid cancellations are
+  reviewed by the team. The flow:
+  1. **Before the claim** (any status except completed /
+     cancelled, paid or not): My orders shows "Cancel order"
+     behind an inline confirm ("Cancel this order? This can't
+     be undone." — a paid order adds "You've paid for this
+     order — our team will review the refund."). The cancel is
+     one filtered update (`claimed_by is null`); the request
+     guard gains exactly one branch for it (owner, unclaimed,
+     unfinished → `cancelled`, everything else forced
+     unchanged), plus a narrow update policy whose WITH CHECK
+     accepts only the cancelled result, since migration 002's
+     owner policy only admits draft/submitted rows. If a
+     writer claims in the same moment, the update matches
+     nothing and the client is pointed at the request path.
+  2. **After the claim**: My orders shows "Request
+     cancellation" with an optional note (contact-redacted
+     like all cross-party text). The insert policy is the
+     gate: own order, `in_progress` only, a fresh `pending`
+     row. While a request is pending the client sees
+     "Cancellation requested — the StudyHuman team is
+     deciding." and cannot file another; the claiming writer
+     sees one neutral line on the job — "The client has asked
+     to cancel this order — the StudyHuman team is deciding."
+     — and takes no part in the decision.
+  3. **The decision** (Control Panel → "Cancellations", or
+     the src admin page): Approve performs ONE update on the
+     cancellation request — a guard trigger reserves the move
+     to admins (it stamps `decided_at`; everyone else's update
+     raises) and an AFTER UPDATE trigger cancels the order
+     itself. Reject leaves the order running; the client sees
+     "Cancellation declined — your order continues as
+     normal." and may ask again later.
+  4. **A cancelled order** shows "Cancelled" in place of the
+     progress stages (the writer's list badges it the same
+     way, so it never just vanishes): uploads and the chat
+     composer close with the plain note "This order is
+     cancelled.", change/revision actions go away, downloads
+     stay available, and the job board excludes cancelled
+     (and completed) requests, so a cancelled paid order
+     leaves the board at once. The admin card's read-only
+     **"Cancelled paid orders — check refunds"** list
+     (reference, paid amount, payment date) is the owner's
+     manual-refund checklist. Helper pay on other orders is
+     untouched; nothing about payments changes.
 - **Scope freeze + change requests** (migration
   `013_change_requests.sql`): once an order is PAID and work has
   STARTED (claimed / in progress), the order's scope freezes.
@@ -275,6 +370,18 @@ dashboard where writers claim it.
    change_requests table, its guard trigger and writer view, the
    `change_request_id` file marker, and the delivery gate on
    change files (see "Scope freeze + change requests" above).
+   **Then run migration `014_revision_requests.sql`** (after
+   013) — it adds the revision_requests table, its guard and
+   reopen triggers, the `revision_request_id` file marker, the
+   reopen carve-out in the request guard trigger, and the
+   revision pass in the two file read policies (see "Revision
+   requests" above). **Then run migration
+   `015_client_cancellations.sql`** (after 014) — it adds the
+   cancellation_requests table with its admin-only decision
+   guard and approval trigger, the owner cancel branch (and
+   matching narrow update policy) in the request guard, and
+   the cancelled/completed exclusion in the job_board view
+   (see "Order cancellations" above).
 2. **Deploy the `notify-client` Edge Function** (dashboard → Edge
    Functions → Deploy, or `supabase functions deploy notify-client`).
 3. **Give notify-client its Zoho secrets** (dashboard → Edge
