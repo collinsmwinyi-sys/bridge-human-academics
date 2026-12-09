@@ -58,7 +58,6 @@ function Home() {
       <HelperSpotlight />
       <HowMatchingWorks />
       <SurveyCTA />
-      <PricingOverview />
       <Integrity />
       <FAQ />
       <FinalCTA />
@@ -87,27 +86,22 @@ function Hero() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg" className="gradient-hero text-primary-foreground shadow-elegant">
-              <a href="#estimate-calculator">Estimate Price <ChevronRight className="ml-1 h-4 w-4" /></a>
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => window.dispatchEvent(new Event("studyhuman:open-chat"))}
-            >
-              <MessageSquare className="mr-1 h-4 w-4" /> Chat With a Human
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link to="/survey-recruitment">Find Survey Participants</Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link to="/become-helper">Become an Expert</Link>
+              <Link to="/request-help">Get Human Help <ChevronRight className="ml-1 h-4 w-4" /></Link>
             </Button>
           </div>
+          <p className="mt-4 text-sm text-muted-foreground">
+            or <a href="#estimate-calculator" className="font-semibold text-foreground underline-offset-4 hover:underline">Estimate your price first</a>
+            {" · "}
+            <button type="button" onClick={() => window.dispatchEvent(new Event("studyhuman:open-chat"))} className="font-semibold text-foreground underline-offset-4 hover:underline">Chat with a human</button>
+            {" · "}
+            <Link to="/survey-recruitment" className="font-semibold text-foreground underline-offset-4 hover:underline">Find survey participants</Link>
+            {" · "}
+            <Link to="/become-helper" className="font-semibold text-foreground underline-offset-4 hover:underline">Become an expert</Link>
+          </p>
           <div className="mt-5 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
             <div className="flex items-center gap-2"><Clock className="h-3.5 w-3.5 text-accent" /> Human support available 24/7</div>
             <div className="flex items-center gap-2"><BadgeCheck className="h-3.5 w-3.5 text-success" /> Verified experts</div>
             <div className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5 text-primary" /> Price confirmed before work begins</div>
-            <div className="flex items-center gap-2"><Bot className="h-3.5 w-3.5 text-primary" /> Written by humans — never AI-generated</div>
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
             <div className="flex items-center gap-2"><Globe2 className="h-4 w-4 text-primary" /> Learners worldwide</div>
@@ -212,12 +206,12 @@ function Levels() {
 
 function Services() {
   const services = [
-    { icon: PenLine, t: "Essay & Paper Writing", d: "Original essays and papers written from scratch by a human writer, to your brief." },
-    { icon: Users, t: "Survey Participants", d: "Connect with willing, ethical participants worldwide." },
-    { icon: FileText, t: "Editing & Proofreading", d: "Polish grammar, clarity, structure, and academic tone." },
-    { icon: Presentation, t: "PowerPoint Presentations", d: "Clear, well-structured slides with speaker notes, built around your topic." },
-    { icon: Sigma, t: "Data Analysis & Maths", d: "SPSS, R, Stata, Python, and maths — analysis worked through and explained." },
-    { icon: ShieldCheck, t: "AI Check & Humanizing", d: "A human check for AI-like patterns, and humanizing that keeps your own voice." },
+    { icon: PenLine, t: "Essay & Paper Writing", d: "Original essays and papers written from scratch by a human writer, to your brief.", p: "$12 per page" },
+    { icon: Users, t: "Survey Participants", d: "Connect with willing, ethical participants worldwide.", p: "Participants are paid for their time ($8-$12 per hour), plus a 33.3% recruitment fee.", note: true },
+    { icon: FileText, t: "Editing & Proofreading", d: "Polish grammar, clarity, structure, and academic tone.", p: "$6 per page" },
+    { icon: Presentation, t: "PowerPoint Presentations", d: "Clear, well-structured slides with speaker notes, built around your topic.", p: "$8 per slide" },
+    { icon: Sigma, t: "Data Analysis & Maths", d: "SPSS, R, Stata, Python, and maths — analysis worked through and explained.", p: "$15 per hour" },
+    { icon: ShieldCheck, t: "AI Check & Humanizing", d: "A human check for AI-like patterns, and humanizing that keeps your own voice.", p: "$6 per page" },
   ];
   return (
     <Section eyebrow="Services" title="Everything you need — ethically delivered">
@@ -227,6 +221,9 @@ function Services() {
             <div className="mb-4 grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary"><s.icon className="h-5 w-5" /></div>
             <p className="font-display text-xl">{s.t}</p>
             <p className="mt-2 text-sm text-muted-foreground">{s.d}</p>
+            {s.note
+              ? <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">{s.p}</p>
+              : <p className="mt-3 font-semibold text-primary">{s.p}</p>}
           </div>
         ))}
       </div>
@@ -296,35 +293,6 @@ function SurveyCTA() {
   );
 }
 
-function PricingOverview() {
-  const tiers = [
-    { t: "Essay & Paper Writing", d: "Original writing from scratch, to your brief.", p: "Custom quote" },
-    { t: "Editing & Proofreading", d: "Detailed academic feedback.", p: "Custom quote" },
-    { t: "PowerPoint Presentations", d: "Slides and speaker notes.", p: "Custom quote" },
-  ];
-  return (
-    <Section eyebrow="Pricing" title="Fair, transparent, scoped to your needs">
-      <div className="grid gap-5 md:grid-cols-3">
-        {tiers.map((t, i) => (
-          <div key={t.t} className={`rounded-2xl border bg-card p-7 shadow-card ${i === 1 ? "border-primary/40 ring-1 ring-primary/20" : "border-border"}`}>
-            <p className="font-display text-2xl">{t.t}</p>
-            <p className="mt-2 text-sm text-muted-foreground">{t.d}</p>
-            <p className="mt-4 font-display text-3xl text-primary">{t.p}</p>
-          </div>
-        ))}
-      </div>
-      <div className="mt-6 text-center">
-        <div className="flex flex-wrap justify-center gap-3">
-          <Button asChild className="gradient-hero text-primary-foreground shadow-soft">
-            <a href="#estimate-calculator">Estimate Price</a>
-          </Button>
-          <Button asChild variant="outline"><Link to="/pricing">See full pricing</Link></Button>
-        </div>
-      </div>
-    </Section>
-  );
-}
-
 function Integrity() {
   return (
     <Section>
@@ -343,7 +311,6 @@ function Integrity() {
           <ul className="grid gap-3 sm:grid-cols-2">
             {[
               "100% original — checked for plagiarism",
-              "Written by humans — never AI-generated",
               "No exam impersonation",
               "No guaranteed grades",
               "Clear scope on every request",
@@ -415,7 +382,6 @@ function FinalCTA() {
           <span className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-accent" /> Human support 24/7</span>
           <span className="flex items-center gap-1.5"><BadgeCheck className="h-3.5 w-3.5 text-success" /> Verified experts</span>
           <span className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-primary" /> Price confirmed before work begins</span>
-          <span className="flex items-center gap-1.5"><Bot className="h-3.5 w-3.5 text-primary" /> Written by humans — never AI-generated</span>
         </div>
       </div>
     </Section>
@@ -445,10 +411,10 @@ function LiveStats() {
   // Launch-stage honesty: no invented learner counts, ratings, or match
   // times. This band states what the service is, not numbers we don't have.
   const stats = [
-    { icon: Users, k: "Real people — never AI-generated work", v: "100% human" },
+    { icon: Users, k: "Every request handled by a real expert", v: "100% human" },
     { icon: UserCheck, k: "Experts reviewed before they can help", v: "Verified" },
-    { icon: BookOpen, k: "High school through to PhD", v: "5 levels" },
-    { icon: ShieldCheck, k: "Original work — written for you by humans", v: "Integrity first" },
+    { icon: Clock, k: "Human support, day and night", v: "24/7" },
+    { icon: CheckCircle2, k: "Revisions that match your original brief", v: "Free" },
   ];
   return (
     <section className="border-b border-border bg-card/40">
