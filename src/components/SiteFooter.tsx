@@ -8,7 +8,7 @@ export function SiteFooter() {
       links: [
         { to: "/", label: "About StudyHuman" },
         { to: "/pricing", label: "Pricing" },
-        { to: "/become-helper", label: "Become a Helper" },
+        { to: "/become-helper", label: "Become an Expert" },
       ],
     },
     {
