@@ -18,6 +18,12 @@
  *             send as support@.
  * Both addresses are aliases of the same Zoho mailbox
  * (admin@matchwork.co.ke), so one Zoho API account sends for both.
+ *
+ * One further email breaks the "emails go to clients" pattern on
+ * purpose: the support-chat alert (buildSupportChatAlertEmail) is
+ * addressed TO support@ so staff learn a homepage support chat
+ * has started. It is still sent FROM hello@ — the rule above is
+ * about the sender, never the recipient.
  */
 
 export const FROM_ADDRESS = "hello@getstudyhuman.com";
@@ -227,6 +233,72 @@ export function buildPaymentConfirmedEmail(
     fromName: FROM_NAME,
     replyTo: REPLY_TO_ADDRESS,
     to,
+    subject,
+    text,
+    html,
+  };
+}
+
+export interface SupportChatAlertSummary {
+  /** The client's display name from their profile, when known. */
+  clientName?: string | null;
+  /** The client's first message in the conversation, exactly as
+   *  stored — messages are contact-redacted before they are
+   *  stored, so what is quoted here is already redacted. */
+  firstMessage: string;
+}
+
+/** Where staff reply to support chats (Admin → Support chats). */
+export const SUPPORT_CHAT_REPLY_URL = "https://getstudyhuman.com/admin.html";
+
+/**
+ * "New support chat" — the ONE team alert per support
+ * conversation, sent when a client sends the first message of a
+ * homepage support chat. It goes TO the staff address (support@)
+ * so the team hears about the chat without watching the admin
+ * panel; it is still SENT from hello@ (automation never sends as
+ * support@). index.ts owns the de-duplication: it only builds
+ * this email when the conversation holds exactly one message.
+ */
+export function buildSupportChatAlertEmail(
+  alert: SupportChatAlertSummary,
+): BuiltEmail | null {
+  const firstMessage = String(alert.firstMessage ?? "").trim();
+  if (!firstMessage) return null;
+
+  const clientName = String(alert.clientName ?? "").trim();
+  const subject = "New support chat on StudyHuman";
+
+  const text = [
+    "Hello team,",
+    "",
+    "A client has started a support chat on StudyHuman.",
+    ...(clientName ? ["", `Client: ${clientName}`] : []),
+    "",
+    "Their first message:",
+    `"${firstMessage}"`,
+    "",
+    "Reply from the admin panel (Admin → Support chats):",
+    SUPPORT_CHAT_REPLY_URL,
+    "",
+    "— StudyHuman (automated alert)",
+  ].join("\n");
+
+  const html = [
+    `<p>Hello team,</p>`,
+    `<p>A client has started a support chat on StudyHuman.</p>`,
+    ...(clientName ? [`<p>Client: <strong>${escHtml(clientName)}</strong></p>`] : []),
+    `<p>Their first message:</p>`,
+    `<blockquote>${escHtml(firstMessage)}</blockquote>`,
+    `<p>Reply from the admin panel (Admin → Support chats):<br><a href="${SUPPORT_CHAT_REPLY_URL}">${SUPPORT_CHAT_REPLY_URL}</a></p>`,
+    `<p>— StudyHuman (automated alert)</p>`,
+  ].join("\n");
+
+  return {
+    from: FROM_ADDRESS,
+    fromName: FROM_NAME,
+    replyTo: REPLY_TO_ADDRESS,
+    to: REPLY_TO_ADDRESS,
     subject,
     text,
     html,
