@@ -2930,8 +2930,13 @@ function init(C){
      order chats, and team replies are labelled "StudyHuman
      team", never a staff name or email. Text only: pictures
      need an order's file exchange, which a support conversation
-     doesn't have. */
-  var SC = { convId: null, session: null, userId: null, mode: "guide" };
+     doesn't have. The FIRST message sent into the conversation
+     also fires one email alert to the team (notify-client's
+     "support_first_message" event, de-duplicated server-side —
+     see scNotifySupportAlert), so a new chat doesn't wait unseen
+     for someone to open the admin panel. */
+  var SC = { convId: null, session: null, userId: null, mode: "guide",
+    hadMessages: false, alertFired: false };
   function scSession(){
     var s = SB ? sbStoredSession() : null;
     /* Only an explicitly anonymous session counts as signed out.
@@ -2973,8 +2978,30 @@ function init(C){
   function scLoad(session){
     if (!SC.convId) return Promise.resolve();
     return chatList(session, SC.convId).then(function(msgs){
+      /* Remember whether the conversation already holds messages:
+         scSend uses it to spot the FIRST message (the one that
+         triggers the team's email alert). */
+      SC.hadMessages = msgs.length > 0;
       chatRender($("sc-list"), session, msgs, "StudyHuman team");
     });
+  }
+  /* Asks notify-client to email the team ONE alert for this
+     support conversation (from hello@getstudyhuman.com, to
+     support@getstudyhuman.com) so a new chat doesn't sit unseen
+     until someone opens the admin panel. Fire-and-forget, exactly
+     like sbNotifyRequestReceived: the function de-duplicates
+     server-side (it sends only when the conversation holds
+     exactly one message), and the outcome never touches the chat
+     UI. Only ever called from scSend — the support conversation —
+     never for per-order chats. */
+  function scNotifySupportAlert(session){
+    if (!SB || !session || !SC.convId) return;
+    try {
+      fetch(SB.url + "/functions/v1/notify-client", { method: "POST",
+          headers: sbHeaders(session),
+          body: JSON.stringify({ type: "support_first_message", conversation_id: SC.convId }) })
+        .catch(function(){ /* the alert is best-effort */ });
+    } catch (e) { /* the alert is best-effort */ }
   }
 
   /* ---------- automated guide (the panel's front layer) ----------
@@ -3100,7 +3127,7 @@ function init(C){
       SC.session = session;
       /* A different account than last time starts fresh: the
          remembered conversation belongs to the previous user. */
-      if (SC.userId !== session.userId) { SC.userId = session.userId; SC.convId = null; }
+      if (SC.userId !== session.userId) { SC.userId = session.userId; SC.convId = null; SC.hadMessages = false; SC.alertFired = false; }
       var have = SC.convId ? Promise.resolve(SC.convId)
         : scFind(session).then(function(id){ return id || scCreate(session); });
       have.then(function(id){
@@ -3123,10 +3150,19 @@ function init(C){
     if (!body || !body.trim()) return;
     input.value = "";
     var r = redactContacts(body);
+    /* The first message this conversation has ever held is the
+       one that alerts the team — judged from the loaded message
+       list (scLoad keeps SC.hadMessages current), and fired at
+       most once per page session; notify-client re-checks the
+       count server-side, so a stale read here can never produce
+       a duplicate alert. */
+    var firstMessage = !SC.hadMessages && !SC.alertFired;
     sbInsert(session, "messages", {
       conversation_id: SC.convId, sender_id: session.userId,
       message_body: r.text, attachment_url: null
     }).then(function(){
+      SC.hadMessages = true;
+      if (firstMessage) { SC.alertFired = true; scNotifySupportAlert(session); }
       if (note) note.textContent = r.redactions > 0
         ? "Contact details were removed from your message — please keep the conversation here."
         : "";
