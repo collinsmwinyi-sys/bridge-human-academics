@@ -579,10 +579,9 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
     <a class="logo" href="#home"><span class="logo-badge" aria-hidden="true">🎓</span>StudyHuman</a>
     <nav class="main" aria-label="Main navigation">
       <a href="#home" data-nav="home">Home</a>
-      <a href="#services" data-nav="services">Services &amp; Pricing</a>
       <a href="#helpers" data-nav="helpers">Experts</a>
       <a href="#writing" data-nav="writing">AI Check &amp; Humanizing</a>
-      <a href="#jobs" data-nav="jobs">Jobs</a>
+      <a href="#jobs" data-nav="jobs" class="auth-in" hidden>Jobs</a>
     </nav>
     <div class="header-cta">
       <a class="btn btn-ghost auth-out" href="#login">Log in</a>
@@ -599,10 +598,9 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
   </div>
   <nav id="mobileNav" aria-label="Mobile navigation">
     <a href="#home" data-nav="home">Home</a>
-    <a href="#services" data-nav="services">Services &amp; Pricing</a>
     <a href="#helpers" data-nav="helpers">Experts</a>
     <a href="#writing" data-nav="writing">AI Check &amp; Humanizing</a>
-    <a href="#jobs" data-nav="jobs">Jobs</a>
+    <a href="#jobs" data-nav="jobs" class="auth-in" hidden>Jobs</a>
     <a href="#request" data-nav="request">Request Help</a>
     <div class="mobile-auth auth-out">
       <a class="btn btn-outline" href="#login">Log in</a>
@@ -1336,7 +1334,6 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 <!-- mobile bottom tab bar -->
 <nav class="tabbar" aria-label="Quick navigation">
   <a href="#home" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</a>
-  <a href="#services" data-nav="services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Services</a>
   <a href="#helpers" data-nav="helpers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.6M17.8 15.4c2 .6 3.2 2 3.7 4.6"/></svg>Experts</a>
   <a href="#writing" data-nav="writing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>AI Check</a>
   <a href="#request" data-nav="request"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg>Request</a>
@@ -2572,15 +2569,24 @@ function init(C){
      would strand them, while an expert shown it only sees an
      empty orders list and a button to place an order as a
      client, which is legitimate. Local (no-backend) accounts
-     have no role at all and are clients. */
-  var CH = { role: null, roleLoaded: false, roleUser: null };
+     have no role at all and are clients.
+     One exception (live check, 2026-12-10): an account record
+     with NO live session behind it — the session expired and
+     only the remembered account remains — is not treated as a
+     signed-in client when a backend is configured. Nothing of
+     theirs can load in that state (the orders card itself says
+     "Log in to see your orders"), and the fail-open above let a
+     signed-out admin see the client home. They keep the sales
+     homepage until they sign in again; a client in the same
+     state loses nothing, for the same reason. */
+  var CH = { role: null, roleLoaded: false, roleUser: null, blocked: false };
   function chFirstName(acct){
     var name = acct && acct.name ? String(acct.name).trim() : "";
     if (name) return name.split(/\s+/)[0];
     return "";
   }
   function chIsClientHome(){
-    if (!shAccount()) return false;
+    if (!shAccount() || CH.blocked) return false;
     return CH.role !== "helper" && CH.role !== "admin" && CH.role !== "staff";
   }
   function chApply(){
@@ -2598,16 +2604,25 @@ function init(C){
   }
   function chLoadRole(){
     var session = SB ? sbStoredSession() : null;
-    if (!session) { CH.role = null; CH.roleLoaded = true; CH.roleUser = null; chApply(); return; }
+    if (!session) {
+      /* No live session: with a backend configured, the account
+         record alone doesn't make a signed-in client (see the
+         section comment). The no-backend local edition has no
+         sessions at all, so its accounts are never blocked. */
+      CH.blocked = !!SB;
+      CH.role = null; CH.roleLoaded = true; CH.roleUser = null;
+      chApply(); return;
+    }
     if (CH.roleLoaded && CH.roleUser === session.userId) { chApply(); return; }
     jbFetch("profiles?select=role&id=eq." + encodeURIComponent(session.userId), session)
       .then(function(rows){
         var r = rows && rows[0] && rows[0].role;
+        CH.blocked = false;
         CH.role = (r === "helper" || r === "admin" || r === "staff" || r === "student") ? r : null;
         CH.roleLoaded = true; CH.roleUser = session.userId;
         chApply();
       })
-      .catch(function(){ CH.role = null; CH.roleLoaded = true; CH.roleUser = session.userId; chApply(); });
+      .catch(function(){ CH.blocked = false; CH.role = null; CH.roleLoaded = true; CH.roleUser = session.userId; chApply(); });
   }
   /* The "Needs your action" strip: orders awaiting the client.
      Delivered work waiting for review (effective status
