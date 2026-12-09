@@ -625,6 +625,52 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 <main>
 <!-- ================= VIEW: HOME ================= -->
 <div class="view" id="view-home" data-view="home">
+  <!-- Signed-in client home: replaces the sales homepage for a
+       signed-in client (see chApply). Signed-out visitors and
+       signed-in experts, admins and staff never see this block —
+       they keep the sales homepage / their own routes. -->
+  <div id="clientHome" hidden>
+    <section><div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Your StudyHuman home</p>
+        <h2 id="ch-greeting">Welcome back</h2>
+        <p>Your orders, payments and support — all in one place.</p>
+      </div>
+      <div style="display:flex;gap:11px;flex-wrap:wrap;margin-bottom:26px">
+        <a class="btn btn-grad" href="#request">Place a new order →</a>
+        <a class="btn btn-outline" href="#services">Browse services</a>
+      </div>
+
+      <!-- Needs your action: only orders awaiting the client —
+           delivered work to review, or an order still awaiting
+           payment. Hidden when nothing needs the client. Each
+           item links into its order card below, where the Accept
+           work / Request a revision buttons live. -->
+      <div class="card" id="ch-actions" hidden style="margin-bottom:26px">
+        <h3 style="font-size:22px">Needs your action</h3>
+        <div id="ch-actions-list" style="margin-top:10px"></div>
+      </div>
+
+      <!-- My orders: the same renderer as the request view,
+           promoted here so a returning client lands on it. -->
+      <div class="card" style="margin-bottom:26px">
+        <h3 style="font-size:24px">My orders</h3>
+        <p class="note" style="margin:6px 0 12px">Your requests and how each one is progressing. Work begins once payment is confirmed; when an expert picks your order up, it shows as in progress here.</p>
+        <div id="ch-orders-list"></div>
+        <p class="note" id="ch-orders-empty">No orders yet</p>
+        <p class="note" id="ch-orders-msg" data-orders-msg aria-live="polite" style="margin-top:6px"></p>
+      </div>
+
+      <!-- My payments: the same renderer as the request view. -->
+      <div class="card">
+        <h3 style="font-size:24px">My payments</h3>
+        <p class="note" style="margin:6px 0 12px">Payments you have made through StudyHuman. A payment shows as <b>pending verification</b> until the automatic check with PayPal confirms it.</p>
+        <div id="ch-payments-list"></div>
+        <p class="note" id="ch-payments-empty">No payments yet</p>
+      </div>
+    </div></section>
+  </div>
+  <div id="homeSales">
   <div class="hero"><div class="wrap hero-grid">
     <div class="hero-copy">
       <span class="pill" id="heroBadge"></span>
@@ -713,6 +759,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
     </div>
   </div></section>
 
+  </div><!-- /#homeSales -->
 </div>
 
 <!-- ================= VIEW: SERVICES & PRICING ================= -->
@@ -1003,7 +1050,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <p class="note" style="margin:6px 0 12px">Your requests and how each one is progressing. Work begins once payment is confirmed; when an expert picks your order up, it shows as in progress here.</p>
       <div id="my-orders-list"></div>
       <p class="note" id="my-orders-empty">No orders yet</p>
-      <p class="note" id="my-orders-msg" aria-live="polite" style="margin-top:6px"></p>
+      <p class="note" id="my-orders-msg" data-orders-msg aria-live="polite" style="margin-top:6px"></p>
     </div>
 
     <!-- My payments: the visitor's real payment records (backend rows
@@ -2089,9 +2136,20 @@ function init(C){
       '<div class="note">' + esc(meta) + "</div></div>" +
       '<span class="note" style="font-weight:600">' + esc(payStatusLabel(row.status)) + "</span></div>";
   }
+  /* The payments list lives in two places — under the request
+     form and on the signed-in client home — and both show the
+     same rows. */
+  function moPaymentTargets(){
+    var pairs = [];
+    [["my-payments-list", "my-payments-empty"], ["ch-payments-list", "ch-payments-empty"]].forEach(function(ids){
+      var list = $(ids[0]), empty = $(ids[1]);
+      if (list && empty) pairs.push({ list: list, empty: empty });
+    });
+    return pairs;
+  }
   function renderMyPayments(){
-    var listEl = $("my-payments-list"), emptyEl = $("my-payments-empty");
-    if (!listEl || !emptyEl) return;
+    var targets = moPaymentTargets();
+    if (!targets.length) return;
     var localRows = [];
     try {
       var raw = localStorage.getItem("studyhuman_local_payments_v1");
@@ -2100,8 +2158,11 @@ function init(C){
     } catch (e) { localRows = []; }
     var show = function(rows){
       var sorted = rows.slice().reverse();
-      listEl.innerHTML = sorted.map(payRowHtml).join("");
-      emptyEl.style.display = sorted.length ? "none" : "";
+      var html = sorted.map(payRowHtml).join("");
+      targets.forEach(function(t){
+        t.list.innerHTML = html;
+        t.empty.style.display = sorted.length ? "none" : "";
+      });
     };
     show(localRows);
     var stored = SB ? sbStoredSession() : null;
@@ -2333,7 +2394,7 @@ function init(C){
     var progress = cancelled
       ? '<div style="margin-top:10px"><span class="note" style="padding:3px 10px;border-radius:999px;border:1px solid var(--border);font-weight:600">Cancelled</span></div>'
       : moStepsHtml(row, paid);
-    return '<div style="padding:12px 0;border-top:1px solid var(--border)">' +
+    return '<div data-order-card="' + esc(row.id) + '" style="padding:12px 0;border-top:1px solid var(--border)">' +
       '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">' +
       '<div><b>' + esc(row.subject || cat || "Request") + '</b><div class="note">' + esc(meta) + "</div></div>" +
       '<div><b>' + esc(moAmount(row, paid)) + "</b></div></div>" +
@@ -2349,33 +2410,22 @@ function init(C){
       (row.claimed_by ? chatBlockHtml("client", row.id, null, locked, cancelled) : "") +
       "</div>";
   }
-  function renderMyOrders(){
-    var listEl = $("my-orders-list"), emptyEl = $("my-orders-empty");
-    if (!listEl || !emptyEl) return;
-    var session = SB ? sbStoredSession() : null;
-    if (!session) {
-      MO.rows = []; MO.paid = {};
-      listEl.innerHTML = "";
-      emptyEl.textContent = "Log in to see your orders and their progress.";
-      emptyEl.style.display = "";
-      return;
-    }
-    Promise.all([
-      jbFetch("requests?select=id,subject,academic_level,deadline,status,created_at,claimed_by,final_price,estimated_min_price,description,delivered_at,accepted_at,service_categories(name)" +
-        "&user_id=eq." + encodeURIComponent(session.userId) + "&order=created_at.desc", session)
-        .catch(function(){ return []; }),
-      jbFetch("payments?select=id,amount,status,request_id,created_at" +
-        "&user_id=eq." + encodeURIComponent(session.userId) + "&order=created_at.asc", session)
-        .catch(function(){ return []; })
-    ]).then(function(res){
-      var rows = Array.isArray(res[0]) ? res[0] : [];
-      MO.rows = rows;
-      MO.payRows = Array.isArray(res[1]) ? res[1] : [];
-      MO.paid = moPaidByRequest(MO.payRows);
-      listEl.innerHTML = rows.map(function(r){ return moRowHtml(r, MO.paid[r.id]); }).join("");
-      emptyEl.textContent = "No orders yet — when you submit a request, it will appear here.";
-      emptyEl.style.display = rows.length ? "none" : "";
-      rows.forEach(function(r){
+  /* The orders list lives in two places — under the request
+     form and on the signed-in client home — and both show the
+     same rows, each wired up the same way. */
+  function moOrderTargets(){
+    var pairs = [];
+    [["my-orders-list", "my-orders-empty"], ["ch-orders-list", "ch-orders-empty"]].forEach(function(ids){
+      var list = $(ids[0]), empty = $(ids[1]);
+      if (list && empty) pairs.push({ list: list, empty: empty });
+    });
+    return pairs;
+  }
+  /* Per-row follow-ups for one rendered list: the lazy
+     auto-accept flip plus the files / changes / revisions /
+     cancellations sub-renders, all scoped to that list. */
+  function moWireRows(listEl, session, rows){
+    rows.forEach(function(r){
         /* Lazy auto-accept flip (migration 018): a delivered
            order past its 7-day deadline already COUNTS as
            accepted everywhere it is shown; when its owner views
@@ -2402,7 +2452,42 @@ function init(C){
         cxlList(session, r.id).then(function(cancels){
           cxlRenderClient(listEl.querySelector('[data-order-cancels="' + r.id + '"]'), cancels, listEl, r.id);
         });
+    });
+  }
+  function renderMyOrders(){
+    var targets = moOrderTargets();
+    if (!targets.length) return;
+    var session = SB ? sbStoredSession() : null;
+    if (!session) {
+      MO.rows = []; MO.paid = {};
+      targets.forEach(function(t){
+        t.list.innerHTML = "";
+        t.empty.textContent = "Log in to see your orders and their progress.";
+        t.empty.style.display = "";
       });
+      chRenderActions();
+      return;
+    }
+    Promise.all([
+      jbFetch("requests?select=id,subject,academic_level,deadline,status,created_at,claimed_by,final_price,estimated_min_price,description,delivered_at,accepted_at,service_categories(name)" +
+        "&user_id=eq." + encodeURIComponent(session.userId) + "&order=created_at.desc", session)
+        .catch(function(){ return []; }),
+      jbFetch("payments?select=id,amount,status,request_id,created_at" +
+        "&user_id=eq." + encodeURIComponent(session.userId) + "&order=created_at.asc", session)
+        .catch(function(){ return []; })
+    ]).then(function(res){
+      var rows = Array.isArray(res[0]) ? res[0] : [];
+      MO.rows = rows;
+      MO.payRows = Array.isArray(res[1]) ? res[1] : [];
+      MO.paid = moPaidByRequest(MO.payRows);
+      var html = rows.map(function(r){ return moRowHtml(r, MO.paid[r.id]); }).join("");
+      targets.forEach(function(t){
+        t.list.innerHTML = html;
+        t.empty.textContent = "No orders yet — when you submit a request, it will appear here.";
+        t.empty.style.display = rows.length ? "none" : "";
+        moWireRows(t.list, session, rows);
+      });
+      chRenderActions();
     });
   }
   function revRenderClient(container, revisions){
@@ -2470,6 +2555,114 @@ function init(C){
   renderMyOrders();
   window.addEventListener("hashchange", function(){
     if (window.StudyHumanRouter && window.StudyHumanRouter.current() === "request") renderMyOrders();
+  });
+
+  /* ---------- signed-in client home ----------
+     When a client is signed in, the home view swaps its sales
+     pitch for a dashboard: a greeting, a "Place a new order"
+     button, the orders that need the client's action first, then
+     My orders and My payments (the same renderers as the request
+     view, fed into the home's copies above). Signed-out visitors
+     keep the sales homepage exactly as before; signed-in
+     experts, admins and staff never get the client home — they
+     have their own dashboard / panel routes.
+     Role comes from the profiles table (migration 017). While
+     it is still loading, or when it can't be read, the visitor
+     is treated as a client: hiding the home from a real client
+     would strand them, while an expert shown it only sees an
+     empty orders list and a button to place an order as a
+     client, which is legitimate. Local (no-backend) accounts
+     have no role at all and are clients. */
+  var CH = { role: null, roleLoaded: false, roleUser: null };
+  function chFirstName(acct){
+    var name = acct && acct.name ? String(acct.name).trim() : "";
+    if (name) return name.split(/\s+/)[0];
+    return "";
+  }
+  function chIsClientHome(){
+    if (!shAccount()) return false;
+    return CH.role !== "helper" && CH.role !== "admin" && CH.role !== "staff";
+  }
+  function chApply(){
+    var home = $("clientHome"), sales = $("homeSales");
+    if (!home || !sales) return;
+    var show = chIsClientHome();
+    home.hidden = !show;
+    sales.hidden = show;
+    if (show) {
+      var first = chFirstName(shAccount());
+      var g = $("ch-greeting");
+      if (g) g.textContent = first ? "Welcome back, " + first : "Welcome back";
+      chRenderActions();
+    }
+  }
+  function chLoadRole(){
+    var session = SB ? sbStoredSession() : null;
+    if (!session) { CH.role = null; CH.roleLoaded = true; CH.roleUser = null; chApply(); return; }
+    if (CH.roleLoaded && CH.roleUser === session.userId) { chApply(); return; }
+    jbFetch("profiles?select=role&id=eq." + encodeURIComponent(session.userId), session)
+      .then(function(rows){
+        var r = rows && rows[0] && rows[0].role;
+        CH.role = (r === "helper" || r === "admin" || r === "staff" || r === "student") ? r : null;
+        CH.roleLoaded = true; CH.roleUser = session.userId;
+        chApply();
+      })
+      .catch(function(){ CH.role = null; CH.roleLoaded = true; CH.roleUser = session.userId; chApply(); });
+  }
+  /* The "Needs your action" strip: orders awaiting the client.
+     Delivered work waiting for review (effective status
+     'delivered' — past the 7-day auto-accept the order counts
+     as completed and leaves the strip), and orders with no
+     verified payment yet (stage 1, "Awaiting payment"). Both
+     come straight from the loaded orders — nothing invented.
+     Each item links into its order card below, where the Accept
+     work / Request a revision buttons live. */
+  function chRenderActions(){
+    var box = $("ch-actions"), list = $("ch-actions-list");
+    if (!box || !list) return;
+    var items = [];
+    (MO.rows || []).forEach(function(r){
+      var paid = MO.paid[r.id];
+      var eff = moEffectiveStatus(r);
+      var title = r.subject || (r.service_categories && r.service_categories.name) || "Request";
+      if (eff === "delivered") {
+        items.push({ id: r.id, kind: "delivered",
+          text: "Your expert has delivered \u201c" + title + "\u201d — review the work, then accept it or request a revision." });
+      } else if (eff !== "cancelled" && moStage(r, paid) === 1) {
+        items.push({ id: r.id, kind: "payment",
+          text: "\u201c" + title + "\u201d is awaiting payment — work begins once payment is confirmed." });
+      }
+    });
+    if (!items.length) { box.hidden = true; list.innerHTML = ""; return; }
+    box.hidden = false;
+    list.innerHTML = items.map(function(it){
+      var btn = it.kind === "delivered" ? "Review order" : "View order";
+      return '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--border)">' +
+        '<div class="note" style="font-weight:600">' + esc(it.text) + "</div>" +
+        '<button class="btn" type="button" data-ch-goto="' + esc(it.id) + '">' + btn + "</button></div>";
+    }).join("");
+  }
+  (function(){
+    var list = $("ch-actions-list");
+    if (!list) return;
+    list.addEventListener("click", function(e){
+      var btn = e.target.closest ? e.target.closest("[data-ch-goto]") : null;
+      if (!btn) return;
+      var homeList = $("ch-orders-list");
+      var card = homeList && homeList.querySelector('[data-order-card="' + btn.getAttribute("data-ch-goto") + '"]');
+      if (!card) return;
+      if (card.scrollIntoView) card.scrollIntoView({ block: "start" });
+      card.style.outline = "2px solid var(--accent)";
+      setTimeout(function(){ card.style.outline = ""; }, 2500);
+    });
+  })();
+  /* Returning home re-reads the client's orders and payments,
+     so the home never shows a stale list after a new request. */
+  window.addEventListener("hashchange", function(){
+    if (window.StudyHumanRouter && window.StudyHumanRouter.current() === "home" && chIsClientHome()) {
+      renderMyOrders();
+      renderMyPayments();
+    }
   });
 
   /* ---------- contact redaction ----------
@@ -2695,10 +2888,14 @@ function init(C){
       if (session) fxDownload(session, btn.getAttribute("data-dl"));
     });
   }
-  /* Client side: uploads + downloads inside My orders. */
-  (function(){
-    var listEl = $("my-orders-list");
+  /* Client side: uploads + downloads inside My orders — wired
+     for both copies of the list (request view and client home).
+     Status lines go to the message line in the same card. */
+  function moWireList(listEl){
     if (!listEl) return;
+    var card = listEl.closest ? listEl.closest(".card") : null;
+    var msgEl = card ? card.querySelector("[data-orders-msg]") : null;
+    var moMsg = function(text){ if (msgEl) msgEl.textContent = text; };
     fxWireDownloads(listEl);
     chatWire(listEl, function(orderId){
       var row = MO.rows.filter(function(r){ return r.id === orderId; })[0];
@@ -2714,7 +2911,7 @@ function init(C){
       if (!session) return;
       var orderId = input.getAttribute("data-order-upload");
       var file = input.files[0];
-      fxUpload(session, orderId, session.userId, file, $("my-orders-msg"))
+      fxUpload(session, orderId, session.userId, file, msgEl)
         .then(function(path){
           if (!path) return; // picture gate declined/rejected — reason already shown
           fxRenderInto(listEl.querySelector('[data-order-files="' + orderId + '"]'),
@@ -2722,7 +2919,7 @@ function init(C){
             function(f){ return f.user_id === session.userId ? "From you" : "From your expert"; });
         })
         .catch(function(){
-          $("my-orders-msg").textContent = "That file couldn't be uploaded just now — please try again.";
+          moMsg("That file couldn't be uploaded just now — please try again.");
         });
       input.value = "";
     });
@@ -2770,7 +2967,7 @@ function init(C){
           .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
           .then(function(rows){
             if (rows && rows.length) {
-              $("my-orders-msg").textContent = "Thank you — work accepted. Your order is complete.";
+              moMsg("Thank you — work accepted. Your order is complete.");
             } else if (aMsgEl) {
               aMsgEl.textContent = "That order couldn't be accepted — it may have just moved on.";
             }
@@ -2855,7 +3052,7 @@ function init(C){
           .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
           .then(function(rows){
             if (rows && rows.length) {
-              $("my-orders-msg").textContent = "Order cancelled.";
+              moMsg("Order cancelled.");
               renderMyOrders();
             } else {
               if (yMsgEl) yMsgEl.textContent = "That order couldn't be cancelled — an expert may have just started on it. Use “Request cancellation” instead.";
@@ -2931,7 +3128,9 @@ function init(C){
           sub.disabled = false;
         });
     });
-  })();
+  }
+  moWireList($("my-orders-list"));
+  moWireList($("ch-orders-list"));
 
   /* ---------- per-order chat ----------
      One conversation per order (conversations.request_id), between
@@ -4212,6 +4411,11 @@ function init(C){
       var label = acct.name || acct.email;
       Array.prototype.forEach.call(document.querySelectorAll(".auth-user-label"), function(el){ el.textContent = label; });
     }
+    /* The signed-in client home follows the account: a fresh
+       sign-in (or sign-out) re-decides it, and the role fetch
+       refines it once the profile is read. */
+    chApply();
+    chLoadRole();
   }
   function shSetAccount(a){
     try { if (a) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(a)); else localStorage.removeItem(ACCOUNT_KEY); } catch (e) {}

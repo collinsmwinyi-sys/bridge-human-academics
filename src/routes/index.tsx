@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
   GraduationCap, BookOpen, PenLine, FlaskConical, Sigma, Presentation, Users,
   ShieldCheck, Sparkles, Globe2, Clock, CheckCircle2, ChevronRight,
@@ -8,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/PageShell";
 import { PriceCalculator } from "@/components/PriceCalculator";
+import { getCurrentUser, getMyProfileRole } from "@/lib/data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -22,6 +24,30 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
+  /* A signed-in client lands on their own home — the dashboard
+     with their greeting, orders and payments — instead of the
+     sales homepage. Signed-out visitors, and signed-in experts,
+     admins and staff, keep the sales page: experts have their
+     own Jobs dashboard, staff/admin the admin panel. While the
+     role is still loading (or can't be read) the visitor is
+     treated as a client, the same fail-open rule as the static
+     edition's client home. */
+  const [isClient, setIsClient] = useState<boolean | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([getCurrentUser(), getMyProfileRole()])
+      .then(([user, role]) => {
+        if (cancelled) return;
+        setIsClient(!!user && role !== "helper" && role !== "admin" && role !== "staff");
+      })
+      .catch(() => {
+        if (!cancelled) setIsClient(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  if (isClient) return <Navigate to="/dashboard" replace />;
   return (
     <PageShell>
       <ReferralBanner />
