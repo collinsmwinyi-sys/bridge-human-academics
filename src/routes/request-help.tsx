@@ -90,9 +90,9 @@ function Page() {
   return (
     <PageShell>
       <PageHeader eyebrow="Request academic help" title="Tell us what you need — we'll match you with a real expert" description="Writing from scratch, editing, survey participants, presentations, data analysis and maths, and more." />
-      <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+      <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
         <form onSubmit={onSubmit} className="space-y-6 rounded-3xl border border-border bg-card p-8 shadow-card">
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <Wrap label="Academic level">
               <Select value={level} onValueChange={setLevel}><SelectTrigger><SelectValue placeholder="Select level" /></SelectTrigger>
                 <SelectContent>{["High School","Diploma","Undergraduate","Master's","PhD"].map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>

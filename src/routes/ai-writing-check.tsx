@@ -185,7 +185,7 @@ function SubmitForm() {
     <Section id="submit" eyebrow="Submit" title="Submit writing for check or humanizing">
       <form
         onSubmit={onSubmit}
-        className="mx-auto max-w-3xl space-y-6 rounded-3xl border border-border bg-card p-8 shadow-card"
+        className="mx-auto max-w-5xl space-y-6 rounded-3xl border border-border bg-card p-8 shadow-card"
       >
         <div className="grid gap-5 sm:grid-cols-2">
           <Wrap label="Full name"><Input placeholder="Your full name" required value={name} onChange={(e) => setName(e.target.value)} /></Wrap>
