@@ -8,6 +8,7 @@ import {
   listMyPayments, paymentStatusLabel, type PaymentRecord,
   listMyRequests, requestStatusLabel, type DataMode, type MyRequestRecord,
   orderProgress, orderStageLabels,
+  getCurrentUser, type CurrentUser,
   getApprovedHelper, listAvailableJobs, listMyJobs, claimJob, deliverJob,
   acceptWork, autoAcceptAt, effectiveRequestStatus, canRequestRevision,
   listMyNotifications, markMyNotificationsRead,
@@ -54,13 +55,32 @@ const statusColor: Record<string, string> = {
 };
 
 function Dashboard() {
+  /* The greeting uses the signed-in client's own name (first
+     name only); without one it is a plain "Welcome back". */
+  const [user, setUser] = useState<CurrentUser | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    getCurrentUser()
+      .then((u) => {
+        if (!cancelled) setUser(u);
+      })
+      .catch(() => {
+        if (!cancelled) setUser(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const firstName = user?.name?.trim().split(/\s+/)[0] ?? "";
   return (
     <PageShell>
       <section className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Student dashboard</p>
-            <h1 className="mt-2 text-4xl">Welcome back, Jane 👋</h1>
+            <h1 className="mt-2 text-4xl">
+              {firstName ? `Welcome back, ${firstName}` : "Welcome back"}
+            </h1>
             <p className="mt-2 text-muted-foreground">Here's a quick view of your academic support journey.</p>
             <p className="mt-2 text-xs text-muted-foreground">(Demo view — the requests, messages, and balances shown are sample data until the backend is connected.)</p>
           </div>
@@ -1278,8 +1298,51 @@ function MyRequests() {
     return "Confirmed before work begins";
   };
 
+  /* "Needs your action": orders awaiting the client — delivered
+     work waiting for review (past the 7-day auto-accept it
+     counts as completed and leaves the strip), and orders with
+     no verified payment yet. Both come straight from the loaded
+     orders; each item scrolls to its order card below, where the
+     Accept work / Request a revision buttons live. */
+  const actionItems = (state?.requests ?? []).filter((r) => {
+    const eff = effectiveRequestStatus(r);
+    if (eff === "delivered") return true;
+    if (eff !== "cancelled" && orderProgress(r).stage === 1) return true;
+    return false;
+  });
+
   return (
     <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card">
+      {actionItems.length > 0 ? (
+        <div className="mb-6">
+          <h2 className="text-2xl">Needs your action</h2>
+          <div className="mt-2 divide-y divide-border">
+            {actionItems.map((r) => {
+              const eff = effectiveRequestStatus(r);
+              return (
+                <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <p className="text-sm font-medium">
+                    {eff === "delivered"
+                      ? `Your expert has delivered “${r.title}” — review the work, then accept it or request a revision.`
+                      : `“${r.title}” is awaiting payment — work begins once payment is confirmed.`}
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      document
+                        .getElementById(`order-${r.id}`)
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                  >
+                    {eff === "delivered" ? "Review order" : "View order"}
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
       <h2 className="text-2xl">My orders</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         {state?.mode === "supabase"
@@ -1300,7 +1363,7 @@ function MyRequests() {
             const cancelled = r.status === "cancelled";
             const effStatus = effectiveRequestStatus(r);
             return (
-              <div key={r.id ?? i} className="py-4">
+              <div key={r.id ?? i} id={r.id ? `order-${r.id}` : undefined} className="py-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-medium">{r.title}</p>
