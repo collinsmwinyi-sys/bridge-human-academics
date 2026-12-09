@@ -117,17 +117,21 @@ test("payment confirmed: refuses without a usable recipient or reference", () =>
   );
 });
 
-test("Zoho payload: sends from hello@ with support@ as Reply-To, HTML format", () => {
+test("Zoho payload: sends from hello@, plaintext format, no replyToAddress field (bisect step 2)", () => {
   const email = received("request");
   assert.ok(email);
   const payload = buildZohoSendPayload(email);
   assert.equal(payload.fromAddress, "hello@getstudyhuman.com");
   assert.notEqual(payload.fromAddress, "support@getstudyhuman.com");
-  assert.equal(payload.replyToAddress, "support@getstudyhuman.com");
   assert.equal(payload.toAddress, "client@example.com");
   assert.equal(payload.subject, email.subject);
-  assert.equal(payload.content, email.html);
-  assert.equal(payload.mailFormat, "html");
+  assert.equal(payload.content, email.text);
+  assert.equal(payload.mailFormat, "plaintext");
+  // Bisect step 2: the Zoho payload drops replyToAddress (the proven
+  // MatchWork sender sends none), even though the BuiltEmail itself
+  // still records the Reply-To for the templates.
+  assert.ok(!("replyToAddress" in payload));
+  assert.equal(email.replyTo, "support@getstudyhuman.com");
 });
 
 test("HTML body escapes submission text", () => {

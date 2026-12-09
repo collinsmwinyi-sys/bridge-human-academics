@@ -236,18 +236,32 @@ export function buildPaymentConfirmedEmail(
 /**
  * The JSON body for Zoho's send endpoint
  * (POST {mail base}/api/accounts/{accountId}/messages). The API
- * takes one content body per send; we send the HTML version
- * (mailFormat "html"). The From display name ("StudyHuman") is the
- * name configured on the hello@ alias in Zoho — the API sends from
- * the address itself.
+ * takes one content body per send. We send the PLAIN-TEXT body
+ * (mailFormat "plaintext") — that is the exact payload shape the
+ * proven MatchWork sender uses against this same Zoho organisation.
+ * The HTML body (mailFormat "html") was rejected by Zoho's send
+ * endpoint with "Invalid Input" (bisect step 1, Dec 2026: format
+ * changed first, replyToAddress deliberately kept so the two
+ * variables stay isolated). The From display name ("StudyHuman")
+ * is the name configured on the hello@ alias in Zoho — the API
+ * sends from the address itself.
+ *
+ * Bisect step 2 (Dec 2026): the plaintext format alone did NOT fix
+ * the "Invalid Input" rejection, so the payload now also drops
+ * replyToAddress — it was the remaining field-level difference from
+ * the proven MatchWork sender, which sends no Reply-To field at
+ * all. BuiltEmail.replyTo still exists and the templates still
+ * invite replies (both addresses are aliases of the same mailbox,
+ * so replies land there either way); only the Zoho payload omits
+ * the field. If sends succeed after this step, replyToAddress was
+ * the offending field.
  */
 export function buildZohoSendPayload(email: BuiltEmail): Record<string, string> {
   return {
     fromAddress: email.from,
     toAddress: email.to,
-    replyToAddress: email.replyTo,
     subject: email.subject,
-    content: email.html,
-    mailFormat: "html",
+    content: email.text,
+    mailFormat: "plaintext",
   };
 }
