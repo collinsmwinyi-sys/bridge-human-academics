@@ -677,6 +677,7 @@ export async function createChangeRequest(
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: error?.message ?? "That change request couldn't be sent." };
+  notifyExpertEvent({ kind: "change_quote_needed", change_request_id: data.id });
   return { ok: true, id: data.id, redactions: red.redactions };
 }
 
@@ -780,7 +781,9 @@ export async function deliverChange(
     .update({ status: "paid_delivered", payment_id: paymentId })
     .eq("id", changeId)
     .eq("status", "approved");
-  return error ? { ok: false, error: error.message } : { ok: true };
+  if (error) return { ok: false, error: error.message };
+  notifyExpertEvent({ kind: "change_ready", change_request_id: changeId });
+  return { ok: true };
 }
 
 /** Reconciliation for an approved change whose payment verified
@@ -823,16 +826,18 @@ export async function deliverChangeIfPaid(requestId: string): Promise<ClientChan
    is NOT a change: it fixes the delivered work so it meets the
    client's ORIGINAL instructions, so revisions are free and
    uncapped. Changing the instructions themselves stays on the
-   priced change-request path above. The client asks on a
-   COMPLETED order; inserting the row reopens the order
-   (completed -> in_progress, done by the database trigger), the
-   claiming writer uploads revised files through the job's
-   normal file area and delivers the revision, and the job
-   completes again. Revision attachments ride the revision form
-   (the exception to a completed order's closed uploads) and the
-   writer sees them immediately — they are the work. There are
-   no figures to hide here, so both parties read the same rows
-   (RLS: the order's client, its claiming writer, admins). */
+   priced change-request path above. The client asks while the
+   order sits DELIVERED awaiting their review (migration 018 —
+   or on a legacy completed order); inserting the row reopens
+   the order (delivered -> in_progress, done by the database
+   trigger), the claiming expert uploads revised files through
+   the job's normal file area and delivers the revision, and
+   the job is delivered again for the client to review.
+   Revision attachments ride the revision form (the exception
+   to a delivered order's closed uploads) and the expert sees
+   them immediately — they are the work. There are no figures
+   to hide here, so both parties read the same rows (RLS: the
+   order's client, its claiming expert, admins). */
 
 /** The owner's free-vs-paid line, shown wherever a client
  *  chooses between a revision and a change request. */
@@ -868,11 +873,12 @@ export async function listRevisions(requestId: string): Promise<RevisionRecord[]
   }));
 }
 
-/** The note crosses to the writer, so it is contact-redacted
+/** The note crosses to the expert, so it is contact-redacted
  *  before it is stored — same rule as chat and change notes.
  *  The insert alone is the request: the database reopens the
  *  order (migration 014), and its insert policy refuses anyone
- *  but the order's owner, and any order that is not completed. */
+ *  but the order's owner, and any order that is not delivered
+ *  (or a legacy completed one — migration 018). */
 export async function createRevisionRequest(
   requestId: string,
   note: string,
@@ -890,14 +896,16 @@ export async function createRevisionRequest(
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: error?.message ?? "That revision couldn't be requested." };
+  notifyExpertEvent({ kind: "revision_requested", revision_id: data.id });
   return { ok: true, id: data.id, redactions: red.redactions };
 }
 
-/** The claiming writer delivers a revision: the revision row
+/** The claiming expert delivers a revision: the revision row
  *  moves open -> delivered (the guard trigger stamps
- *  delivered_at and freezes everything else), then the job
- *  completes again through completeJob — migration 010's
- *  existing completion path, unchanged. */
+ *  delivered_at and freezes everything else), then the job is
+ *  delivered again through deliverJob — migration 018's
+ *  delivery path. The client reviews the revised work exactly
+ *  like the first delivery. */
 export async function deliverRevision(
   revisionId: string,
   requestId: string,
@@ -914,7 +922,7 @@ export async function deliverRevision(
   if (!data || data.length === 0) {
     return { ok: false, error: "That revision has already been delivered." };
   }
-  return completeJob(requestId, helperId);
+  return deliverJob(requestId, helperId);
 }
 
 /* ------------------------- cancellations -------------------------
@@ -994,7 +1002,7 @@ export async function cancelOrder(
   if (!data || data.length === 0) {
     return {
       ok: false,
-      error: "That order couldn't be cancelled — a writer may have just started on it. Use “Request cancellation” instead.",
+      error: "That order couldn't be cancelled — an expert may have just started on it. Use “Request cancellation” instead.",
     };
   }
   return { ok: true };
@@ -1003,7 +1011,9 @@ export async function cancelOrder(
 /** The post-claim path: the client asks, the team decides. The
  *  note is optional; it crosses to the team, so it is
  *  contact-redacted before it is stored. The insert policy is
- *  the gate: own order, in progress only, a fresh pending row. */
+ *  the gate: own order, work started (in progress, or
+ *  delivered awaiting review — migration 018), a fresh pending
+ *  row. */
 export async function createCancellationRequest(
   requestId: string,
   note: string,
@@ -1021,6 +1031,7 @@ export async function createCancellationRequest(
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: error?.message ?? "That cancellation couldn't be requested." };
+  notifyExpertEvent({ kind: "cancellation_requested", cancellation_id: data.id });
   return { ok: true, id: data.id, redactions: red.redactions };
 }
 
@@ -1059,48 +1070,435 @@ export async function adminDecideCancellation(
     .update({ status: approve ? "approved" : "rejected" })
     .eq("id", cancellationId)
     .eq("status", "pending");
-  return error ? { ok: false, error: error.message } : { ok: true };
+  if (error) return { ok: false, error: error.message };
+  notifyExpertEvent({ kind: "cancellation_decided", cancellation_id: cancellationId });
+  return { ok: true };
 }
 
 export interface CancelledPaidOrder {
   id: string;
   subject?: string;
+  service?: string;
+  clientName?: string;
   /** The order's earliest verified payment — "the order" amount. */
   paidAmount: number;
+  currency?: string;
   paidAt?: string;
+  verifiedAt?: string;
 }
 
-/** Admin refund checklist (read-only): orders that were
- *  cancelled after a verified payment, with the amount and date
- *  paid — for the owner to check against PayPal and refund
- *  manually where due. Nothing here moves money. */
+/** Team refund checklist (read-only): orders that were cancelled
+ *  after a verified payment, with the amount and date paid — for
+ *  the team to check against PayPal and refund manually where
+ *  due. Nothing here moves money. Reads the cancelled_paid_orders
+ *  view (migration 017): the payments table stays owner-only, and
+ *  the view — gated by is_staff() inside it — is the team's one
+ *  window onto exactly this list, for owner and staff alike. */
 export async function listCancelledPaidOrders(): Promise<CancelledPaidOrder[]> {
   if (!isSupabaseConfigured || !supabase) return [];
-  const { data: reqs, error } = await supabase
-    .from("requests")
-    .select("id, subject")
-    .eq("status", "cancelled")
-    .order("created_at", { ascending: false });
-  if (error || !reqs) return [];
-  const { data: pays } = await supabase
-    .from("payments")
-    .select("request_id, amount, created_at")
-    .eq("status", "verified")
+  const { data, error } = await supabase
+    .from("cancelled_paid_orders")
+    .select("request_id, subject, service, client_name, amount, currency, payment_created_at, payment_verified_at")
+    .order("payment_created_at", { ascending: false });
+  if (error || !data) return [];
+  return data.map((r) => ({
+    id: r.request_id,
+    subject: r.subject ?? undefined,
+    service: r.service ?? undefined,
+    clientName: r.client_name ?? undefined,
+    paidAmount: Number(r.amount),
+    currency: r.currency ?? undefined,
+    paidAt: r.payment_created_at ?? undefined,
+    verifiedAt: r.payment_verified_at ?? undefined,
+  }));
+}
+
+/* ------------------------------ team roles ------------------------------ */
+
+/** Profile roles (migration 017). 'admin' is the owner; 'staff'
+ *  is a team member the owner added. Operations access in the
+ *  database keys on is_staff() (admin or staff); team
+ *  management, site prices and payment settings stay admin-only. */
+export type ProfileRole = "admin" | "staff" | "student" | "helper";
+
+/** The signed-in user's own profile role, or null when signed
+ *  out / not connected. The admin page gates on this. */
+export async function getMyProfileRole(): Promise<ProfileRole | null> {
+  if (!isSupabaseConfigured || !supabase) return null;
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return null;
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+  const role = (profile as { role?: string } | null)?.role;
+  return role === "admin" || role === "staff" || role === "student" || role === "helper"
+    ? role
+    : null;
+}
+
+export interface TeamMember {
+  id: string;
+  email?: string;
+  fullName?: string;
+  role: "admin" | "staff";
+}
+
+/** Owner-only (the Team section): current admins + staff. RLS
+ *  lets any team member READ profiles, but only the admin page
+ *  for the owner calls this; role WRITES are what the database
+ *  restricts to admins. */
+export async function listTeamMembers(): Promise<TeamMember[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, email, full_name, role")
+    .in("role", ["admin", "staff"])
+    .order("role", { ascending: true });
+  if (error || !data) return [];
+  return data.map((p) => ({
+    id: p.id,
+    email: p.email ?? undefined,
+    fullName: p.full_name ?? undefined,
+    role: p.role as "admin" | "staff",
+  }));
+}
+
+/** Owner-only: promote an existing account to staff by email.
+ *  The person must already have a StudyHuman account (profiles
+ *  are created at sign-up) — a miss is reported, never created. */
+export async function addStaffByEmail(
+  email: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: false, error: "Not connected." };
+  const clean = email.trim().toLowerCase();
+  if (!clean) return { ok: false, error: "Enter the person's email address." };
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("id, email, role")
+    .eq("email", clean)
+    .maybeSingle();
+  if (error) return { ok: false, error: error.message };
+  if (!profile) {
+    return {
+      ok: false,
+      error: "No account with that email — ask them to sign up first on the StudyHuman website, then add them here.",
+    };
+  }
+  if (profile.role === "admin" || profile.role === "staff") {
+    return { ok: false, error: `${profile.email ?? clean} is already on the team (${profile.role}).` };
+  }
+  const { error: upd } = await supabase
+    .from("profiles")
+    .update({ role: "staff" })
+    .eq("id", profile.id);
+  return upd ? { ok: false, error: upd.message } : { ok: true };
+}
+
+/** Owner-only: remove a staff member (their role returns to
+ *  'student'). Admins are never demoted through here, and the
+ *  caller cannot remove themselves — the admin page enforces
+ *  the same guardrails before calling. */
+export async function removeStaffMember(
+  member: TeamMember,
+  callerId: string | null,
+  adminCount: number,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: false, error: "Not connected." };
+  if (callerId && member.id === callerId) {
+    return { ok: false, error: "You can't remove yourself." };
+  }
+  if (member.role === "admin") {
+    return adminCount <= 1
+      ? { ok: false, error: "That's the last admin — the last admin can't be removed." }
+      : { ok: false, error: "Admins aren't removed from this list — only staff are." };
+  }
+  const { error } = await supabase
+    .from("profiles")
+    .update({ role: "student" })
+    .eq("id", member.id);
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+/** The signed-in user's auth id (for the Team guardrails). */
+export async function getMyUserId(): Promise<string | null> {
+  if (!isSupabaseConfigured || !supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user?.id ?? null;
+}
+
+/** One writer application for the admin panel's Writers card: a
+ *  helpers row joined with its account profile. */
+export interface WriterApplication {
+  helperId: string;
+  profileId?: string;
+  displayName?: string;
+  title?: string;
+  bio?: string;
+  specialties: string[];
+  expertiseTags: string[];
+  hourlyRate?: number;
+  responseTime?: string;
+  createdAt?: string;
+  /** The applicant's account (profiles row), when it exists. */
+  profileName?: string;
+  profileEmail?: string;
+  profileRole?: string;
+  /** True when the helpers row has no profile behind it
+   *  (profile_id null, or the account is gone) — such an
+   *  application can't be approved from the panel. */
+  profileMissing: boolean;
+}
+
+/** Writer applications for the Writers card: pending (helpers
+ *  rows with is_verified = false) and approved, oldest first,
+ *  each joined with its profile. A writer only counts as
+ *  approved when BOTH halves are set — the helpers row verified
+ *  AND the profile role 'helper' — exactly what is_helper() /
+ *  current_helper_id() require (migration 008). Reads are
+ *  team-only in the database (helpers reads widened to
+ *  is_staff() in migration 017). */
+export async function listWriterApplications(): Promise<{
+  pending: WriterApplication[];
+  approved: WriterApplication[];
+}> {
+  if (!isSupabaseConfigured || !supabase) return { pending: [], approved: [] };
+  const { data: helpers, error } = await supabase
+    .from("helpers")
+    .select(
+      "id, profile_id, display_name, title, bio, specialties, expertise_tags, hourly_rate, response_time, is_verified, created_at",
+    )
     .order("created_at", { ascending: true });
-  const firstPay = new Map<string, { amount: number; created_at?: string | null }>();
-  for (const p of pays ?? []) {
-    if (p.request_id && !firstPay.has(p.request_id)) {
-      firstPay.set(p.request_id, { amount: Number(p.amount), created_at: p.created_at });
+  if (error || !helpers) return { pending: [], approved: [] };
+  const ids = [
+    ...new Set(
+      helpers
+        .map((h) => h.profile_id)
+        .filter((x): x is string => !!x),
+    ),
+  ];
+  const byId = new Map<
+    string,
+    { full_name?: string | null; email?: string | null; role?: string | null }
+  >();
+  if (ids.length) {
+    const { data: profs } = await supabase
+      .from("profiles")
+      .select("id, full_name, email, role")
+      .in("id", ids);
+    for (const p of profs ?? []) byId.set(p.id, p);
+  }
+  const mapRow = (h: (typeof helpers)[number]): WriterApplication => {
+    const p = h.profile_id ? byId.get(h.profile_id) : undefined;
+    return {
+      helperId: h.id,
+      profileId: h.profile_id ?? undefined,
+      displayName: h.display_name ?? undefined,
+      title: h.title ?? undefined,
+      bio: h.bio ?? undefined,
+      specialties: h.specialties ?? [],
+      expertiseTags: h.expertise_tags ?? [],
+      hourlyRate: h.hourly_rate != null ? Number(h.hourly_rate) : undefined,
+      responseTime: h.response_time ?? undefined,
+      createdAt: h.created_at ?? undefined,
+      profileName: p?.full_name ?? undefined,
+      profileEmail: p?.email ?? undefined,
+      profileRole: p?.role ?? undefined,
+      profileMissing: !p,
+    };
+  };
+  return {
+    pending: helpers.filter((h) => !h.is_verified).map(mapRow),
+    approved: helpers.filter((h) => h.is_verified).map(mapRow),
+  };
+}
+
+/** Approve a writer — a team job (admin or staff, migration
+ *  017). Performs BOTH writes approval consists of: verify the
+ *  helpers row, then set the profile role to 'helper' (skipped
+ *  when it already is — only the verification was outstanding).
+ *  The profile write rides the "Staff can approve writers"
+ *  policy and the profile guard's writer-approval exception. */
+export async function approveWriter(
+  app: WriterApplication,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: false, error: "Not connected." };
+  if (app.profileMissing || !app.profileId) {
+    return {
+      ok: false,
+      error: "This application has no StudyHuman account attached, so it can't be approved here.",
+    };
+  }
+  const { error: hErr } = await supabase
+    .from("helpers")
+    .update({ is_verified: true })
+    .eq("id", app.helperId);
+  if (hErr) return { ok: false, error: hErr.message };
+  if (app.profileRole !== "helper") {
+    const { error: pErr } = await supabase
+      .from("profiles")
+      .update({ role: "helper" })
+      .eq("id", app.profileId);
+    if (pErr) return { ok: false, error: pErr.message };
+  }
+  return { ok: true };
+}
+
+/* ------------------------- team ↔ writer chat ------------------------- */
+
+/** One team ↔ writer thread: a conversations row with
+ *  helper_id = the writer's helpers id and request_id NULL.
+ *  student_id holds the writer's own profile id (the column is
+ *  NOT NULL and the writer is the participant on their side);
+ *  support_admin_id records the team member who first opened
+ *  the thread — the whole team shares the one thread. No
+ *  migration was needed: migration 017's "Admins can manage
+ *  conversations" (FOR ALL, is_staff) is the team's create/read
+ *  path, the participant SELECT policy (016, widened in 017)
+ *  is the writer's read path, and the 017 messages policies
+ *  carry both sides' sends. The client support find requires
+ *  helper_id IS NULL, so these rows can never be picked up as
+ *  a client's support chat. Messages reuse listSupportMessages
+ *  / sendSupportChatMessage (sender ids + redacted sends). */
+export interface WriterThread {
+  conversationId: string;
+  helperId: string;
+  writerProfileId: string;
+  writerLabel: string;
+  status: string;
+  updatedAt?: string;
+  lastMessage?: string;
+}
+
+/** Team side: find the writer's team thread, creating it if
+ *  none exists yet. One thread per writer — reopening resumes
+ *  it. Only callable for an approved writer with an account. */
+export async function findOrCreateWriterThread(
+  app: WriterApplication,
+): Promise<{ ok: boolean; conversationId?: string; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: false, error: "Not connected." };
+  if (app.profileMissing || !app.profileId) {
+    return {
+      ok: false,
+      error: "This expert has no StudyHuman account attached, so they can't be messaged here.",
+    };
+  }
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return { ok: false, error: "Sign-in required." };
+  const { data: existing, error: findErr } = await supabase
+    .from("conversations")
+    .select("id")
+    .eq("helper_id", app.helperId)
+    .is("request_id", null)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (findErr) return { ok: false, error: findErr.message };
+  if (existing) return { ok: true, conversationId: existing.id };
+  const { data: created, error } = await supabase
+    .from("conversations")
+    .insert({
+      student_id: app.profileId,
+      helper_id: app.helperId,
+      request_id: null,
+      support_admin_id: user.id,
+      status: "open",
+    })
+    .select("id")
+    .single();
+  if (error || !created) {
+    return { ok: false, error: error?.message ?? "That chat couldn't be opened." };
+  }
+  return { ok: true, conversationId: created.id };
+}
+
+/** Shared thread-list loader: conversations matching the given
+ *  helper filter, labelled with the writer's name and carrying
+ *  the latest message (redacted at read) as a preview. */
+async function loadWriterThreads(
+  helperIds: string[] | null,
+): Promise<WriterThread[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  let query = supabase
+    .from("conversations")
+    .select("id, student_id, helper_id, status, updated_at")
+    .is("request_id", null)
+    .not("helper_id", "is", null)
+    .order("updated_at", { ascending: false });
+  if (helperIds) {
+    if (!helperIds.length) return [];
+    query = query.in("helper_id", helperIds);
+  }
+  const { data, error } = await query;
+  if (error || !data) return [];
+  const hIds = [...new Set(data.map((c) => c.helper_id).filter((x): x is string => !!x))];
+  const labels = new Map<string, string>();
+  if (hIds.length) {
+    const { data: helpers } = await supabase
+      .from("helpers")
+      .select("id, profile_id, display_name")
+      .in("id", hIds);
+    const pIds = [
+      ...new Set((helpers ?? []).map((h) => h.profile_id).filter((x): x is string => !!x)),
+    ];
+    const names = new Map<string, string>();
+    if (pIds.length) {
+      const { data: profs } = await supabase
+        .from("profiles")
+        .select("id, full_name, email")
+        .in("id", pIds);
+      for (const p of profs ?? []) names.set(p.id, p.full_name || p.email || "Expert");
+    }
+    for (const h of helpers ?? []) {
+      labels.set(
+        h.id,
+        (h.profile_id ? names.get(h.profile_id) : undefined) || h.display_name || "Expert",
+      );
     }
   }
-  return reqs
-    .filter((r) => firstPay.has(r.id))
-    .map((r) => ({
-      id: r.id,
-      subject: r.subject ?? undefined,
-      paidAmount: firstPay.get(r.id)!.amount,
-      paidAt: firstPay.get(r.id)!.created_at ?? undefined,
-    }));
+  const out: WriterThread[] = [];
+  for (const c of data) {
+    const { data: last } = await supabase
+      .from("messages")
+      .select("message_body")
+      .eq("conversation_id", c.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    out.push({
+      conversationId: c.id,
+      helperId: c.helper_id ?? "",
+      writerProfileId: c.student_id,
+      writerLabel: (c.helper_id ? labels.get(c.helper_id) : undefined) ?? "Expert",
+      status: c.status ?? "open",
+      updatedAt: c.updated_at ?? undefined,
+      lastMessage: last?.message_body
+        ? redactContacts(String(last.message_body)).text
+        : undefined,
+    });
+  }
+  return out;
+}
+
+/** Team side: every existing team ↔ writer thread (RLS lets
+ *  the team read them all; clients and other writers see none
+ *  of anyone else's). */
+export async function listWriterThreads(): Promise<WriterThread[]> {
+  return loadWriterThreads(null);
+}
+
+/** Writer side: the signed-in writer's own team threads —
+ *  empty until the team starts one (writers don't initiate).
+ *  Keyed on the caller's verified helpers row, the same
+ *  identity current_helper_id() uses in the database. */
+export async function listMyTeamThreads(): Promise<WriterThread[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const helper = await getApprovedHelper();
+  if (!helper) return [];
+  return loadWriterThreads([helper.helperId]);
 }
 
 /* --------------------------- notifications --------------------------- */
@@ -1152,6 +1550,311 @@ export function notifySupportChatStarted(conversationId: string): void {
   } catch {
     // Fire-and-forget: even a synchronous failure is swallowed.
   }
+}
+
+/**
+ * Asks notify-client to email the EXPERT on a job about an event
+ * the caller just caused (a revision or change request, a change
+ * payment, a cancellation request or decision, a payout release,
+ * a team thread's first message). Fire-and-forget, exactly like
+ * the other notify helpers: only a reference crosses the wire,
+ * the function validates the caller and the record's state
+ * server-side and loads the expert's address itself. The in-app
+ * copy of the same event is written by the database itself
+ * (migration 019's triggers; release_payout for payouts), so
+ * the expert's Updates feed is complete even when email is off.
+ */
+export function notifyExpertEvent(payload: Record<string, string>): void {
+  if (!isSupabaseConfigured || !supabase || !payload?.kind) return;
+  try {
+    void supabase.functions
+      .invoke("notify-client", { body: payload })
+      .catch(() => undefined);
+  } catch {
+    // Fire-and-forget: even a synchronous failure is swallowed.
+  }
+}
+
+/* --------------------- acceptance (migration 018) ---------------------
+   Delivery and acceptance are different moments: the expert
+   delivers (status 'delivered'), the client reviews and either
+   accepts (status 'completed' — final, and the work becomes
+   payable) or asks for a free revision (the order reopens).
+   Silence for 7 days after delivery counts as acceptance:
+   AUTO_ACCEPT_DAYS mirrors the database's is_request_accepted,
+   and effectiveRequestStatus is the one place the app computes
+   it — every label and gate follows the effective status. */
+
+export const AUTO_ACCEPT_DAYS = 7;
+
+/** When a delivered order auto-accepts, or null when it isn't
+ *  sitting delivered with a known delivery time. */
+export function autoAcceptAt(deliveredAt?: string): Date | null {
+  if (!deliveredAt) return null;
+  const d = new Date(deliveredAt);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Date(d.getTime() + AUTO_ACCEPT_DAYS * 86400000);
+}
+
+/** The status every reader should act on: a delivered order
+ *  past its auto-accept deadline reads 'completed'. */
+export function effectiveRequestStatus(r: {
+  status: string;
+  deliveredAt?: string;
+}): string {
+  if (r.status === "delivered") {
+    const at = autoAcceptAt(r.deliveredAt);
+    if (at && at <= new Date()) return "completed";
+  }
+  return r.status;
+}
+
+/** True when the order may still be given a free revision:
+ *  delivered and awaiting review, or a legacy completed order
+ *  (finished under the pre-018 flow — no delivery/acceptance
+ *  stamps). Accepted orders are final. */
+export function canRequestRevision(r: {
+  status: string;
+  deliveredAt?: string;
+  acceptedAt?: string;
+}): boolean {
+  if (effectiveRequestStatus(r) === "delivered") return true;
+  return r.status === "completed" && !r.deliveredAt && !r.acceptedAt;
+}
+
+/**
+ * The client accepts delivered work: one filtered update — the
+ * owner's own row, only from 'delivered'. The database's accept
+ * policy + guard branch enforce the same transition and the
+ * stamp trigger records accepted_at/accepted_by. Accepting
+ * makes the order final and the job payable (migration 020).
+ */
+export async function acceptWork(
+  requestId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: "Accepting work needs the backend to be connected." };
+  }
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return { ok: false, error: "Please sign in first." };
+  const { data, error } = await supabase
+    .from("requests")
+    .update({ status: "completed" })
+    .eq("id", requestId)
+    .eq("user_id", user.id)
+    .eq("status", "delivered")
+    .select("id");
+  if (error) return { ok: false, error: error.message };
+  if (!data || data.length === 0) {
+    return { ok: false, error: "That order couldn't be accepted — it may have just moved on." };
+  }
+  return { ok: true };
+}
+
+/* ----------------- expert notifications (migration 019) -----------------
+   The Updates feed: rows the database writes when things
+   happen on the expert's jobs (revisions, changes,
+   cancellations, team messages, payout releases). Experts
+   read and mark-read only their own (RLS); there is no client
+   insert path at all — the triggers are the only writers. */
+
+export interface ExpertNotification {
+  id: string;
+  kind: string;
+  requestId?: string;
+  body: string;
+  createdAt?: string;
+  readAt?: string;
+}
+
+export async function listMyNotifications(): Promise<ExpertNotification[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return [];
+  const { data, error } = await supabase
+    .from("expert_notifications")
+    .select("id, kind, request_id, body, created_at, read_at")
+    .eq("recipient_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error || !data) return [];
+  return data.map((n) => ({
+    id: n.id,
+    kind: n.kind,
+    requestId: n.request_id ?? undefined,
+    body: n.body,
+    createdAt: n.created_at ?? undefined,
+    readAt: n.read_at ?? undefined,
+  }));
+}
+
+/** Marks everything currently unread as read (the feed marks
+ *  read on open). Only read_at may move — the database guard
+ *  freezes every other field for the recipient. */
+export async function markMyNotificationsRead(): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) return;
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return;
+  await supabase
+    .from("expert_notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("recipient_id", user.id)
+    .is("read_at", null);
+}
+
+/* ---------------------- payouts (migration 020) ----------------------
+   Experts are paid every two weeks, for accepted work only.
+   The cycle is anchored at 18 Dec 2026 and runs every 14 days;
+   the release itself is manual — the owner releases from the
+   admin panel (release_payout refuses everyone else) — so the
+   anchor here only drives the DISPLAYED next payout date. It
+   is the single place the cadence lives in this edition
+   (mirrored as PAYOUT_ANCHOR_ISO in docs/index.html). */
+
+export const PAYOUT_ANCHOR_ISO = "2026-12-18";
+export const PAYOUT_CYCLE_DAYS = 14;
+
+export function nextPayoutDate(): Date {
+  const anchor = new Date(`${PAYOUT_ANCHOR_ISO}T00:00:00`);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (today <= anchor) return anchor;
+  const days = Math.floor((today.getTime() - anchor.getTime()) / 86400000);
+  const cycles = Math.ceil(days / PAYOUT_CYCLE_DAYS);
+  return new Date(anchor.getTime() + cycles * PAYOUT_CYCLE_DAYS * 86400000);
+}
+
+export interface PayableJob {
+  helperId: string;
+  requestId: string;
+  changeRequestId?: string;
+  kind: "job" | "change";
+  subject?: string;
+  service?: string;
+  amount: number;
+}
+
+function mapPayable(r: {
+  helper_id: string;
+  request_id: string;
+  change_request_id?: string | null;
+  kind: string;
+  subject?: string | null;
+  service?: string | null;
+  amount: unknown;
+}): PayableJob {
+  return {
+    helperId: r.helper_id,
+    requestId: r.request_id,
+    changeRequestId: r.change_request_id ?? undefined,
+    kind: r.kind === "change" ? "change" : "job",
+    subject: r.subject ?? undefined,
+    service: r.service ?? undefined,
+    amount: Number(r.amount) || 0,
+  };
+}
+
+/** The signed-in expert's own accepted, unpaid work (the view
+ *  gates itself to their rows). */
+export async function listMyPayableJobs(): Promise<PayableJob[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const helper = await getApprovedHelper();
+  if (!helper) return [];
+  const { data, error } = await supabase
+    .from("expert_payable_jobs")
+    .select("helper_id, request_id, change_request_id, kind, subject, service, amount")
+    .eq("helper_id", helper.helperId);
+  if (error || !data) return [];
+  return data.map(mapPayable);
+}
+
+/** Team view of the run sheet: every expert's payable rows
+ *  (the view returns all rows to staff/admins, nothing to
+ *  anyone else). */
+export async function listAllPayableJobs(): Promise<PayableJob[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from("expert_payable_jobs")
+    .select("helper_id, request_id, change_request_id, kind, subject, service, amount")
+    .order("amount", { ascending: false });
+  if (error || !data) return [];
+  return data.map(mapPayable);
+}
+
+export interface PayoutRecord {
+  id: string;
+  helperId: string;
+  totalAmount: number;
+  currency: string;
+  releasedAt?: string;
+}
+
+function mapPayout(p: {
+  id: string;
+  helper_id: string;
+  total_amount: unknown;
+  currency?: string | null;
+  released_at?: string | null;
+}): PayoutRecord {
+  return {
+    id: p.id,
+    helperId: p.helper_id,
+    totalAmount: Number(p.total_amount) || 0,
+    currency: p.currency ?? "USD",
+    releasedAt: p.released_at ?? undefined,
+  };
+}
+
+/** The signed-in expert's own payout history. */
+export async function listMyPayouts(): Promise<PayoutRecord[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const helper = await getApprovedHelper();
+  if (!helper) return [];
+  const { data, error } = await supabase
+    .from("payouts")
+    .select("id, helper_id, total_amount, currency, released_at")
+    .eq("helper_id", helper.helperId)
+    .order("released_at", { ascending: false });
+  if (error || !data) return [];
+  return data.map(mapPayout);
+}
+
+/** Team view: every payout ever released, newest first. */
+export async function listAllPayouts(): Promise<PayoutRecord[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from("payouts")
+    .select("id, helper_id, total_amount, currency, released_at")
+    .order("released_at", { ascending: false });
+  if (error || !data) return [];
+  return data.map(mapPayout);
+}
+
+/**
+ * Releases everything currently payable for one expert, via
+ * the database's release_payout (migration 020): owner-only,
+ * atomic, exactly-once. On success the expert is emailed
+ * (their Updates-feed row is written inside release_payout
+ * itself).
+ */
+export async function releasePayout(
+  helperId: string,
+): Promise<{ ok: boolean; payoutId?: string; totalAmount?: number; itemsCount?: number; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: false, error: "Not connected." };
+  const { data, error } = await supabase.rpc("release_payout", { p_helper_id: helperId });
+  if (error) return { ok: false, error: error.message };
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.payout_id) return { ok: false, error: "Nothing payable for this expert right now." };
+  notifyExpertEvent({ kind: "payout_released", payout_id: String(row.payout_id) });
+  return {
+    ok: true,
+    payoutId: String(row.payout_id),
+    totalAmount: Number(row.total_amount) || 0,
+    itemsCount: Number(row.items_count) || 0,
+  };
 }
 
 /* ------------------------------ payments ----------------------------- */
@@ -1353,6 +2056,13 @@ export interface MyRequestRecord {
   paidAmount?: number;
   /** The client's instructions of record (the request brief). */
   description?: string;
+  /** When the claiming expert most recently delivered the work
+   *  (migration 018); the order then awaits the client's review. */
+  deliveredAt?: string;
+  /** When the client accepted the delivered work (migration
+   *  018). Absent on auto-accepted orders until the stored row
+   *  converges — effectiveRequestStatus is the source of truth. */
+  acceptedAt?: string;
 }
 
 /**
@@ -1360,29 +2070,38 @@ export interface MyRequestRecord {
  *   stage 1 "Request received" — the request exists;
  *   stage 2 "Payment confirmed" — a verified payment exists for it
  *     (until then the stage reads "Awaiting payment");
- *   stage 3 "In progress" — a writer claimed it / status is
+ *   stage 3 "In progress" — an expert claimed it / status is
  *     'in_progress';
- *   stage 4 "Completed" — status is 'completed'.
+ *   stage 4 "Completed" — the client has ACCEPTED the delivered
+ *     work (effective status 'completed', migration 018).
+ *   While the order sits delivered awaiting review, the tracker
+ *   reports stage 3 with `delivered` set, so stage 4's pill can
+ *   read "Delivered — waiting for your review" — delivery and
+ *   acceptance are different moments.
  */
 export function orderProgress(r: {
   status: string;
   claimed?: boolean;
   paidAmount?: number;
-}): { stage: 1 | 2 | 3 | 4; paid: boolean } {
+  deliveredAt?: string;
+}): { stage: 1 | 2 | 3 | 4; paid: boolean; delivered: boolean } {
   const paid = r.paidAmount != null;
-  if (r.status === "completed") return { stage: 4, paid };
-  if (r.status === "in_progress" || r.claimed) return { stage: 3, paid };
-  if (paid) return { stage: 2, paid };
-  return { stage: 1, paid };
+  const eff = effectiveRequestStatus(r);
+  if (eff === "completed") return { stage: 4, paid, delivered: false };
+  if (eff === "delivered") return { stage: 3, paid, delivered: true };
+  if (r.status === "in_progress" || r.claimed) return { stage: 3, paid, delivered: false };
+  if (paid) return { stage: 2, paid, delivered: false };
+  return { stage: 1, paid, delivered: false };
 }
 
-/** The four tracker labels; stage 2's label depends on payment. */
-export function orderStageLabels(paid: boolean): string[] {
+/** The four tracker labels; stage 2's label depends on payment,
+ *  stage 4's on whether the order is merely delivered. */
+export function orderStageLabels(paid: boolean, delivered = false): string[] {
   return [
     "Request received",
     paid ? "Payment confirmed" : "Awaiting payment",
     "In progress",
-    "Completed",
+    delivered ? "Delivered — waiting for your review" : "Completed",
   ];
 }
 
@@ -1440,7 +2159,7 @@ export async function listMyRequests(): Promise<{ mode: DataMode; requests: MyRe
   if (!user) return { mode: "supabase", requests: [] };
   const { data, error } = await supabase
     .from("requests")
-    .select("id, subject, academic_level, deadline, status, created_at, claimed_by, final_price, estimated_min_price, description, service_categories(name)")
+    .select("id, subject, academic_level, deadline, status, created_at, claimed_by, final_price, estimated_min_price, description, delivered_at, accepted_at, service_categories(name)")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
   if (error || !data) return { mode: "supabase", requests: [] };
@@ -1460,28 +2179,49 @@ export async function listMyRequests(): Promise<{ mode: DataMode; requests: MyRe
       paidByRequest.set(p.request_id, Number(p.amount) || 0);
     }
   }
-  return {
-    mode: "supabase",
-    requests: data.map((r) => {
-      const category = (r as { service_categories?: { name?: string } | null }).service_categories;
-      return {
-        id: r.id,
-        title: r.subject || category?.name || "Request",
-        service: category?.name ?? undefined,
-        academicLevel: r.academic_level ?? undefined,
-        status: r.status ?? "submitted",
-        deadline: r.deadline ?? undefined,
-        createdAt: r.created_at ?? undefined,
-        userId: user.id,
-        claimed: r.claimed_by != null,
-        claimedBy: r.claimed_by ?? undefined,
-        finalPrice: r.final_price != null ? Number(r.final_price) : undefined,
-        estimatedMin: r.estimated_min_price != null ? Number(r.estimated_min_price) : undefined,
-        paidAmount: r.id ? paidByRequest.get(r.id) : undefined,
-        description: r.description ?? undefined,
-      };
-    }),
-  };
+  const requests: MyRequestRecord[] = data.map((r) => {
+    const category = (r as { service_categories?: { name?: string } | null }).service_categories;
+    return {
+      id: r.id,
+      title: r.subject || category?.name || "Request",
+      service: category?.name ?? undefined,
+      academicLevel: r.academic_level ?? undefined,
+      status: r.status ?? "submitted",
+      deadline: r.deadline ?? undefined,
+      createdAt: r.created_at ?? undefined,
+      userId: user.id,
+      claimed: r.claimed_by != null,
+      claimedBy: r.claimed_by ?? undefined,
+      finalPrice: r.final_price != null ? Number(r.final_price) : undefined,
+      estimatedMin: r.estimated_min_price != null ? Number(r.estimated_min_price) : undefined,
+      paidAmount: r.id ? paidByRequest.get(r.id) : undefined,
+      description: r.description ?? undefined,
+      deliveredAt: r.delivered_at ?? undefined,
+      acceptedAt: r.accepted_at ?? undefined,
+    };
+  });
+  /* Lazy auto-accept flip (migration 018): a delivered order
+     past its 7-day deadline already COUNTS as accepted
+     everywhere it is shown (effectiveRequestStatus); when its
+     owner loads their orders, store that fact too — the same
+     accept transition acceptWork performs, fired best-effort
+     in the background. */
+  for (const r of requests) {
+    if (
+      r.id &&
+      r.status === "delivered" &&
+      effectiveRequestStatus(r) === "completed"
+    ) {
+      void supabase
+        .from("requests")
+        .update({ status: "completed" })
+        .eq("id", r.id)
+        .eq("user_id", user.id)
+        .eq("status", "delivered")
+        .then(() => undefined, () => undefined);
+    }
+  }
+  return { mode: "supabase", requests };
 }
 
 /* ------------------------------- auth ------------------------------- */
@@ -2100,6 +2840,11 @@ export interface MyJobRecord {
   /** The client's instructions for the job (shown contact-redacted
    *  in the UI; delivered changes appear under it, never in it). */
   description?: string;
+  /** When the expert most recently delivered this job
+   *  (migration 018); it then awaits the client's review. */
+  deliveredAt?: string;
+  /** When the client accepted the work (migration 018). */
+  acceptedAt?: string;
 }
 
 /** Jobs the given helper has claimed, newest claim first. RLS lets
@@ -2108,7 +2853,7 @@ export async function listMyJobs(helperId: string): Promise<MyJobRecord[]> {
   if (!isSupabaseConfigured || !supabase || !helperId) return [];
   const { data, error } = await supabase
     .from("requests")
-    .select("id, user_id, subject, academic_level, deadline, status, claimed_at, final_price, estimated_min_price, estimated_max_price, description, service_categories(name)")
+    .select("id, user_id, subject, academic_level, deadline, status, claimed_at, final_price, estimated_min_price, estimated_max_price, description, delivered_at, accepted_at, service_categories(name)")
     .eq("claimed_by", helperId)
     .order("claimed_at", { ascending: false });
   if (error || !data) return [];
@@ -2127,6 +2872,8 @@ export async function listMyJobs(helperId: string): Promise<MyJobRecord[]> {
       estimatedMin: r.estimated_min_price != null ? Number(r.estimated_min_price) : undefined,
       estimatedMax: r.estimated_max_price != null ? Number(r.estimated_max_price) : undefined,
       description: r.description ?? undefined,
+      deliveredAt: r.delivered_at ?? undefined,
+      acceptedAt: r.accepted_at ?? undefined,
     };
   });
 }
@@ -2146,7 +2893,7 @@ export async function claimJob(
   if (!isSupabaseConfigured || !supabase) {
     return { ok: false, error: "Jobs need the backend to be connected." };
   }
-  if (!requestId || !helperId) return { ok: false, error: "Missing job or writer." };
+  if (!requestId || !helperId) return { ok: false, error: "Missing job or expert." };
   const { data, error } = await supabase
     .from("requests")
     .update({
@@ -2160,36 +2907,39 @@ export async function claimJob(
     .select("id");
   if (error) return { ok: false, error: error.message };
   if (!data || data.length === 0) {
-    return { ok: false, error: "That job has just been claimed by another writer." };
+    return { ok: false, error: "That job has just been claimed by another expert." };
   }
   return { ok: true };
 }
 
 /**
- * Marks a claimed job completed (migration 010). The update is
- * filtered to the claimer's own rows still 'in_progress' — the
- * same narrow shape as claiming — and RLS plus the guard trigger
- * enforce exactly that transition server-side: ownership, price
- * and assignment cannot move with it.
+ * Marks a claimed job DELIVERED (migration 010's path, retargeted
+ * by migration 018). The update is filtered to the claimer's own
+ * rows still 'in_progress' — the same narrow shape as claiming —
+ * and RLS plus the guard trigger enforce exactly that transition
+ * server-side: ownership, price and assignment cannot move with
+ * it. Delivery is not the end: the client then reviews the work
+ * and accepts it (or asks for a revision); only accepted work is
+ * paid (migration 020).
  */
-export async function completeJob(
+export async function deliverJob(
   requestId: string,
   helperId: string,
 ): Promise<{ ok: boolean; error?: string }> {
   if (!isSupabaseConfigured || !supabase) {
     return { ok: false, error: "Jobs need the backend to be connected." };
   }
-  if (!requestId || !helperId) return { ok: false, error: "Missing job or writer." };
+  if (!requestId || !helperId) return { ok: false, error: "Missing job or expert." };
   const { data, error } = await supabase
     .from("requests")
-    .update({ status: "completed" })
+    .update({ status: "delivered" })
     .eq("id", requestId)
     .eq("claimed_by", helperId)
     .eq("status", "in_progress")
     .select("id");
   if (error) return { ok: false, error: error.message };
   if (!data || data.length === 0) {
-    return { ok: false, error: "That job couldn't be marked as completed — it may already be finished." };
+    return { ok: false, error: "That job couldn't be marked as delivered — it may already be delivered." };
   }
   return { ok: true };
 }
