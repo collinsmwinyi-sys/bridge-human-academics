@@ -98,7 +98,7 @@ function Page() {
                 <SelectContent>{["High School","Diploma","Undergraduate","Master's","PhD"].map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
               </Select>
             </Wrap>
-            <Wrap label="Subject"><Input placeholder="e.g. Sociology" value={subject} onChange={(e) => setSubject(e.target.value)} /></Wrap>
+            <Wrap label="Subject"><Input spellCheck placeholder="e.g. Sociology" value={subject} onChange={(e) => setSubject(e.target.value)} /></Wrap>
             <Wrap label="Type of help">
               <Select value={service} onValueChange={setService}><SelectTrigger><SelectValue placeholder="Select service" /></SelectTrigger>
                 <SelectContent>{["Essay & Paper Writing","Survey Participants","Editing & Proofreading","PowerPoint Presentations","Data Analysis & Maths","AI Check & Humanizing"].map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
@@ -107,7 +107,7 @@ function Page() {
             <Wrap label="Deadline"><Input type="date" min={todayISO()} value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Wrap>
             <Wrap label="Budget (USD)"><Input type="number" placeholder="e.g. 50" value={budget} onChange={(e) => setBudget(e.target.value)} /></Wrap>
           </div>
-          <Wrap label="Instructions"><Textarea rows={5} placeholder="Describe what you need help with. Share context, requirements, and goals." value={instructions} onChange={(e) => setInstructions(e.target.value)} /></Wrap>
+          <Wrap label="Instructions"><Textarea rows={5} spellCheck placeholder="Describe what you need help with. Share context, requirements, and goals." value={instructions} onChange={(e) => setInstructions(e.target.value)} /></Wrap>
           <div>
             <Label className="text-sm font-medium">Upload file (optional)</Label>
             <label className="mt-2 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border bg-muted/40 px-6 py-10 text-center text-sm text-muted-foreground hover:border-primary/40">
@@ -118,7 +118,7 @@ function Page() {
           </div>
           <label className="flex items-start gap-3 rounded-xl bg-primary/5 p-4 text-sm">
             <Checkbox checked={ok} onCheckedChange={(v) => setOk(Boolean(v))} className="mt-0.5" />
-            <span>I understand that StudyHuman's helpers produce original, human-written work, and that I am responsible for how I use the work I receive.</span>
+            <span>I understand that StudyHuman's experts produce original, human-written work, and that I am responsible for how I use the work I receive.</span>
           </label>
           <Button type="submit" size="lg" disabled={submitting} className="w-full gradient-hero text-primary-foreground shadow-elegant">{submitting ? "Submitting…" : "Submit request"}</Button>
         </form>

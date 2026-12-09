@@ -97,7 +97,7 @@ function RealMessages() {
               <p className="p-3 text-sm text-muted-foreground">Loading…</p>
             ) : threads.length === 0 ? (
               <p className="p-3 text-sm text-muted-foreground">
-                No conversations yet. When you send us a message or a helper replies to
+                No conversations yet. When you send us a message or an expert replies to
                 one of your requests, the conversation will appear here.
               </p>
             ) : (
@@ -119,7 +119,7 @@ function RealMessages() {
             <div className="border-b border-border p-4">
               <p className="font-medium">{active ? active.title : "Messages"}</p>
               <p className="text-xs text-muted-foreground">
-                {active ? active.subtitle : "Your conversations with helpers and the StudyHuman team"}
+                {active ? active.subtitle : "Your conversations with experts and the StudyHuman team"}
               </p>
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto p-4">
@@ -144,7 +144,7 @@ function RealMessages() {
             {active && (
               <form onSubmit={onSend} className="border-t border-border p-3">
                 <div className="flex gap-2">
-                  <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message..." />
+                  <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message..." spellCheck />
                   <Button type="submit" className="gradient-hero text-primary-foreground"><Send className="h-4 w-4" /></Button>
                 </div>
                 {sendError && <p className="mt-2 text-xs text-destructive">{sendError}</p>}
@@ -213,7 +213,7 @@ function DemoMessages() {
               onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; setMsgs([...msgs, { from: "you", text }]); void sendSupportMessage(text); setText(""); }}
               className="flex gap-2 border-t border-border p-3"
             >
-              <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message..." />
+              <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message..." spellCheck />
               <Button type="submit" className="gradient-hero text-primary-foreground"><Send className="h-4 w-4" /></Button>
             </form>
           </div>

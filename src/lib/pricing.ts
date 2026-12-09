@@ -151,7 +151,7 @@ export function calculateSurveyEstimate(input: SurveyEstimateInput): SurveyEstim
     minPrice,
     maxPrice,
     currency: "USD",
-    note: "This is an estimate. Final pricing is confirmed by a human helper after review.",
+    note: "This is an estimate. Final pricing is confirmed by a human expert after review.",
   };
 }
 
@@ -183,6 +183,6 @@ export function calculateSupportEstimate(input: PriceEstimateInput): PriceEstima
     minPrice,
     maxPrice,
     currency: "USD",
-    note: "This is an estimate. Final pricing is confirmed by a human helper after review.",
+    note: "This is an estimate. Final pricing is confirmed by a human expert after review.",
   };
 }

@@ -71,7 +71,7 @@ const GUIDE_ANSWERS: Record<Exclude<GuideTopicKey, "support">, string> = {
   prices:
     "Our services, at the figure the calculator uses per unit:\n• Essay & Paper Writing — $12 per page\n• Editing & Proofreading — $6 per page\n• PowerPoint Presentations — $8 per slide\n• Data Analysis & Maths — $15 per hour\n• AI Check & Humanizing — $6 per page\n• Survey Participants — priced by time (ask me about survey participants)\nThe price calculator and the Request Help form work out the one figure for your job.",
   how:
-    "It works like this:\n1. You send a request telling us what you need.\n2. We review it and confirm the price with you.\n3. You pay by PayPal or card.\n4. Work begins once your payment is confirmed.\n5. You track everything in My orders, and chat with your writer there once work starts.",
+    "It works like this:\n1. You send a request telling us what you need.\n2. We review it and confirm the price with you.\n3. You pay by PayPal or card.\n4. Work begins once your payment is confirmed.\n5. You track everything in My orders, and chat with your expert there once work starts.",
   order:
     "You place an order on the Request Help form — it takes a few minutes, and you confirm the price before paying anything.",
   survey:
@@ -79,7 +79,7 @@ const GUIDE_ANSWERS: Record<Exclude<GuideTopicKey, "support">, string> = {
   payments:
     "We take PayPal or card — you can pay by card as a guest through PayPal. Nothing is charged before the price is agreed with you, and work starts once your payment is confirmed.",
   revisions:
-    "Revisions are free: your writer fixes the work against your original instructions — just ask from My orders. Changing the instructions themselves is a change request, which your writer prices and our team approves before you pay.\nCancellations: you can cancel free of charge any time until work starts. Once work has started, ask us and the team decides.",
+    "Revisions are free: your expert fixes the work against your original instructions — just ask from My orders. Changing the instructions themselves is a change request, which your expert prices and our team approves before you pay.\nCancellations: you can cancel free of charge any time until work starts. Once work has started, ask us and the team decides.",
 };
 
 function routeGuideQuestion(q: string): GuideTopicKey | null {
@@ -308,6 +308,7 @@ export function LiveChatWidget() {
                     onChange={(e) => setGuideText(e.target.value)}
                     placeholder="Ask a question..."
                     aria-label="Ask the automated guide a question"
+                    spellCheck
                   />
                   <Button type="submit" size="icon" className="gradient-hero text-primary-foreground" aria-label="Send question">
                     <Send className="h-4 w-4" />
@@ -384,6 +385,7 @@ export function LiveChatWidget() {
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     placeholder="Type your message..."
+                    spellCheck
                   />
                   <Button type="submit" size="icon" className="gradient-hero text-primary-foreground" aria-label="Send message">
                     <Send className="h-4 w-4" />

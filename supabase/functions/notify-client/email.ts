@@ -305,6 +305,194 @@ export function buildSupportChatAlertEmail(
   };
 }
 
+/* ---------------- expert event emails ----------------
+ *
+ * The second audience of this module: the EXPERTS. Until the
+ * acceptance/payout build they heard about revisions, changes,
+ * cancellations and payouts only by opening the Jobs page.
+ * These builders cover the email half of that (the in-app half
+ * is the expert_notifications feed, migration 019). index.ts
+ * validates each event server-side — the caller supplies only a
+ * reference — and loads the recipient and facts from the
+ * database, exactly as for the client emails above. Amounts and
+ * order labels below are always the expert's own figures
+ * (their pay, the order's subject) — never a client's payment
+ * total or the platform fee.
+ */
+
+export type ExpertEventKind =
+  | "revision_requested"
+  | "change_quote_needed"
+  | "change_ready"
+  | "cancellation_requested"
+  | "cancellation_decided"
+  | "payout_released"
+  | "team_message";
+
+export interface ExpertEventSummary {
+  kind: ExpertEventKind;
+  /** Recipient — the expert's own email, from their profile. */
+  to: string | null;
+  /** The expert's display name, when known. */
+  expertName?: string | null;
+  /** The order's subject / service, when the event is about one. */
+  subject?: string | null;
+  service?: string | null;
+  /** payout_released: the released total (major units). */
+  amount?: number | null;
+  currency?: string | null;
+  /** cancellation_decided: which way the team decided. */
+  decision?: "approved" | "rejected" | null;
+  /** team_message: the thread's first message, exactly as
+   *  stored — chat messages are contact-redacted before they
+   *  are stored, so what is quoted here is already redacted. */
+  firstMessage?: string | null;
+}
+
+/** Where experts read and answer everything these emails announce. */
+export const EXPERT_JOBS_URL = "https://getstudyhuman.com/#jobs";
+
+function orderPhrase(ev: ExpertEventSummary): string {
+  const subject = String(ev.subject ?? "").trim();
+  const service = String(ev.service ?? "").trim();
+  if (subject && service) return `“${subject}” (${service})`;
+  if (subject) return `“${subject}”`;
+  if (service) return `the ${service} order`;
+  return "one of your jobs";
+}
+
+export function buildExpertEventEmail(
+  ev: ExpertEventSummary,
+): BuiltEmail | null {
+  const to = usableRecipient(ev.to);
+  if (!to) return null;
+
+  const order = orderPhrase(ev);
+  let subject = "";
+  let lines: string[] = [];
+
+  switch (ev.kind) {
+    case "revision_requested":
+      subject = `Revision requested — ${String(ev.subject ?? "").trim() || "one of your jobs"}`;
+      lines = [
+        `A client has asked for a revision on ${order}.`,
+        "",
+        "Revisions are free fixes against the original instructions. Open your Jobs page to read the request, upload the revised files on the job, and deliver the revision.",
+      ];
+      break;
+    case "change_quote_needed":
+      subject = `A change needs your quote — ${String(ev.subject ?? "").trim() || "one of your jobs"}`;
+      lines = [
+        `A client has asked for a change on ${order}, and it needs your quote.`,
+        "",
+        "Open the job on your Jobs page to price the extra work, or decline it.",
+      ];
+      break;
+    case "change_ready":
+      subject = `Change paid and ready — ${String(ev.subject ?? "").trim() || "one of your jobs"}`;
+      lines = [
+        `The client has paid for the change on ${order}.`,
+        "",
+        "The change and its files are on the job for you to do, alongside the original work.",
+      ];
+      break;
+    case "cancellation_requested":
+      subject = `Cancellation requested — ${String(ev.subject ?? "").trim() || "one of your jobs"}`;
+      lines = [
+        `The client has asked to cancel ${order}.`,
+        "",
+        "The StudyHuman team is deciding. Keep working unless the team tells you otherwise — you'll get another update when it's decided.",
+      ];
+      break;
+    case "cancellation_decided": {
+      if (ev.decision !== "approved" && ev.decision !== "rejected") return null;
+      const approved = ev.decision === "approved";
+      subject = approved
+        ? `Cancellation approved — ${String(ev.subject ?? "").trim() || "one of your jobs"}`
+        : `Cancellation declined — ${String(ev.subject ?? "").trim() || "one of your jobs"}`;
+      lines = approved
+        ? [
+            `The cancellation of ${order} was approved by the StudyHuman team.`,
+            "",
+            "The order is cancelled and the job is closed — there's nothing more to do on it.",
+          ]
+        : [
+            `The cancellation request on ${order} was declined by the StudyHuman team.`,
+            "",
+            "The order continues as normal.",
+          ];
+      break;
+    }
+    case "payout_released": {
+      const amount = Number(ev.amount);
+      if (!Number.isFinite(amount) || amount <= 0) return null;
+      const amountLine = `${ev.currency || "USD"} ${amount.toFixed(2)}`;
+      subject = "Your StudyHuman payout has been released";
+      lines = [
+        `Good news — a payout of ${amountLine} has been released to you for your accepted work.`,
+        "",
+        "You can see the record under Your pay on your Jobs page. Payouts are released every two weeks for work the client has accepted.",
+      ];
+      break;
+    }
+    case "team_message": {
+      const firstMessage = String(ev.firstMessage ?? "").trim();
+      if (!firstMessage) return null;
+      subject = "New message from the StudyHuman team";
+      lines = [
+        "The StudyHuman team sent you a message:",
+        "",
+        `"${firstMessage}"`,
+        "",
+        "Reply from Messages from the team on your Jobs page:",
+        EXPERT_JOBS_URL,
+      ];
+      break;
+    }
+    default:
+      return null;
+  }
+
+  const text = [
+    greeting(ev.expertName),
+    "",
+    ...lines,
+    ...(ev.kind === "team_message"
+      ? []
+      : ["", `Your Jobs page: ${EXPERT_JOBS_URL}`]),
+    "",
+    "Thank you,",
+    "StudyHuman",
+  ].join("\n");
+
+  const html = [
+    `<p>${escHtml(greeting(ev.expertName))}</p>`,
+    ...lines.map((l) =>
+      l === ""
+        ? ""
+        : l.startsWith('"') && ev.kind === "team_message"
+          ? `<blockquote>${escHtml(l.slice(1, -1))}</blockquote>`
+          : l === EXPERT_JOBS_URL
+            ? `<p><a href="${EXPERT_JOBS_URL}">${EXPERT_JOBS_URL}</a></p>`
+            : `<p>${escHtml(l)}</p>`,
+    ),
+    ...(ev.kind === "team_message"
+      ? []
+      : [`<p>Your Jobs page: <a href="${EXPERT_JOBS_URL}">${EXPERT_JOBS_URL}</a></p>`]),
+    `<p>Thank you,<br>StudyHuman</p>`,
+  ].join("\n");
+
+  return {
+    from: FROM_ADDRESS,
+    fromName: FROM_NAME,
+    replyTo: REPLY_TO_ADDRESS,
+    to,
+    subject,
+    text,
+    html,
+  };
+}
+
 /**
  * The JSON body for Zoho's send endpoint
  * (POST {mail base}/api/accounts/{accountId}/messages). The API

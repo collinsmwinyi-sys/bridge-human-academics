@@ -39,7 +39,7 @@ export function PrivacyContent() {
     <div>
       <p className="text-[15px] leading-relaxed text-muted-foreground">
         StudyHuman ("we", "us") operates a marketplace that connects learners with independent human
-        helpers for essay and paper writing, editing and proofreading, survey participants,
+        experts for essay and paper writing, editing and proofreading, survey participants,
         PowerPoint presentations, data analysis and maths, and AI check & humanizing. This policy
         explains what personal information we collect, why, and the choices you have. Questions
         about this policy can be sent to {LEGAL_CONTACT_EMAIL}.
@@ -50,9 +50,9 @@ export function PrivacyContent() {
         <List
           items={[
             "Account details — your name, email address, country, and academic level when you register.",
-            "Request details — the subject, level, deadline, instructions, and any files or text you share when asking for help, so a helper can understand and respond to your request.",
-            "Helper application details — education, experience, areas of expertise, and rates, when you apply to become a helper.",
-            "Messages — the conversations you have with helpers and with our support team through the platform.",
+            "Request details — the subject, level, deadline, instructions, and any files or text you share when asking for help, so an expert can understand and respond to your request.",
+            "Expert application details — education, experience, areas of expertise, and rates, when you apply to become an expert.",
+            "Messages — the conversations you have with experts and with our support team through the platform.",
             "Survey participation details — where you take part in a study, the responses and screening information the study requires, always under that study's informed-consent terms.",
             "Technical information — device, browser, and usage information needed to operate, secure, and improve the site.",
             "Payment information — payments are processed by payment providers. We receive confirmation and limited transaction details; we do not store full card numbers on our own systems.",
@@ -63,9 +63,9 @@ export function PrivacyContent() {
       <Section title="2. How we use your information">
         <List
           items={[
-            "To match your request with a suitable human helper and to deliver the support you asked for.",
+            "To match your request with a suitable human expert and to deliver the support you asked for.",
             "To communicate with you about your account, requests, and messages.",
-            "To verify helpers and to keep the marketplace safe and academically honest.",
+            "To verify experts and to keep the marketplace safe and academically honest.",
             "To operate, maintain, and improve the service.",
             "To meet legal, accounting, and safety obligations.",
           ]}
@@ -76,7 +76,7 @@ export function PrivacyContent() {
       <Section title="3. Who we share it with">
         <List
           items={[
-            "The helper matched to your request receives the request details needed to help you — not your full account history.",
+            "The expert matched to your request receives the request details needed to help you — not your full account history.",
             "Researchers receive survey responses only as described in the study's consent information, and only for participants who opted in.",
             "Service providers that help us run StudyHuman (such as hosting, database, email, and payment providers), under their own privacy and security terms.",
             "Authorities, where we are legally required to share information or to protect people from harm.",
@@ -144,15 +144,15 @@ export function TermsContent() {
     <div>
       <p className="text-[15px] leading-relaxed text-muted-foreground">
         These terms govern your use of StudyHuman, a marketplace that connects learners with
-        independent human helpers. By using the service you agree to them. If you do not agree,
+        independent human experts. By using the service you agree to them. If you do not agree,
         please do not use the service.
       </p>
 
       <Section title="1. What StudyHuman is">
         <p>
-          StudyHuman connects learners with human helpers for essay and paper writing, editing
+          StudyHuman connects learners with human experts for essay and paper writing, editing
           and proofreading, survey participants, PowerPoint presentations, data analysis and
-          maths, and AI check & humanizing. Helpers are independent providers, not employees
+          maths, and AI check & humanizing. Experts are independent providers, not employees
           of StudyHuman.
         </p>
       </Section>
@@ -160,9 +160,9 @@ export function TermsContent() {
       <Section title="2. Academic integrity — the core rule">
         <List
           items={[
-            "Helpers produce original work written by a real person: essays and papers written from scratch to your brief, editing and proofreading, presentations, data analysis and maths, and AI check & humanizing. Helpers never sit exams or tests for anyone, and never impersonate a learner.",
+            "Experts produce original work written by a real person: essays and papers written from scratch to your brief, editing and proofreading, presentations, data analysis and maths, and AI check & humanizing. Experts never sit exams or tests for anyone, and never impersonate a learner.",
             "You remain fully responsible for your own final submissions and for following your institution's academic integrity rules.",
-            "Requests that ask a helper to sit an exam, impersonate you, or plagiarise existing work will be declined, and accounts involved may be closed.",
+            "Requests that ask an expert to sit an exam, impersonate you, or plagiarise existing work will be declined, and accounts involved may be closed.",
             "We do not guarantee grades, admissions, publication, or any other outcome.",
           ]}
         />
@@ -180,8 +180,8 @@ export function TermsContent() {
         <List
           items={[
             "Price estimates shown on the site are indicative. The final price for a request is confirmed with you before any paid work begins — you will never be charged for work you have not agreed to.",
-            "Matching depends on helper availability and fit. We cannot guarantee a match for every request or deadline.",
-            "Scope, deadline, and deliverables for a request are those agreed between you and your helper through the platform.",
+            "Matching depends on expert availability and fit. We cannot guarantee a match for every request or deadline.",
+            "Scope, deadline, and deliverables for a request are those agreed between you and your expert through the platform.",
           ]}
         />
       </Section>
@@ -190,18 +190,18 @@ export function TermsContent() {
         <List
           items={[
             "Payment is arranged and confirmed before paid work starts, using the payment options we confirm with you for your request.",
-            "If agreed work is not delivered as scoped, tell us promptly and we will review the case and, where appropriate, arrange rework by another helper or a refund of amounts paid for the undelivered work.",
+            "If agreed work is not delivered as scoped, tell us promptly and we will review the case and, where appropriate, arrange rework by another expert or a refund of amounts paid for the undelivered work.",
             "Fees for work that has been delivered as agreed are not refundable simply because of a change of mind.",
           ]}
         />
       </Section>
 
-      <Section title="6. Helpers">
+      <Section title="6. Experts">
         <List
           items={[
-            "Helpers must hold the qualifications they claim, provide honest profiles, and follow the originality and fair-use rules in section 2 at all times.",
-            "We review helper applications and credentials, but learners should still use their own judgement; a helper profile is not a guarantee of any outcome.",
-            "Helpers must keep learner information and materials confidential.",
+            "Experts must hold the qualifications they claim, provide honest profiles, and follow the originality and fair-use rules in section 2 at all times.",
+            "We review expert applications and credentials, but learners should still use their own judgement; an expert profile is not a guarantee of any outcome.",
+            "Experts must keep learner information and materials confidential.",
           ]}
         />
       </Section>
@@ -227,7 +227,7 @@ export function TermsContent() {
       <Section title="9. Your work and materials">
         <p>
           Your documents, drafts, and ideas remain yours. By sharing them through the platform you
-          give us and your matched helper permission to view and work on them solely to provide
+          give us and your matched expert permission to view and work on them solely to provide
           the support you requested.
         </p>
       </Section>
