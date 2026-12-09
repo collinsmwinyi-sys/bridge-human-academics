@@ -166,6 +166,17 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
       <p class="gate-note" id="changeRequestsMsg" role="status"></p>
     </div>
 
+    <div class="card" id="cancellationsCard">
+      <h2>Cancellations</h2>
+      <p class="sub">Cancellation requests on orders where work has started — the client asked, and the decision is yours. Approving cancels the order (the writer sees it as cancelled). Paid cancellations are refunded manually from PayPal — nothing here refunds automatically, and no refund amount or timing is promised to the client.</p>
+      <div id="cancellationsList"><p class="sub">Loading…</p></div>
+      <h3 style="margin-top:16px">Cancelled paid orders — check refunds</h3>
+      <p class="sub">Orders that were cancelled after a verified payment. Check each one against PayPal and refund manually where it's due.</p>
+      <div id="cancelledPaidList"><p class="sub">Loading…</p></div>
+      <div style="margin-top:12px"><button class="btn btn-outline" id="btnCxlRefresh" type="button">Refresh</button></div>
+      <p class="gate-note" id="cancellationsMsg" role="status"></p>
+    </div>
+
     <div class="card" id="supportChatsCard">
       <h2>Support chats</h2>
       <p class="sub">Homepage “Chat with us” conversations — separate from order chats, which live on the orders themselves. You reply as the StudyHuman team; the visitor never sees your name or email.</p>
@@ -700,6 +711,7 @@ function unlockPanel(session){
   else if (GATE.contentData) { startEditing(GATE.contentData, "content.json from the website"); }
   else { $("loaderCard").hidden = false; }
   loadAdminChanges();
+  loadAdminCancellations();
   loadAdminSupportChats();
 }
 
@@ -785,6 +797,98 @@ function loadAdminChanges(){
     });
 }
 $("btnChgRefresh").addEventListener("click", loadAdminChanges);
+
+/* ---------- cancellations (admin decisions, migration 015) ----------
+   Clients cancel unclaimed orders themselves; once work has
+   started they can only ASK, and the rows land here. Approving
+   is a single update on cancellation_requests — the database
+   cancels the order itself (AFTER UPDATE trigger); rejecting
+   leaves the order running. Below the decisions, the read-only
+   "cancelled paid orders" list is the refund checklist: orders
+   cancelled after a verified payment, for the owner to settle
+   manually in PayPal. No refunds happen here. */
+function loadAdminCancellations(){
+  var list = $("cancellationsList");
+  var paidList = $("cancelledPaidList");
+  if (!list || !GATE.session || !GATE.config) return;
+  adminRest("cancellation_requests?select=id,request_id,note,status,created_at,requests(subject)&status=eq.pending&order=created_at.asc")
+    .then(function(rows){
+      rows = Array.isArray(rows) ? rows : [];
+      if (!rows.length) { list.innerHTML = '<p class="sub">No cancellation requests waiting.</p>'; return; }
+      list.innerHTML = "";
+      rows.forEach(function(c){
+        var box = document.createElement("div");
+        box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
+        var title = document.createElement("div");
+        title.appendChild(el("b", null, (c.requests && c.requests.subject) || "Order"));
+        title.appendChild(document.createTextNode(" — cancellation requested"));
+        box.appendChild(title);
+        var ref = el("p", "sub", "Order reference: " + c.request_id +
+          (c.created_at ? " · Requested " + new Date(c.created_at).toLocaleDateString() : ""));
+        box.appendChild(ref);
+        if (c.note) {
+          var note = el("p", null, c.note);
+          note.style.cssText = "white-space:pre-line;margin-top:4px";
+          box.appendChild(note);
+        }
+        var row = document.createElement("div");
+        row.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;margin-top:6px";
+        var approve = el("button", "btn btn-grad", "Approve cancellation");
+        approve.type = "button";
+        var reject = el("button", "btn btn-outline", "Reject");
+        reject.type = "button";
+        approve.addEventListener("click", function(){
+          adminRest("cancellation_requests?id=eq." + encodeURIComponent(c.id), { method: "PATCH",
+              body: { status: "approved" } })
+            .then(function(){ $("cancellationsMsg").textContent = "Cancellation approved — the order is cancelled."; loadAdminCancellations(); })
+            .catch(function(){ $("cancellationsMsg").textContent = "That approval didn't save — please try again."; });
+        });
+        reject.addEventListener("click", function(){
+          adminRest("cancellation_requests?id=eq." + encodeURIComponent(c.id), { method: "PATCH",
+              body: { status: "rejected" } })
+            .then(function(){ $("cancellationsMsg").textContent = "Cancellation rejected — the order continues."; loadAdminCancellations(); })
+            .catch(function(){ $("cancellationsMsg").textContent = "That didn't save — please try again."; });
+        });
+        row.appendChild(approve); row.appendChild(reject);
+        box.appendChild(row);
+        list.appendChild(box);
+      });
+    })
+    .catch(function(){
+      list.innerHTML = '<p class="sub">Cancellation requests couldn\'t load — this account may not be an admin.</p>';
+    });
+  Promise.all([
+    adminRest("requests?select=id,subject&status=eq.cancelled&order=created_at.desc"),
+    adminRest("payments?select=request_id,amount,status,created_at&status=eq.verified&order=created_at.asc")
+  ]).then(function(res){
+    var reqs = Array.isArray(res[0]) ? res[0] : [];
+    var pays = Array.isArray(res[1]) ? res[1] : [];
+    var firstPay = {};
+    pays.forEach(function(p){
+      if (p.request_id && firstPay[p.request_id] == null) firstPay[p.request_id] = p;
+    });
+    var paidCancelled = reqs.filter(function(r){ return firstPay[r.id]; });
+    if (!paidList) return;
+    if (!paidCancelled.length) { paidList.innerHTML = '<p class="sub">No cancelled orders with a verified payment.</p>'; return; }
+    paidList.innerHTML = "";
+    paidCancelled.forEach(function(r){
+      var p = firstPay[r.id];
+      var box = document.createElement("div");
+      box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
+      var title = document.createElement("div");
+      title.appendChild(el("b", null, r.subject || "Order"));
+      title.appendChild(document.createTextNode(" — cancelled"));
+      box.appendChild(title);
+      box.appendChild(el("p", "sub", "Order reference: " + r.id +
+        " · Paid " + chgMoney(p.amount) +
+        (p.created_at ? " on " + new Date(p.created_at).toLocaleDateString() : "")));
+      paidList.appendChild(box);
+    });
+  }).catch(function(){
+    if (paidList) paidList.innerHTML = '<p class="sub">The cancelled paid list couldn\'t load.</p>';
+  });
+}
+$("btnCxlRefresh").addEventListener("click", loadAdminCancellations);
 
 /* ---------- support chats (homepage "Chat with us") ----------
    Support conversations are conversations rows with request_id

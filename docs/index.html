@@ -713,37 +713,6 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
     </div>
   </div></section>
 
-  <!-- SUPPORT CHAT: "Chat with us" — the homepage chat with the
-       StudyHuman team (a support conversation, separate from the
-       per-order writer chats). Signed-in visitors only: the panel
-       asks signed-out visitors to log in or create a free account
-       first, so the team can reply to them. -->
-  <button class="btn btn-grad" type="button" id="sc-open" data-support-open aria-label="Chat with us">💬 Chat with us</button>
-  <div class="card" id="sc-panel" hidden style="padding:0;overflow:hidden">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;border-bottom:1px solid var(--border)">
-      <div>
-        <div style="font-weight:700">Chat with us</div>
-        <div class="note">StudyHuman team — we reply here</div>
-      </div>
-      <button class="btn" type="button" id="sc-close" aria-label="Close chat">✕</button>
-    </div>
-    <div id="sc-signin" hidden style="padding:16px">
-      <p style="color:var(--muted-fg)">Chat with the StudyHuman team about anything — services, prices, an existing order. Log in or create a free account first — so we can reply to you.</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
-        <a class="btn btn-grad" href="#login">Log in</a>
-        <a class="btn btn-outline" href="#register">Create a free account</a>
-      </div>
-    </div>
-    <div id="sc-main" hidden style="padding:16px">
-      <div id="sc-list" style="max-height:320px;overflow-y:auto"></div>
-      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
-        <input type="text" id="sc-input" placeholder="Write a message…" style="flex:1;min-width:180px">
-        <button class="btn btn-grad" type="button" id="sc-send">Send</button>
-      </div>
-      <p class="note" id="sc-note" aria-live="polite" style="margin-top:4px"></p>
-    </div>
-    <p class="note" id="sc-loading" style="padding:16px">Opening your chat…</p>
-  </div>
 </div>
 
 <!-- ================= VIEW: SERVICES & PRICING ================= -->
@@ -1220,6 +1189,55 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
   </div></section>
 </div>
 </main>
+
+  <!-- SUPPORT CHAT: "Chat with us" — the chat with the StudyHuman
+       team (a support conversation, separate from the per-order
+       writer chats). Page-level on purpose: it sits outside every
+       switchable view so the button is present on ALL views, not
+       just the homepage. Signed-in visitors only: the panel asks
+       signed-out visitors to log in or create a free account
+       first, so the team can reply to them. -->
+  <button class="btn btn-grad" type="button" id="sc-open" data-support-open aria-label="Chat with us">💬 Chat with us</button>
+  <div class="card" id="sc-panel" hidden style="padding:0;overflow:hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;border-bottom:1px solid var(--border)">
+      <div>
+        <div style="font-weight:700">Chat with us</div>
+        <div class="note">StudyHuman team — we reply here</div>
+      </div>
+      <button class="btn" type="button" id="sc-close" aria-label="Close chat">✕</button>
+    </div>
+    <div id="sc-guide" hidden style="padding:16px">
+      <div id="sc-guide-list" style="max-height:300px;overflow-y:auto"></div>
+      <p class="note" id="sc-guide-q" style="margin-top:10px;font-weight:600">What would you like to know?</p>
+      <div id="sc-guide-chips" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+        <input type="text" id="sc-guide-input" placeholder="Ask a question…" style="flex:1;min-width:180px">
+        <button class="btn btn-grad" type="button" id="sc-guide-send">Send</button>
+      </div>
+    </div>
+    <div id="sc-signin" hidden style="padding:16px">
+      <p style="color:var(--muted-fg)">Chat with the StudyHuman team about anything — services, prices, an existing order. Log in or create a free account first — so we can reply to you.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <a class="btn btn-grad" href="#login">Log in</a>
+        <a class="btn btn-outline" href="#register">Create a free account</a>
+      </div>
+    </div>
+    <div id="sc-main" hidden style="padding:16px">
+      <p class="note" id="sc-handover" hidden style="margin-bottom:6px">You're through to the StudyHuman team — type your message and we'll reply here.</p>
+      <div id="sc-list" style="max-height:320px;overflow-y:auto"></div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+        <input type="text" id="sc-input" placeholder="Write a message…" style="flex:1;min-width:180px">
+        <button class="btn btn-grad" type="button" id="sc-send">Send</button>
+      </div>
+      <p class="note" id="sc-note" aria-live="polite" style="margin-top:4px"></p>
+      <p style="margin-top:8px"><button type="button" id="sc-back" style="background:none;border:none;padding:0;color:var(--primary);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline">Back to automated help</button></p>
+    </div>
+    <p class="note" id="sc-loading" style="padding:16px">Opening your chat…</p>
+    <div id="sc-error" hidden style="padding:16px">
+      <p style="color:var(--muted-fg)">We couldn't open the chat just now — please try again.</p>
+      <div style="margin-top:14px"><button class="btn btn-grad" type="button" id="sc-retry">Try again</button></div>
+    </div>
+  </div>
 
 <footer class="site"><div class="wrap">
   <div class="foot-grid">
@@ -1765,8 +1783,14 @@ function init(C){
     return null;
   }
   function sbSaveSession(data){
+    /* The raw Auth API response does not guarantee expires_at
+       (some responses carry only expires_in) — derive the expiry
+       either way, or sbStoredSession() would treat every saved
+       session as already expired and refuse it. */
+    var expiresAt = data.expires_at ||
+      (data.expires_in ? Math.floor(Date.now() / 1000) + Number(data.expires_in) : 0);
     var s = { accessToken: data.access_token, refreshToken: data.refresh_token || "",
-      userId: data.user && data.user.id, expiresAt: data.expires_at || 0,
+      userId: data.user && data.user.id, expiresAt: expiresAt,
       anonymous: !!(data.user && data.user.is_anonymous) };
     if (!s.accessToken || !s.userId) return null;
     try { localStorage.setItem(SB_SESSION_KEY, JSON.stringify(s)); } catch (e) {}
@@ -2064,6 +2088,9 @@ function init(C){
      restricts both reads to the client's own rows, so nobody
      else's orders can appear here. */
   var MO = { rows: [], paid: {}, payRows: [] };
+  /* The owner's free-vs-paid line, shown wherever a client
+     chooses between a revision and a change request. */
+  var REV_LINE = "Revisions fix work against your original instructions — free. Changing the instructions themselves is a change request.";
   function moPaidByRequest(payments){
     var map = {};
     (payments || []).forEach(function(p){
@@ -2107,8 +2134,13 @@ function init(C){
     var meta = [cat, row.academic_level, placed ? "Placed " + placed : "", row.deadline ? "Deadline: " + row.deadline : ""]
       .filter(Boolean).join(" · ");
     var locked = chgLocked(row, paid);
-    var filesBlock = locked
-      ? '<p class="note" style="margin-top:8px">Uploads are closed because work has started. To add files or change anything, use “Request a change” below — adding files happens only inside a change request.</p>'
+    var cancelled = row.status === "cancelled";
+    var filesBlock = cancelled
+      ? '<p class="note" style="margin-top:8px">This order is cancelled.</p>'
+      : locked
+      ? (row.status === "completed"
+        ? '<p class="note" style="margin-top:8px">Uploads are closed because this order is complete. If the work needs fixing against your original instructions, use “Request a revision” below — revision files attach there.</p>'
+        : '<p class="note" style="margin-top:8px">Uploads are closed because work has started. To add files or change anything, use “Request a change” below — adding files happens only inside a change request.</p>')
       : '<label class="note" style="display:block;margin-top:8px">Add a file — briefs, drafts, source material' +
         '<input type="file" data-order-upload="' + esc(row.id) + '" style="display:block;margin-top:4px"></label>' +
         '<p class="note" style="margin-top:4px">' + FX_NOTICE + "</p>";
@@ -2129,17 +2161,67 @@ function init(C){
           '<button class="btn btn-grad" type="button" data-change-submit="' + esc(row.id) + '" style="margin-top:8px">Send change request</button>' +
           '<p class="note" data-change-msg="' + esc(row.id) + '" aria-live="polite" style="margin-top:6px"></p></div>'
         : "");
+    var revisionBlock = '<div data-order-revisions="' + esc(row.id) + '"></div>' +
+      (row.status === "completed"
+        ? '<button class="btn" type="button" data-revision-open="' + esc(row.id) + '" style="margin-top:8px">Request a revision</button>' +
+          '<div data-revision-form="' + esc(row.id) + '" hidden>' +
+          '<p class="note" style="margin-top:8px">' + REV_LINE + '</p>' +
+          '<label class="note" style="display:block;margin-top:8px">What needs revising?' +
+          '<textarea data-revision-note="' + esc(row.id) + '" rows="3" style="display:block;width:100%;margin-top:4px"></textarea></label>' +
+          '<label class="note" style="display:block;margin-top:8px">Attach files (optional)' +
+          '<input type="file" multiple data-revision-file="' + esc(row.id) + '" style="display:block;margin-top:4px"></label>' +
+          '<button class="btn btn-grad" type="button" data-revision-submit="' + esc(row.id) + '" style="margin-top:8px">Send revision request</button>' +
+          '<p class="note" data-revision-msg="' + esc(row.id) + '" aria-live="polite" style="margin-top:6px"></p></div>'
+        : "");
+    /* Cancellation (migration 015): free until work starts —
+       while the order is unclaimed the client cancels it
+       outright, with an inline confirm (and, on a paid order,
+       the plain word that the team reviews the refund — no
+       amount or timing is ever promised, because refunds are
+       manual). Once a writer has claimed the order, the client
+       can only ASK: the request goes to the team to decide.
+       The request states themselves render into the cancels
+       container (cxlRenderClient), which also hides the ask
+       button while a request is pending. */
+    var cancelBlock = '<div data-order-cancels="' + esc(row.id) + '"></div>';
+    if (!cancelled && row.status !== "completed" && !row.claimed_by) {
+      cancelBlock +=
+        '<button class="btn" type="button" data-cancel-open="' + esc(row.id) + '" style="margin-top:8px">Cancel order</button>' +
+        '<div data-cancel-confirm="' + esc(row.id) + '" hidden>' +
+        '<p class="note" style="margin-top:8px">Cancel this order? This can\'t be undone.</p>' +
+        (paid != null
+          ? '<p class="note" style="margin-top:4px">You\'ve paid for this order — our team will review the refund.</p>'
+          : "") +
+        '<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">' +
+        '<button class="btn btn-grad" type="button" data-cancel-yes="' + esc(row.id) + '">Yes, cancel this order</button>' +
+        '<button class="btn" type="button" data-cancel-back="' + esc(row.id) + '">Keep my order</button></div>' +
+        '<p class="note" data-cancel-msg="' + esc(row.id) + '" aria-live="polite" style="margin-top:6px"></p></div>';
+    } else if (!cancelled && row.status !== "completed" && row.claimed_by) {
+      cancelBlock +=
+        '<button class="btn" type="button" data-cancelreq-open="' + esc(row.id) + '" style="margin-top:8px">Request cancellation</button>' +
+        '<div data-cancelreq-form="' + esc(row.id) + '" hidden>' +
+        '<p class="note" style="margin-top:8px">Work has started on this order, so the StudyHuman team decides on cancellations.</p>' +
+        '<label class="note" style="display:block;margin-top:8px">Why are you cancelling? (optional)' +
+        '<textarea data-cancelreq-note="' + esc(row.id) + '" rows="3" style="display:block;width:100%;margin-top:4px"></textarea></label>' +
+        '<button class="btn btn-grad" type="button" data-cancelreq-submit="' + esc(row.id) + '" style="margin-top:8px">Send cancellation request</button>' +
+        '<p class="note" data-cancelreq-msg="' + esc(row.id) + '" aria-live="polite" style="margin-top:6px"></p></div>';
+    }
+    var progress = cancelled
+      ? '<div style="margin-top:10px"><span class="note" style="padding:3px 10px;border-radius:999px;border:1px solid var(--border);font-weight:600">Cancelled</span></div>'
+      : moStepsHtml(row, paid);
     return '<div style="padding:12px 0;border-top:1px solid var(--border)">' +
       '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">' +
       '<div><b>' + esc(row.subject || cat || "Request") + '</b><div class="note">' + esc(meta) + "</div></div>" +
       '<div><b>' + esc(moAmount(row, paid)) + "</b></div></div>" +
-      moStepsHtml(row, paid) +
+      progress +
       instructions +
       '<div style="margin-top:10px"><div class="note" style="font-weight:600">Files for this order</div>' +
       '<div data-order-files="' + esc(row.id) + '"></div>' +
       filesBlock + "</div>" +
       changeBlock +
-      (row.claimed_by ? chatBlockHtml("client", row.id, null, locked) : "") +
+      revisionBlock +
+      cancelBlock +
+      (row.claimed_by ? chatBlockHtml("client", row.id, null, locked, cancelled) : "") +
       "</div>";
   }
   function renderMyOrders(){
@@ -2175,8 +2257,58 @@ function init(C){
         chgReconcile(session, r).then(function(changes){
           chgRenderClient(listEl.querySelector('[data-order-changes="' + r.id + '"]'), changes);
         });
+        revList(session, r.id).then(function(revisions){
+          revRenderClient(listEl.querySelector('[data-order-revisions="' + r.id + '"]'), revisions);
+        });
+        cxlList(session, r.id).then(function(cancels){
+          cxlRenderClient(listEl.querySelector('[data-order-cancels="' + r.id + '"]'), cancels, listEl, r.id);
+        });
       });
     });
+  }
+  function revRenderClient(container, revisions){
+    if (!container) return;
+    if (!revisions || !revisions.length) { container.innerHTML = ""; return; }
+    container.innerHTML = '<div class="note" style="font-weight:600;margin-top:10px">Your revisions</div>' +
+      revisions.map(function(rv){
+        var head = rv.status === "open"
+          ? "Revision requested " + esc(chgDate(rv.created_at)) + " — your writer is working on it"
+          : "Revision delivered " + esc(chgDate(rv.delivered_at)) +
+            " (requested " + esc(chgDate(rv.created_at)) + ")";
+        return '<div style="padding:6px 0;border-top:1px dashed var(--border)">' +
+          '<div class="note">' + head + "</div>" +
+          '<div style="white-space:pre-line;margin-top:2px">' + esc(redactContacts(rv.note || "").text) + "</div></div>";
+      }).join("");
+  }
+  /* The client's cancellation-request states (migration 015):
+     a pending request tells the client the team is deciding —
+     and hides the "Request cancellation" button, so a second
+     request can't be filed while one is open. A rejection is
+     shown plainly and the order simply continues; with no
+     pending request left, the button returns and the client
+     may ask again. */
+  function cxlRenderClient(container, cancels, listEl, orderId){
+    if (!container) return;
+    cancels = cancels || [];
+    var openBtn = listEl ? listEl.querySelector('[data-cancelreq-open="' + orderId + '"]') : null;
+    var form = listEl ? listEl.querySelector('[data-cancelreq-form="' + orderId + '"]') : null;
+    var pending = cancels.some(function(c){ return c.status === "pending"; });
+    if (openBtn) openBtn.hidden = pending;
+    if (form && pending) form.hidden = true;
+    if (!cancels.length) { container.innerHTML = ""; return; }
+    container.innerHTML = '<div class="note" style="font-weight:600;margin-top:10px">Cancellation</div>' +
+      cancels.map(function(c){
+        var head =
+          c.status === "pending"
+            ? "Cancellation requested " + esc(chgDate(c.created_at)) + " — the StudyHuman team is deciding."
+            : c.status === "approved"
+              ? "Cancellation approved " + esc(chgDate(c.decided_at)) + " — this order is cancelled."
+              : "Cancellation declined " + esc(chgDate(c.decided_at)) + " — your order continues as normal.";
+        return '<div style="padding:6px 0;border-top:1px dashed var(--border)">' +
+          '<div class="note">' + head + "</div>" +
+          (c.note ? '<div style="white-space:pre-line;margin-top:2px">' + esc(redactContacts(c.note).text) + "</div>" : "") +
+          "</div>";
+      }).join("");
   }
   function chgRenderClient(container, changes){
     if (!container) return;
@@ -2261,7 +2393,7 @@ function init(C){
   }
   function fxSafeName(name){ return String(name || "file").replace(/[^a-zA-Z0-9._-]+/g, "_") || "file"; }
   function fxList(session, requestId){
-    return jbFetch("request_files?select=id,file_name,file_url,file_type,file_size,user_id,uploaded_at,needs_review,change_request_id&request_id=eq." +
+    return jbFetch("request_files?select=id,file_name,file_url,file_type,file_size,user_id,uploaded_at,needs_review,change_request_id,revision_request_id&request_id=eq." +
       encodeURIComponent(requestId) + "&order=uploaded_at.asc", session)
       .then(function(rows){ return Array.isArray(rows) ? rows : []; })
       .catch(function(){ return []; });
@@ -2280,17 +2412,21 @@ function init(C){
        is uploaded and the reason is already in msgEl. opts may
        carry changeRequestId when the file belongs to a change
        request (migration 013): it then stays invisible to the
-       writer until that change is delivered. */
+       writer until that change is delivered. opts may likewise
+       carry revisionRequestId (migration 014): revision files
+       are the opposite — the claiming writer sees them at once,
+       because they are the work to revise. */
     var gatePromise = fxIsImageFile(file)
       ? fxImageGate(file, msgEl)
       : Promise.resolve({ proceed: true, needsReview: false });
     return gatePromise.then(function(gate){
       if (!gate.proceed) return null;
       return fxUploadChecked(session, requestId, ownerId, file, msgEl, !!gate.needsReview,
-        (opts && opts.changeRequestId) || null);
+        (opts && opts.changeRequestId) || null,
+        (opts && opts.revisionRequestId) || null);
     });
   }
-  function fxUploadChecked(session, requestId, ownerId, file, msgEl, needsReview, changeRequestId){
+  function fxUploadChecked(session, requestId, ownerId, file, msgEl, needsReview, changeRequestId, revisionRequestId){
     var bodyPromise;
     if (fxIsTextFile(file)) {
       bodyPromise = fxReadText(file).then(function(text){
@@ -2315,7 +2451,8 @@ function init(C){
             file_type: file.type || null,
             file_size: body && body.size != null ? body.size : file.size,
             needs_review: needsReview,
-            change_request_id: changeRequestId || null
+            change_request_id: changeRequestId || null,
+            revision_request_id: revisionRequestId || null
           });
         })
         .then(function(){ return path; });
@@ -2476,6 +2613,119 @@ function init(C){
         });
         return;
       }
+      var revOpen = e.target.closest ? e.target.closest("[data-revision-open]") : null;
+      if (revOpen) {
+        var rform = listEl.querySelector('[data-revision-form="' + revOpen.getAttribute("data-revision-open") + '"]');
+        if (rform) rform.hidden = !rform.hidden;
+        return;
+      }
+      var revSub = e.target.closest ? e.target.closest("[data-revision-submit]") : null;
+      if (revSub) {
+        var rOrderId = revSub.getAttribute("data-revision-submit");
+        var rNoteEl = listEl.querySelector('[data-revision-note="' + rOrderId + '"]');
+        var rMsgEl = listEl.querySelector('[data-revision-msg="' + rOrderId + '"]');
+        var rFileInput = listEl.querySelector('[data-revision-file="' + rOrderId + '"]');
+        var rRaw = rNoteEl ? rNoteEl.value.trim() : "";
+        if (!rRaw) { rMsgEl.textContent = "Tell your writer what needs revising first."; return; }
+        var rRed = redactContacts(rRaw);
+        revSub.disabled = true;
+        /* The insert is the whole request: the database reopens
+           the order itself (migration 014's trigger) — the files
+           then attach to the revision and reach the writer at
+           once. The note is redacted first, like all cross-party
+           text. */
+        sbInsert(session, "revision_requests", { request_id: rOrderId, user_id: session.userId, note: rRed.text })
+          .then(function(rows){
+            var rev = rows && rows[0];
+            if (!rev) throw new Error("no revision row");
+            var rFiles = rFileInput && rFileInput.files ? Array.prototype.slice.call(rFileInput.files) : [];
+            return rFiles.reduce(function(p, f){
+              return p.then(function(){ return fxUpload(session, rOrderId, session.userId, f, rMsgEl, { revisionRequestId: rev.id }); });
+            }, Promise.resolve());
+          })
+          .then(function(){
+            rMsgEl.textContent = "Revision requested — your order is back with your writer." +
+              (rRed.redactions ? " (Contact details were removed from your note.)" : "");
+            renderMyOrders();
+          })
+          .catch(function(){
+            rMsgEl.textContent = "That revision couldn't be requested just now — please try again.";
+            revSub.disabled = false;
+          });
+        return;
+      }
+      var cxlOpen = e.target.closest ? e.target.closest("[data-cancel-open]") : null;
+      if (cxlOpen) {
+        var cform = listEl.querySelector('[data-cancel-confirm="' + cxlOpen.getAttribute("data-cancel-open") + '"]');
+        if (cform) cform.hidden = !cform.hidden;
+        return;
+      }
+      var cxlBack = e.target.closest ? e.target.closest("[data-cancel-back]") : null;
+      if (cxlBack) {
+        var bform = listEl.querySelector('[data-cancel-confirm="' + cxlBack.getAttribute("data-cancel-back") + '"]');
+        if (bform) bform.hidden = true;
+        return;
+      }
+      var cxlYes = e.target.closest ? e.target.closest("[data-cancel-yes]") : null;
+      if (cxlYes) {
+        var yOrderId = cxlYes.getAttribute("data-cancel-yes");
+        var yMsgEl = listEl.querySelector('[data-cancel-msg="' + yOrderId + '"]');
+        cxlYes.disabled = true;
+        /* The free cancel (migration 015): one filtered update —
+           still-unclaimed rows only — so if a writer claims the
+           order in the same moment, the cancel matches nothing
+           and the client is told to request cancellation instead.
+           The database guard permits exactly this transition. */
+        var yHeaders = sbHeaders(session); yHeaders["Prefer"] = "return=representation";
+        fetch(SB.url + "/rest/v1/requests?id=eq." + encodeURIComponent(yOrderId) + "&claimed_by=is.null",
+          { method: "PATCH", headers: yHeaders, body: JSON.stringify({ status: "cancelled" }) })
+          .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+          .then(function(rows){
+            if (rows && rows.length) {
+              $("my-orders-msg").textContent = "Order cancelled.";
+              renderMyOrders();
+            } else {
+              if (yMsgEl) yMsgEl.textContent = "That order couldn't be cancelled — a writer may have just started on it. Use “Request cancellation” instead.";
+              renderMyOrders();
+            }
+          })
+          .catch(function(){
+            if (yMsgEl) yMsgEl.textContent = "That order couldn't be cancelled just now — please try again.";
+            cxlYes.disabled = false;
+          });
+        return;
+      }
+      var cxrOpen = e.target.closest ? e.target.closest("[data-cancelreq-open]") : null;
+      if (cxrOpen) {
+        var xform = listEl.querySelector('[data-cancelreq-form="' + cxrOpen.getAttribute("data-cancelreq-open") + '"]');
+        if (xform) xform.hidden = !xform.hidden;
+        return;
+      }
+      var cxrSub = e.target.closest ? e.target.closest("[data-cancelreq-submit]") : null;
+      if (cxrSub) {
+        var xOrderId = cxrSub.getAttribute("data-cancelreq-submit");
+        var xNoteEl = listEl.querySelector('[data-cancelreq-note="' + xOrderId + '"]');
+        var xMsgEl = listEl.querySelector('[data-cancelreq-msg="' + xOrderId + '"]');
+        var xRaw = xNoteEl ? xNoteEl.value.trim() : "";
+        var xRed = redactContacts(xRaw);
+        cxrSub.disabled = true;
+        /* The note is optional and crosses to the team (and the
+           writer sees that a request exists), so it is redacted
+           first, like every other cross-party text. The insert
+           policy is the gate: own order, in progress only. */
+        sbInsert(session, "cancellation_requests", {
+            request_id: xOrderId, user_id: session.userId, note: xRed.text || null })
+          .then(function(){
+            if (xMsgEl) xMsgEl.textContent = "Cancellation requested — the StudyHuman team is deciding." +
+              (xRed.redactions ? " (Contact details were removed from your note.)" : "");
+            renderMyOrders();
+          })
+          .catch(function(){
+            if (xMsgEl) xMsgEl.textContent = "That cancellation couldn't be requested just now — please try again.";
+            cxrSub.disabled = false;
+          });
+        return;
+      }
       var sub = e.target.closest ? e.target.closest("[data-change-submit]") : null;
       if (!sub) return;
       var orderId = sub.getAttribute("data-change-submit");
@@ -2582,25 +2832,31 @@ function init(C){
       if (reload) reload();
     });
   }
-  function chatBlockHtml(kind, id, otherLabel, locked){
+  function chatBlockHtml(kind, id, otherLabel, locked, cancelled){
     var photo = locked
       ? ""
       : '<label class="btn">Photo<input type="file" accept="image/*" data-chat-img="' + esc(id) + '" hidden></label>';
-    var note = kind === "client"
+    var note = kind === "client" && !cancelled
       ? '<p class="note" style="margin-top:6px">Chat is for discussion — messages here don\'t change your instructions. Only a paid change request does.</p>'
       : "";
+    /* A cancelled order's chat stays readable, but the composer
+       closes: the block ends with the plain cancelled note
+       instead of the composer (migration 015). */
+    var composer = cancelled
+      ? '<p class="note" style="margin-top:6px">This order is cancelled.</p>'
+      : '<div data-chat-composer="' + esc(id) + '" hidden>' +
+        '<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center">' +
+        '<input type="text" data-chat-input="' + esc(id) + '" placeholder="Write a message…" style="flex:1;min-width:180px">' +
+        '<button class="btn btn-grad" type="button" data-chat-send="' + esc(id) + '">Send</button>' +
+        photo +
+        "</div>" +
+        '<p class="note" data-chat-note="' + esc(id) + '" aria-live="polite" style="margin-top:4px"></p>' +
+        "</div>";
     return '<div style="margin-top:10px"><div class="note" style="font-weight:600">Chat with ' +
       (kind === "client" ? "your writer" : "the client") + "</div>" + note +
       '<div data-chat-list="' + esc(id) + '"></div>' +
       '<button class="btn" type="button" data-chat-open="' + esc(id) + '" style="margin-top:6px">Open chat</button>' +
-      '<div data-chat-composer="' + esc(id) + '" hidden>' +
-      '<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center">' +
-      '<input type="text" data-chat-input="' + esc(id) + '" placeholder="Write a message…" style="flex:1;min-width:180px">' +
-      '<button class="btn btn-grad" type="button" data-chat-send="' + esc(id) + '">Send</button>' +
-      photo +
-      "</div>" +
-      '<p class="note" data-chat-note="' + esc(id) + '" aria-live="polite" style="margin-top:4px"></p>' +
-      "</div></div>";
+      composer + "</div>";
   }
   function chatWire(container, optsFor){
     container.addEventListener("click", function(e){
@@ -2657,35 +2913,62 @@ function init(C){
     });
   }
 
-  /* ---------- homepage support chat ----------
-     "Chat with us" on the homepage: the visitor's ONE support
-     conversation with the StudyHuman team — a conversations row
-     with request_id and helper_id both NULL (migrations 001/002),
-     separate from per-order writer chats. Reopening resumes the
-     same conversation; a second one is never created. Only a real
-     account session counts as signed in: anonymous sessions (the
-     ones form submissions create) and signed-out visitors get the
-     log-in prompt — "so we can reply to you" — and no conversation
-     is created for them. Messages are contact-redacted before
-     they are sent, exactly as in order chats, and team replies
-     are labelled "StudyHuman team", never a staff name or email.
-     Text only: pictures need an order's file exchange, which a
-     support conversation doesn't have. */
-  var SC = { convId: null };
+  /* ---------- support chat ----------
+     "Chat with us": an automated guide answers common questions
+     first (locally — no backend writes), and "Speak to support"
+     hands over to the visitor's ONE support conversation with
+     the StudyHuman team — a conversations row with request_id
+     and helper_id both NULL (migrations 001/002), separate from
+     per-order writer chats. The widget markup is page-level (it
+     follows </main>), so it is present on every view. Reopening
+     resumes the same conversation; a second one is never
+     created. Only a real account session counts as signed in:
+     anonymous sessions (the ones form submissions create) and
+     signed-out visitors get the log-in prompt — "so we can reply
+     to you" — and no conversation is created for them. Messages
+     are contact-redacted before they are sent, exactly as in
+     order chats, and team replies are labelled "StudyHuman
+     team", never a staff name or email. Text only: pictures
+     need an order's file exchange, which a support conversation
+     doesn't have. */
+  var SC = { convId: null, session: null, userId: null, mode: "guide" };
   function scSession(){
     var s = SB ? sbStoredSession() : null;
-    return (s && !s.anonymous) ? s : null;
+    /* Only an explicitly anonymous session counts as signed out.
+       A session saved before the anonymous flag existed has no
+       such field at all — that still counts as signed in. */
+    return (s && s.anonymous !== true) ? s : null;
+  }
+  /* The session is resolved when the panel OPENS, not at page
+     load, so a login that happens while the page is open is
+     picked up. The stored access token may simply have expired
+     (Supabase tokens are short-lived; the header's account
+     record outlives them), so when the stored session is
+     unusable but there is a stored session or an account on
+     this device to refresh from, the site's own resolver
+     (sbSession) refreshes it and the same anonymous test is
+     applied to the result. A signed-out visitor has neither
+     and gets the prompt at once — no session is created for
+     them by opening the panel. */
+  function scResolveSession(){
+    var s = scSession();
+    if (s) return Promise.resolve(s);
+    if (!SB) return Promise.resolve(null);
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || "null"); } catch (e) {}
+    if (!raw && !shAccount()) return Promise.resolve(null);
+    return sbSession().then(function(refreshed){
+      return (refreshed && refreshed.anonymous !== true) ? refreshed : null;
+    }).catch(function(){ return null; });
   }
   function scFind(session){
     return jbFetch("conversations?select=id&student_id=eq." + encodeURIComponent(session.userId) +
         "&request_id=is.null&helper_id=is.null&status=eq.open&order=created_at.desc&limit=1", session)
-      .then(function(rows){ return rows && rows[0] ? rows[0].id : null; })
-      .catch(function(){ return null; });
+      .then(function(rows){ return rows && rows[0] ? rows[0].id : null; });
   }
   function scCreate(session){
     return sbInsert(session, "conversations", { student_id: session.userId, status: "open" })
-      .then(function(rows){ return rows && rows[0] ? rows[0].id : null; })
-      .catch(function(){ return null; });
+      .then(function(rows){ return rows && rows[0] ? rows[0].id : null; });
   }
   function scLoad(session){
     if (!SC.convId) return Promise.resolve();
@@ -2693,8 +2976,105 @@ function init(C){
       chatRender($("sc-list"), session, msgs, "StudyHuman team");
     });
   }
+
+  /* ---------- automated guide (the panel's front layer) ----------
+     On open, before anything else, an automated guide greets the
+     visitor and answers common questions from the chips or by
+     simple keyword routing. It is labelled "StudyHuman guide" —
+     never presented as a person — and it is entirely local: no
+     conversation is created and nothing is written to the
+     backend until the visitor taps "Speak to support" (the
+     handoff, scEnterHuman). Prices follow the owner's rule: one
+     bare figure per unit, no ranges, no "from". */
+  var SC_GREETING = "Hi, welcome to StudyHuman — I'm the automated guide. I can answer common questions instantly, and the team is one tap away.";
+  var SC_FALLBACK = "I can help with prices & services, how it works, placing an order, survey participants, payments, and revisions & cancellations — or tap 'Speak to support' to reach the team.";
+  var SC_TOPICS = [
+    { key: "prices", label: "Prices & services" },
+    { key: "how", label: "How it works" },
+    { key: "order", label: "Place an order" },
+    { key: "survey", label: "Survey participants" },
+    { key: "payments", label: "Payments" },
+    { key: "revisions", label: "Revisions & cancellations" },
+    { key: "support", label: "Speak to support" }
+  ];
+  var SC_ANSWERS = {
+    prices: "Our services, at the figure the calculator uses per unit:\n• Essay & Paper Writing — $12 per page\n• Editing & Proofreading — $6 per page\n• PowerPoint Presentations — $8 per slide\n• Data Analysis & Maths — $15 per hour\n• AI Check & Humanizing — $6 per page\n• Survey Participants — priced by time (ask me about survey participants)\nThe price calculator and the Request Help form work out the one figure for your job.",
+    how: "It works like this:\n1. You send a request telling us what you need.\n2. We review it and confirm the price with you.\n3. You pay by PayPal or card.\n4. Work begins once your payment is confirmed.\n5. You track everything in My orders, and chat with your writer there once work starts.",
+    order: "You place an order on the Request Help form — it takes a few minutes, and you confirm the price before paying anything.\n<a href=\"#request\" data-sc-request>Open the request form</a>",
+    survey: "Survey participants are paid for their time ($8–$12 per hour), plus a 33.3% recruitment fee. The survey form has a participants calculator that works out your figure from the number of participants and how long the survey takes.",
+    payments: "We take PayPal or card — you can pay by card as a guest through PayPal. Nothing is charged before the price is agreed with you, and work starts once your payment is confirmed.",
+    revisions: "Revisions are free: your writer fixes the work against your original instructions — just ask from My orders. Changing the instructions themselves is a change request, which your writer prices and our team approves before you pay.\nCancellations: you can cancel free of charge any time until work starts. Once work has started, ask us and the team decides."
+  };
+  function scGuideBubble(label, html){
+    var list = $("sc-guide-list");
+    if (!list) return;
+    var d = document.createElement("div");
+    d.style.cssText = "padding:6px 0;border-top:1px dashed var(--border)";
+    var head = document.createElement("div");
+    head.className = "note"; head.style.fontWeight = "600"; head.textContent = label;
+    var body = document.createElement("p");
+    body.style.cssText = "white-space:pre-line;margin-top:2px";
+    body.innerHTML = html;
+    d.appendChild(head); d.appendChild(body);
+    list.appendChild(d);
+    list.scrollTop = list.scrollHeight;
+  }
+  function scGuideSay(html){ scGuideBubble("StudyHuman guide", html); }
+  function scGuideMe(text){ scGuideBubble("You", esc(text)); }
+  function scGuideChips(again){
+    var q = $("sc-guide-q");
+    if (q) q.textContent = again ? "Anything else?" : "What would you like to know?";
+    var wrap = $("sc-guide-chips");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    SC_TOPICS.forEach(function(t){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "btn"; b.textContent = t.label;
+      b.addEventListener("click", function(){ scGuideTopic(t.key, t.label); });
+      wrap.appendChild(b);
+    });
+  }
+  function scGuideStart(){
+    var list = $("sc-guide-list");
+    if (list && !list.getAttribute("data-started")) {
+      list.setAttribute("data-started", "1");
+      scGuideSay(SC_GREETING);
+    }
+    scGuideChips(false);
+  }
+  function scGuideTopic(key, label){
+    if (key === "support") { scEnterHuman(); return; }
+    scGuideMe(label);
+    scGuideSay(SC_ANSWERS[key] || SC_FALLBACK);
+    scGuideChips(true);
+  }
+  function scGuideRoute(q){
+    var t = " " + String(q).toLowerCase().replace(/[^a-z0-9 ]+/g, " ") + " ";
+    if (/\b(human|support|person|agent|someone|team)\b/.test(t)) return "support";
+    if (/\b(price|prices|cost|costs|how much|charge|charges|fee|fees)\b/.test(t)) return "prices";
+    if (/\b(pay|pays|paying|payment|payments|card|paypal|paid)\b/.test(t)) return "payments";
+    if (/\b(cancel|cancelled|cancellation|refund)\b/.test(t)) return "revisions";
+    if (/\b(revision|revisions|revise|fix|redo)\b/.test(t)) return "revisions";
+    if (/\b(survey|surveys|participant|participants|respondent|respondents)\b/.test(t)) return "survey";
+    if (/\b(track|status|progress)\b/.test(t)) return "how";
+    if (/\b(place|placing|book|booking|get started)\b/.test(t)) return "order";
+    if (/\b(order|orders|how|process|work|works)\b/.test(t)) return "how";
+    return null;
+  }
+  function scGuideAsk(){
+    var input = $("sc-guide-input");
+    if (!input) return;
+    var q = input.value;
+    if (!q || !q.trim()) return;
+    input.value = "";
+    scGuideMe(q);
+    var key = scGuideRoute(q);
+    if (key === "support") { scEnterHuman(); return; }
+    scGuideSay(key ? SC_ANSWERS[key] : SC_FALLBACK);
+    scGuideChips(true);
+  }
   function scShow(which){
-    var map = { loading: $("sc-loading"), signin: $("sc-signin"), main: $("sc-main") };
+    var map = { loading: $("sc-loading"), signin: $("sc-signin"), main: $("sc-main"), error: $("sc-error"), guide: $("sc-guide") };
     Object.keys(map).forEach(function(k){ if (map[k]) map[k].hidden = k !== which; });
   }
   function scOpenPanel(){
@@ -2702,20 +3082,41 @@ function init(C){
     if (!panel) return;
     panel.hidden = false;
     if (btn) btn.hidden = true;
-    var session = scSession();
-    if (!session) { scShow("signin"); return; }
+    /* After a handoff the panel stays in human mode: reopening
+       resumes the team thread. Before any handoff, opening shows
+       the automated guide. */
+    if (SC.mode === "human") { scEnterHuman(); return; }
+    scShow("guide");
+    scGuideStart();
+  }
+  /* HANDOFF — the only path into the real support conversation.
+     Nothing before this point writes to the backend: the guide
+     is entirely local. */
+  function scEnterHuman(){
+    SC.mode = "human";
     scShow("loading");
-    var have = SC.convId ? Promise.resolve(SC.convId)
-      : scFind(session).then(function(id){ return id || scCreate(session); });
-    have.then(function(id){
-      SC.convId = id || null;
-      if (!SC.convId) { scShow("signin"); return; }
-      scShow("main");
-      scLoad(session);
-    });
+    scResolveSession().then(function(session){
+      if (!session) { scShow("signin"); return; }
+      SC.session = session;
+      /* A different account than last time starts fresh: the
+         remembered conversation belongs to the previous user. */
+      if (SC.userId !== session.userId) { SC.userId = session.userId; SC.convId = null; }
+      var have = SC.convId ? Promise.resolve(SC.convId)
+        : scFind(session).then(function(id){ return id || scCreate(session); });
+      have.then(function(id){
+        SC.convId = id || null;
+        /* Signed in, but the chat itself could not be opened:
+           say so honestly, with a retry — never show the sign-in
+           prompt to someone who is already signed in. */
+        if (!SC.convId) { scShow("error"); return; }
+        var hov = $("sc-handover"); if (hov) hov.hidden = false;
+        scShow("main");
+        scLoad(session);
+      }).catch(function(){ scShow("error"); });
+    }).catch(function(){ scShow("error"); });
   }
   function scSend(){
-    var session = scSession();
+    var session = SC.session || scSession();
     var input = $("sc-input"), note = $("sc-note");
     if (!session || !SC.convId || !input) return;
     var body = input.value;
@@ -2735,8 +3136,24 @@ function init(C){
     });
   }
   (function(){
-    var openBtn = $("sc-open"), closeBtn = $("sc-close"), sendBtn = $("sc-send"), input = $("sc-input");
+    var openBtn = $("sc-open"), closeBtn = $("sc-close"), sendBtn = $("sc-send"), input = $("sc-input"),
+      retryBtn = $("sc-retry"), gSend = $("sc-guide-send"), gInput = $("sc-guide-input"),
+      backBtn = $("sc-back"), gList = $("sc-guide-list");
     if (openBtn) openBtn.addEventListener("click", scOpenPanel);
+    if (retryBtn) retryBtn.addEventListener("click", scEnterHuman);
+    if (gSend) gSend.addEventListener("click", scGuideAsk);
+    if (gInput) gInput.addEventListener("keydown", function(e){ if (e.key === "Enter") scGuideAsk(); });
+    if (backBtn) backBtn.addEventListener("click", function(){
+      SC.mode = "guide";
+      scShow("guide");
+      scGuideChips(true);
+    });
+    if (gList) gList.addEventListener("click", function(e){
+      var a = e.target && e.target.closest ? e.target.closest("[data-sc-request]") : null;
+      if (!a) return;
+      var p = $("sc-panel"); if (p) p.hidden = true;
+      if (openBtn) openBtn.hidden = false;
+    });
     if (closeBtn) closeBtn.addEventListener("click", function(){
       var panel = $("sc-panel");
       if (panel) panel.hidden = true;
@@ -2868,6 +3285,49 @@ function init(C){
     }).catch(function(){ noteEl.textContent = "PayPal couldn't load just now — please try again."; });
   }
 
+  /* ---------- revision requests (free fixes on completed orders) ----------
+     A revision is not a change. A revision fixes the delivered
+     work so it meets the client's ORIGINAL instructions — free,
+     and with no cap. Changing the instructions themselves stays
+     a priced change request (migration 013, above). The client
+     asks on a COMPLETED order; the database reopens the order
+     (completed -> in_progress, migration 014's trigger), the
+     claiming writer uploads revised files through the job's
+     normal file area and delivers the revision, and the job
+     completes again. Revision attachments ride the revision
+     form — the one exception to a completed order's closed
+     uploads — and the writer sees them immediately: they are
+     the work. Notes are contact-redacted before they are
+     stored, like every other cross-party text. (REV_LINE itself
+     is defined with the My orders section above, which renders
+     first.) */
+  function revList(session, requestId){
+    return jbFetch("revision_requests?select=id,request_id,note,status,created_at,delivered_at&request_id=eq." +
+      encodeURIComponent(requestId) + "&order=created_at.asc", session)
+      .then(function(rows){ return Array.isArray(rows) ? rows : []; })
+      .catch(function(){ return []; });
+  }
+  function revPatch(session, id, filters, body){
+    var headers = sbHeaders(session); headers["Prefer"] = "return=representation";
+    return fetch(SB.url + "/rest/v1/revision_requests?id=eq." + encodeURIComponent(id) + (filters || ""),
+      { method: "PATCH", headers: headers, body: JSON.stringify(body) })
+      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  }
+
+  /* ---------- cancellation requests (migration 015) ----------
+     One read serves both sides: RLS returns the client's own
+     rows in My orders, and the claiming writer's rows on their
+     jobs (the writer sees THAT a request exists and its state —
+     the decision itself is the team's, and the writer takes no
+     part in it). The client's direct, pre-claim cancel is a
+     plain requests update and never touches this table. */
+  function cxlList(session, requestId){
+    return jbFetch("cancellation_requests?select=id,request_id,note,status,created_at,decided_at&request_id=eq." +
+      encodeURIComponent(requestId) + "&order=created_at.asc", session)
+      .then(function(rows){ return Array.isArray(rows) ? rows : []; })
+      .catch(function(){ return []; });
+  }
+
   /* ---------- jobs dashboard (writers) ----------
      A request becomes a JOB only when its payment is verified
      (migration 008): the job_board view then exposes it — work
@@ -2931,7 +3391,10 @@ function init(C){
     var meta = [cat, row.academic_level, row.deadline ? "Deadline: " + row.deadline : ""].filter(Boolean).join(" · ");
     var pay = jbPayLine(row);
     var done = row.status === "completed";
-    var right = done
+    var cancelled = row.status === "cancelled";
+    var right = cancelled
+      ? '<span class="note" style="font-weight:600">Cancelled</span>'
+      : done
       ? '<span class="note" style="font-weight:600">Completed</span>'
       : '<span style="text-align:right"><span class="note" style="font-weight:600">In progress</span><br>' +
         '<button class="btn btn-grad" type="button" data-complete="' + esc(row.id) + '" style="margin-top:8px">Mark as completed</button></span>';
@@ -2942,13 +3405,15 @@ function init(C){
       : "";
     var files = '<div style="margin-top:10px"><div class="note" style="font-weight:600">Files for this job</div>' +
       '<div data-job-files="' + esc(row.id) + '"></div>' +
-      (done ? "" :
+      (done || cancelled ? "" :
         '<label class="note" style="display:block;margin-top:8px">Add a deliverable' +
         '<input type="file" data-job-upload="' + esc(row.id) + '" style="display:block;margin-top:4px"></label>' +
         '<p class="note" style="margin-top:4px">' + FX_NOTICE + "</p>") +
       "</div>" +
+      '<div data-job-cancels="' + esc(row.id) + '"></div>' +
+      '<div data-job-revisions="' + esc(row.id) + '"></div>' +
       '<div data-job-changes="' + esc(row.id) + '"></div>' +
-      chatBlockHtml("writer", row.id);
+      chatBlockHtml("writer", row.id, null, false, cancelled);
     return '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)">' +
       '<div style="flex:1;min-width:240px"><b>' + esc(row.subject || cat || "Request") + '</b><div class="note">' + esc(meta) + "</div>" +
       (pay ? '<div class="note" style="font-weight:600">' + esc(pay) + "</div>" : "") + instructions + files + "</div>" +
@@ -2959,10 +3424,14 @@ function init(C){
      — the writer sees their quote and their pay, never the
      platform fee or the client's total. Delivered changes appear
      as dated entries under the job's instructions. */
-  function jbChangeHtml(c){
+  function jbChangeHtml(c, frozen){
     var head = '<div style="padding:6px 0;border-top:1px dashed var(--border)">';
     var note = '<div style="white-space:pre-line;margin-top:2px">' + esc(redactContacts(c.note || "").text) + "</div>";
     if (c.status === "pending_quote") {
+      if (frozen) {
+        return head + '<div class="note" style="font-weight:600">Change requested ' + esc(chgDate(c.created_at)) +
+          "</div>" + note + "</div>";
+      }
       return head + '<div class="note" style="font-weight:600">Change requested ' + esc(chgDate(c.created_at)) +
         " — quote your price for this extra work</div>" + note +
         '<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center">' +
@@ -2986,6 +3455,43 @@ function init(C){
       rejected_by_admin: "This change wasn't approved", cancelled: "The client cancelled this change" }[c.status] || c.status;
     return head + '<div class="note">' + esc(label) + "</div>" + note + "</div>";
   }
+  /* The writer's revision view (migration 014): an open
+     revision is work, shown prominently — the note, its files
+     (visible immediately, unlike change files), and the Deliver
+     action. Delivered revisions stay as dated entries. */
+  function jbRevisionHtml(rv, row){
+    var head = '<div style="padding:6px 0;border-top:1px dashed var(--border)">';
+    var note = '<div style="white-space:pre-line;margin-top:2px">' + esc(redactContacts(rv.note || "").text) + "</div>";
+    if (rv.status === "open") {
+      if (row.status === "cancelled") {
+        return head + '<div class="note" style="font-weight:600">Revision requested ' + esc(chgDate(rv.created_at)) +
+          "</div>" + note + '<div data-rev-files="' + esc(rv.id) + '"></div></div>';
+      }
+      return head + '<div class="note" style="font-weight:600">Revision requested ' + esc(chgDate(rv.created_at)) +
+        " — please revise this work against the original instructions</div>" + note +
+        '<div data-rev-files="' + esc(rv.id) + '"></div>' +
+        '<p class="note" style="margin-top:6px">Upload the revised files under “Files for this job” above, then deliver the revision.</p>' +
+        '<button class="btn btn-grad" type="button" data-rev-deliver="' + esc(rv.id) + '" data-rev-job="' + esc(row.id) + '" style="margin-top:6px">Deliver revision</button></div>';
+    }
+    return head + '<div class="note">Revision delivered ' + esc(chgDate(rv.delivered_at)) +
+      " (requested " + esc(chgDate(rv.created_at)) + ")</div>" + note + "</div>";
+  }
+  function jbRenderRevisions(session, row){
+    var container = $("myJobsList").querySelector('[data-job-revisions="' + row.id + '"]');
+    if (!container) return Promise.resolve();
+    return revList(session, row.id).then(function(revisions){
+      if (!revisions.length) { container.innerHTML = ""; return; }
+      container.innerHTML = '<div class="note" style="font-weight:600;margin-top:10px">Revisions</div>' +
+        revisions.map(function(rv){ return jbRevisionHtml(rv, row); }).join("");
+      revisions.forEach(function(rv){
+        if (rv.status !== "open") return;
+        var fc = container.querySelector('[data-rev-files="' + rv.id + '"]');
+        if (fc) fxRenderInto(fc, session, row.id,
+          function(f){ return f.user_id === row.user_id ? "From the client" : "From you"; },
+          function(f){ return f.revision_request_id === rv.id; });
+      });
+    });
+  }
   function jbRenderChanges(session, row){
     var container = $("myJobsList").querySelector('[data-job-changes="' + row.id + '"]');
     return chgListWriter(session, row.id).then(function(changes){
@@ -2993,9 +3499,25 @@ function init(C){
       changes.forEach(function(c){ JB.changeStatus[c.id] = c.status; });
       if (container && changes.length) {
         container.innerHTML = '<div class="note" style="font-weight:600;margin-top:10px">Change requests</div>' +
-          changes.map(jbChangeHtml).join("");
+          changes.map(function(c){ return jbChangeHtml(c, row.status === "cancelled"); }).join("");
       }
       return changes;
+    });
+  }
+  /* The writer's cancellation view (migration 015): a neutral
+     notice while a request is pending — the decision is the
+     team's, not the writer's, so there is nothing to act on.
+     A decided request needs no notice here: an approval cancels
+     the job (the row itself shows Cancelled), a rejection just
+     lets the work continue. */
+  function jbRenderCancels(session, row){
+    var container = $("myJobsList").querySelector('[data-job-cancels="' + row.id + '"]');
+    if (!container) return Promise.resolve();
+    return cxlList(session, row.id).then(function(cancels){
+      var pending = cancels.some(function(c){ return c.status === "pending"; });
+      container.innerHTML = pending
+        ? '<div class="note" style="margin-top:10px;font-weight:600">The client has asked to cancel this order — the StudyHuman team is deciding.</div>'
+        : "";
     });
   }
   function jbShowMain(show){
@@ -3016,6 +3538,8 @@ function init(C){
         $("myJobsList").innerHTML = list.map(jbMineRow).join("");
         $("myJobsEmpty").style.display = list.length ? "none" : "";
         list.forEach(function(row){
+          jbRenderCancels(session, row);
+          jbRenderRevisions(session, row);
           /* Changes load first: their delivery status decides
              which change files the writer may see (files of an
              undelivered change stay hidden — migration 013). */
@@ -3159,6 +3683,39 @@ function init(C){
       .catch(function(){
         $("jobsMsg").textContent = "We couldn't mark that job as completed just now — please try again.";
         btn.disabled = false; btn.textContent = "Mark as completed";
+      });
+  });
+  /* Delivering a revision (migration 014): the revision row
+     moves open -> delivered (the guard trigger stamps
+     delivered_at and freezes everything else), then the job
+     completes again through the same narrow filtered update as
+     "Mark as completed" — migration 010's completion path,
+     unchanged. */
+  $("myJobsList").addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("[data-rev-deliver]") : null;
+    if (!btn || !JB.helperId) return;
+    var session = sbStoredSession();
+    if (!session) { jbShowMain(false); return; }
+    var revId = btn.getAttribute("data-rev-deliver");
+    var jobId = btn.getAttribute("data-rev-job");
+    if (!jobId) return;
+    btn.disabled = true; btn.textContent = "Delivering…";
+    revPatch(session, revId, "&status=eq.open", { status: "delivered" })
+      .then(function(rows){
+        if (!rows || !rows.length) throw new Error("moved on");
+        var headers = sbHeaders(session); headers["Prefer"] = "return=representation";
+        return fetch(SB.url + "/rest/v1/requests?id=eq." + encodeURIComponent(jobId) +
+            "&claimed_by=eq." + encodeURIComponent(JB.helperId) + "&status=eq.in_progress",
+          { method: "PATCH", headers: headers, body: JSON.stringify({ status: "completed" }) })
+          .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+      })
+      .then(function(){
+        $("jobsMsg").textContent = "Revision delivered — the job is completed again.";
+        jbLoadLists(session);
+      })
+      .catch(function(){
+        $("jobsMsg").textContent = "That revision couldn't be delivered just now — please try again.";
+        btn.disabled = false; btn.textContent = "Deliver revision";
       });
   });
   window.addEventListener("hashchange", function(){
