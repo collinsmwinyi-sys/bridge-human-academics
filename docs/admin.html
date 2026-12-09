@@ -113,7 +113,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
 <header class="top"><div class="wrap">
   <span class="badge">StudyHuman Control Panel</span>
   <h1 style="margin-top:14px">Edit your website — no code needed</h1>
-  <p>Everything on the StudyHuman homepage — text, prices, services, helpers, FAQs — comes from one file: <b style="color:#fff">content.json</b>. Edit it here in plain forms, preview your changes, then publish in three steps.</p>
+  <p>Everything on the StudyHuman homepage — text, prices, services, experts, FAQs — comes from one file: <b style="color:#fff">content.json</b>. Edit it here in plain forms, preview your changes, then publish in three steps.</p>
   <div class="authbar" id="authBar" hidden>
     <span class="who" id="authIdentity"></span>
     <button class="btn btn-outline btn-small" id="btnSignOut" type="button">Sign out</button>
@@ -126,7 +126,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
 
   <div class="card" id="gateCard" hidden>
     <h2>Admin sign in</h2>
-    <p class="sub">This control panel is restricted to StudyHuman admins. Sign in with your StudyHuman account to continue. There is no separate admin sign-up — use the account you registered with on the StudyHuman website.</p>
+    <p class="sub">This control panel is restricted to the StudyHuman team — the owner and staff. Sign in with your StudyHuman account to continue. There is no separate admin sign-up — use the account you registered with on the StudyHuman website.</p>
     <div id="gateNoConfig" hidden>
       <div class="gate-err show">Backend not configured in this panel — set the Connections values first, so the panel knows which StudyHuman backend to sign you in against.</div>
       <div class="fgrid">
@@ -147,6 +147,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
     </form>
   </div>
 
+  <div class="card" id="blockedCard" hidden>
+    <h2>This panel is for the StudyHuman team</h2>
+    <p class="sub">You're signed in, but this account isn't the owner or a staff member, so the control panel stays closed and no data is shown. If you help run StudyHuman, ask the owner to add you as staff (Team section of this panel). Otherwise, please sign out.</p>
+    <div style="margin-top:14px"><button class="btn btn-outline" id="btnBlockedSignOut" type="button">Sign out</button></div>
+  </div>
+
   <div class="card" id="loaderCard" hidden>
     <h2>First, load the current content</h2>
     <p class="sub">If this panel was opened from the live website, the content loads automatically. If it didn't (for example you opened the file straight from your computer), pick the <b>content.json</b> file here instead.</p>
@@ -158,9 +164,36 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
   </div>
 
   <div id="editor" hidden>
+    <div class="card" id="teamCard" hidden>
+      <h2>Team</h2>
+      <p class="sub">Owner only. Staff can do everything in this panel except team management, site prices and payment settings — those stay with you. A staff member must already have a StudyHuman account: ask them to sign up on the website first, then add them by the email they used.</p>
+      <div id="teamList"><p class="sub">Loading…</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px">
+        <div>
+          <label class="flabel" for="teamEmail">Add staff by email</label>
+          <input id="teamEmail" type="email" placeholder="teammate@example.com" autocomplete="off">
+        </div>
+        <button class="btn btn-grad" id="btnTeamAdd" type="button">Add staff</button>
+        <button class="btn btn-outline" id="btnTeamRefresh" type="button">Refresh</button>
+      </div>
+      <p class="gate-note" id="teamMsg" role="status"></p>
+    </div>
+
+    <div class="card" id="writersCard">
+      <h2>Experts</h2>
+      <p class="sub">Expert applications and approvals — an operations job for the whole team, not owner-only. Approving an expert does both halves of approval: their expert profile is marked verified <b>and</b> their account is given the expert role, so they can see and claim paid jobs. If they already have the expert role, only the verification half runs.</p>
+      <h3>Waiting for approval</h3>
+      <div id="writersPendingList"><p class="sub">Loading…</p></div>
+      <h3 style="margin-top:16px">Approved experts</h3>
+      <div id="writersApprovedList"><p class="sub">Loading…</p></div>
+      <div style="margin-top:12px"><button class="btn btn-outline" id="btnWritersRefresh" type="button">Refresh</button></div>
+      <p class="gate-note" id="writersMsg" role="status"></p>
+      <div id="writerThread" style="margin-top:12px"></div>
+    </div>
+
     <div class="card" id="changeRequestsCard">
       <h2>Change requests</h2>
-      <p class="sub">Priced scope changes on orders where work has started. The writer quotes their price; you may reduce the writer's pay, then add the platform fee on top — the client pays the final price, the writer only ever sees their own pay. Approving shows the price to the client; the change is delivered to the writer when their payment verifies.</p>
+      <p class="sub">Priced scope changes on orders where work has started. The expert quotes their price; you may reduce the expert's pay, then add the platform fee on top — the client pays the final price, the expert only ever sees their own pay. Approving shows the price to the client; the change is delivered to the expert when their payment verifies.</p>
       <div id="changeRequestsList"><p class="sub">Loading…</p></div>
       <div style="margin-top:12px"><button class="btn btn-outline" id="btnChgRefresh" type="button">Refresh</button></div>
       <p class="gate-note" id="changeRequestsMsg" role="status"></p>
@@ -168,7 +201,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
 
     <div class="card" id="cancellationsCard">
       <h2>Cancellations</h2>
-      <p class="sub">Cancellation requests on orders where work has started — the client asked, and the decision is yours. Approving cancels the order (the writer sees it as cancelled). Paid cancellations are refunded manually from PayPal — nothing here refunds automatically, and no refund amount or timing is promised to the client.</p>
+      <p class="sub">Cancellation requests on orders where work has started — the client asked, and the decision is yours. Approving cancels the order (the expert sees it as cancelled). Paid cancellations are refunded manually from PayPal — nothing here refunds automatically, and no refund amount or timing is promised to the client.</p>
       <div id="cancellationsList"><p class="sub">Loading…</p></div>
       <h3 style="margin-top:16px">Cancelled paid orders — check refunds</h3>
       <p class="sub">Orders that were cancelled after a verified payment. Check each one against PayPal and refund manually where it's due.</p>
@@ -177,16 +210,29 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
       <p class="gate-note" id="cancellationsMsg" role="status"></p>
     </div>
 
+    <div class="card" id="payoutsCard">
+      <h2>Payouts</h2>
+      <p class="sub">Expert pay is released every two weeks, for work the client has accepted (their 30% of each order, plus their pay for delivered changes). The whole team can see the run; only the owner can release a payout. Releasing records the payout here — the money itself is sent by the owner through the usual payment route, like refunds.</p>
+      <div id="payoutsList"><p class="sub">Loading…</p></div>
+      <h3 style="margin-top:16px">Payout history</h3>
+      <div id="payoutsHistory"><p class="sub">Loading…</p></div>
+      <div style="margin-top:12px"><button class="btn btn-outline" id="btnPayoutsRefresh" type="button">Refresh</button></div>
+      <p class="gate-note" id="payoutsMsg" role="status"></p>
+    </div>
+
     <div class="card" id="supportChatsCard">
       <h2>Support chats</h2>
       <p class="sub">Homepage “Chat with us” conversations — separate from order chats, which live on the orders themselves. You reply as the StudyHuman team; the visitor never sees your name or email.</p>
       <div id="supportChatsList"><p class="sub">Loading…</p></div>
       <div id="supportThread" style="margin-top:12px"></div>
+      <h3 style="margin-top:16px">Expert chats</h3>
+      <p class="sub">Private threads between the team and individual experts — started with the Message button in the Experts card. The expert sees your messages as from the StudyHuman team; clients never see these threads.</p>
+      <div id="writerChatsList"><p class="sub">Loading…</p></div>
       <div style="margin-top:12px"><button class="btn btn-outline" id="btnScRefresh" type="button">Refresh</button></div>
       <p class="gate-note" id="supportChatsMsg" role="status"></p>
     </div>
 
-    <div class="card">
+    <div class="card" id="publishingCard">
       <h2>How publishing works</h2>
       <p class="sub">This panel can't write to GitHub directly, so publishing is a quick download-and-paste:</p>
       <div class="steps">
@@ -197,14 +243,14 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
       <p class="live-note">⏱ <b>Your changes go live about 1 minute after committing</b> — refresh the website to see them. Nothing here changes the live site until you commit.</p>
     </div>
 
-    <div class="layout">
+    <div class="layout" id="contentLayout">
       <div>
         <div class="card">
           <h2>Basics</h2>
           <p class="sub">The enquiry inbox and the referral banner at the very top of the site.</p>
           <div class="fgrid">
             <div><label class="flabel" for="f-email">Contact email (shown in the site footer)</label><input id="f-email" type="email" data-bind="contactEmail"></div>
-            <div><label class="flabel" for="f-banner">Banner text</label><input id="f-banner" data-bind="bannerText"></div>
+            <div><label class="flabel" for="f-banner">Banner text</label><input id="f-banner" spellcheck="true" data-bind="bannerText"></div>
           </div>
         </div>
 
@@ -230,11 +276,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
           <h2>Hero (top of the homepage)</h2>
           <p class="sub">The big headline area visitors see first.</p>
           <div class="fgrid">
-            <div><label class="flabel" for="f-hbadge">Badge</label><input id="f-hbadge" data-bind="hero.badge"></div>
-            <div><label class="flabel" for="f-htop">Headline — first line</label><input id="f-htop" data-bind="hero.headlineTop"></div>
-            <div><label class="flabel" for="f-hem">Headline — highlighted line</label><input id="f-hem" data-bind="hero.headlineEm"></div>
+            <div><label class="flabel" for="f-hbadge">Badge</label><input id="f-hbadge" spellcheck="true" data-bind="hero.badge"></div>
+            <div><label class="flabel" for="f-htop">Headline — first line</label><input id="f-htop" spellcheck="true" data-bind="hero.headlineTop"></div>
+            <div><label class="flabel" for="f-hem">Headline — highlighted line</label><input id="f-hem" spellcheck="true" data-bind="hero.headlineEm"></div>
           </div>
-          <div style="margin-top:16px"><label class="flabel" for="f-hlede">Intro paragraph</label><textarea id="f-hlede" rows="3" data-bind="hero.lede"></textarea></div>
+          <div style="margin-top:16px"><label class="flabel" for="f-hlede">Intro paragraph</label><textarea id="f-hlede" rows="3" spellcheck="true" data-bind="hero.lede"></textarea></div>
         </div>
 
         <div class="card">
@@ -259,10 +305,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
         </div>
 
         <div class="card">
-          <h2>Helpers</h2>
-          <p class="sub">The spotlight helpers. Tags are separated by commas.</p>
+          <h2>Experts</h2>
+          <p class="sub">The spotlight experts. Tags are separated by commas.</p>
           <div id="helperList"></div>
-          <button class="btn btn-outline btn-small" type="button" data-add="helpers">+ Add helper</button>
+          <button class="btn btn-outline btn-small" type="button" data-add="helpers">+ Add expert</button>
         </div>
 
         <div class="card">
@@ -329,9 +375,9 @@ function field(labelText, input){
   lab.htmlFor = input.id; wrap.appendChild(lab); wrap.appendChild(input);
   return wrap;
 }
-function textInput(val){ var i = document.createElement("input"); i.value = val == null ? "" : String(val); return i; }
+function textInput(val){ var i = document.createElement("input"); i.setAttribute("spellcheck", "true"); i.value = val == null ? "" : String(val); return i; }
 function numInput(val){ var i = document.createElement("input"); i.type = "number"; i.step = "any"; i.min = "0"; i.value = val == null ? "" : String(val); return i; }
-function areaInput(val, rows){ var t = document.createElement("textarea"); t.rows = rows || 2; t.value = val == null ? "" : String(val); return t; }
+function areaInput(val, rows){ var t = document.createElement("textarea"); t.setAttribute("spellcheck", "true"); t.rows = rows || 2; t.value = val == null ? "" : String(val); return t; }
 function rowShell(title, onRemove){
   var box = el("div", "row-item"), head = el("div", "row-head");
   head.appendChild(el("b", null, title));
@@ -459,7 +505,7 @@ function buildSvcCards(){
 function buildHelpers(){
   var host = $("helperList"); host.innerHTML = "";
   D.helpers.forEach(function(h, i){
-    var box = rowShell("Helper " + (i + 1), function(){ D.helpers.splice(i, 1); buildHelpers(); renderPreview(); });
+    var box = rowShell("Expert " + (i + 1), function(){ D.helpers.splice(i, 1); buildHelpers(); renderPreview(); });
     var g = grid();
     g.appendChild(field("Name", wire(textInput(h.name), null, function(inp){ h.name = inp.value; })));
     g.appendChild(field("Role / credentials", wire(textInput(h.role), null, function(inp){ h.role = inp.value; })));
@@ -502,7 +548,7 @@ var BLANKS = {
   stats: function(){ return { value: "0", label: "New stat" }; },
   calcServices: function(){ return { name: "New service", base: 10, unit: "pages" }; },
   services: function(){ return { icon: "📘", title: "New service", blurb: "Describe this service." }; },
-  helpers: function(){ return { name: "New Helper", role: "Qualification · Subject", tags: [] }; },
+  helpers: function(){ return { name: "New Expert", role: "Qualification · Subject", tags: [] }; },
   faqs: function(){ return { q: "New question?", a: "Answer." }; },
   testimonials: function(){ return { q: "A kind quote.", a: "Name, Level, Country" }; }
 };
@@ -606,7 +652,7 @@ $("filePick").addEventListener("change", function(){
    never the password. */
 var ADMIN_SESSION_KEY = "studyhuman_admin_session_v1";
 var ADMIN_BACKEND_KEY = "studyhuman_admin_backend_v1";
-var GATE = { config: null, contentData: null, session: null };
+var GATE = { config: null, contentData: null, session: null, role: null };
 
 function gateErr(msg){
   var e = $("gateErr");
@@ -688,7 +734,9 @@ function renderGateConfig(){
 }
 function lockPanel(){
   GATE.session = null;
+  GATE.role = null;
   $("gateCard").hidden = false;
+  $("blockedCard").hidden = true;
   $("loaderCard").hidden = true;
   $("editor").hidden = true;
   $("dock").hidden = true;
@@ -698,21 +746,71 @@ function lockPanel(){
   var pw = $("gatePassword"); if (pw) pw.value = "";
   renderGateConfig();
 }
+/* ---------- team roles (migration 017) ----------
+   Sign-in alone no longer opens this panel: the caller's own
+   profile role decides. 'admin' (the owner) sees everything,
+   including Team, the content editor, prices and Connections.
+   'staff' sees the operations sections only — Team, the
+   publishing steps, the content/pricing/payment editors and
+   the download dock stay hidden (and the database refuses
+   those writes for staff anyway; hiding is not the security).
+   Any other role gets the team-only blocked state, no data. */
+function loadOwnRole(){
+  if (!GATE.session || !GATE.config || !GATE.session.userId) return Promise.resolve(null);
+  return adminRest("profiles?select=id,role&id=eq." + encodeURIComponent(GATE.session.userId))
+    .then(function(rows){ var p = rows && rows[0]; return p ? String(p.role || "") : null; })
+    .catch(function(){ return null; });
+}
+function applyRoleVisibility(){
+  var admin = GATE.role === "admin";
+  $("teamCard").hidden = !admin;
+  $("publishingCard").hidden = !admin;
+  $("contentLayout").hidden = !admin;
+  if (!admin) { $("dock").hidden = true; $("btnDownload").disabled = true; }
+}
+function showTeamBlocked(){
+  $("gateCard").hidden = true;
+  $("loaderCard").hidden = true;
+  $("editor").hidden = true;
+  $("dock").hidden = true;
+  $("authBar").hidden = false;
+  $("blockedCard").hidden = false;
+}
 function unlockPanel(session){
   GATE.session = session;
+  GATE.role = null;
   $("gateCard").hidden = true;
+  $("blockedCard").hidden = true;
   $("authBar").hidden = false;
   var who = $("authIdentity");
   who.textContent = "";
   who.appendChild(document.createTextNode("Signed in as "));
   who.appendChild(el("b", null, session.email));
-  $("dock").hidden = false;
-  if (D) { $("editor").hidden = false; $("btnDownload").disabled = false; }
-  else if (GATE.contentData) { startEditing(GATE.contentData, "content.json from the website"); }
-  else { $("loaderCard").hidden = false; }
-  loadAdminChanges();
-  loadAdminCancellations();
-  loadAdminSupportChats();
+  loadOwnRole().then(function(role){
+    GATE.role = role;
+    if (role !== "admin" && role !== "staff") { showTeamBlocked(); return; }
+    who.appendChild(document.createTextNode(role === "admin" ? " · Owner" : " · Staff"));
+    applyRoleVisibility();
+    if (role === "admin") {
+      $("dock").hidden = false;
+      if (D) { $("editor").hidden = false; $("btnDownload").disabled = false; }
+      else if (GATE.contentData) { startEditing(GATE.contentData, "content.json from the website"); }
+      else { $("loaderCard").hidden = false; }
+      loadAdminTeam();
+    } else {
+      /* Staff: the operations cards live in #editor — show it
+         directly, without loading the content editor at all. */
+      $("editor").hidden = false;
+      $("loaderCard").hidden = true;
+      $("dock").hidden = true;
+    }
+    loadAdminChanges();
+    loadAdminCancellations();
+    loadAdminPayouts();
+    loadAdminSupportChats();
+    loadAdminWriterChats();
+    loadAdminWriters();
+  });
 }
 
 /* ---------- change requests (admin pricing, migration 013) ----------
@@ -727,9 +825,30 @@ function adminRest(path, opts){
   var headers = { "apikey": GATE.config.anonKey, "Content-Type": "application/json",
     "Authorization": "Bearer " + GATE.session.accessToken };
   if (opts.method === "PATCH") headers["Prefer"] = "return=representation";
+  if (opts.prefer) headers["Prefer"] = opts.prefer;
   return fetch(GATE.config.url + "/rest/v1/" + path, { method: opts.method || "GET",
       headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined })
     .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json().catch(function(){ return []; }); });
+}
+/* Asks notify-client to send one of the expert-event emails
+   (migration 019's family in the function): the cancellation
+   decision and the payout release are announced from here, and
+   the first team message in an expert thread is announced from
+   the thread's send. Fire-and-forget, exactly like the site:
+   only a reference crosses the wire, the function validates
+   the caller and the record's state server-side, and the
+   in-app copy of the event is written by the database itself
+   (triggers / release_payout), so the expert's Updates feed is
+   complete even when email is off. */
+function adminNotifyExpert(payload){
+  if (!GATE.config || !GATE.session || !payload) return;
+  try {
+    fetch(GATE.config.url + "/functions/v1/notify-client", { method: "POST",
+        headers: { "apikey": GATE.config.anonKey, "Content-Type": "application/json",
+          "Authorization": "Bearer " + GATE.session.accessToken },
+        body: JSON.stringify(payload) })
+      .catch(function(){ /* email is best-effort */ });
+  } catch (e) { /* email is best-effort */ }
 }
 function chgMoney(n){ return n == null ? "—" : "$" + Number(n).toFixed(2); }
 function loadAdminChanges(){
@@ -750,8 +869,8 @@ function loadAdminChanges(){
         var note = el("p", null, c.note || "");
         note.style.cssText = "white-space:pre-line;margin-top:4px";
         box.appendChild(title); box.appendChild(note);
-        var figures = el("p", "sub", "Writer quoted: " + chgMoney(c.writer_quote) +
-          " · Writer pay: " + chgMoney(c.writer_pay) + " · Client price: " + chgMoney(c.final_price));
+        var figures = el("p", "sub", "Expert quoted: " + chgMoney(c.writer_quote) +
+          " · Expert pay: " + chgMoney(c.writer_pay) + " · Client price: " + chgMoney(c.final_price));
         box.appendChild(figures);
         if (c.status === "quoted") {
           var row = document.createElement("div");
@@ -765,7 +884,7 @@ function loadAdminChanges(){
             wrap.appendChild(lab); wrap.appendChild(input);
             return { wrap: wrap, input: input };
           }
-          var payF = field("Writer pay ($)", c.writer_quote);
+          var payF = field("Expert pay ($)", c.writer_quote);
           var finF = field("Final client price ($)", c.writer_quote);
           var approve = el("button", "btn btn-grad", "Approve");
           approve.type = "button";
@@ -773,7 +892,7 @@ function loadAdminChanges(){
           reject.type = "button";
           approve.addEventListener("click", function(){
             var pay = Number(payF.input.value), fin = Number(finF.input.value);
-            if (!(pay >= 0) || !(fin > 0)) { $("changeRequestsMsg").textContent = "Enter the writer pay and a final price above zero."; return; }
+            if (!(pay >= 0) || !(fin > 0)) { $("changeRequestsMsg").textContent = "Enter the expert pay and a final price above zero."; return; }
             adminRest("change_requests?id=eq." + encodeURIComponent(c.id), { method: "PATCH",
                 body: { status: "approved", writer_pay: pay, final_price: fin } })
               .then(function(){ $("changeRequestsMsg").textContent = "Approved — the client now sees the final price."; loadAdminChanges(); })
@@ -793,7 +912,7 @@ function loadAdminChanges(){
       });
     })
     .catch(function(){
-      list.innerHTML = '<p class="sub">Change requests couldn\'t load — this account may not be an admin.</p>';
+      list.innerHTML = '<p class="sub">Change requests couldn\'t load — this account may not be on the StudyHuman team.</p>';
     });
 }
 $("btnChgRefresh").addEventListener("click", loadAdminChanges);
@@ -805,8 +924,12 @@ $("btnChgRefresh").addEventListener("click", loadAdminChanges);
    cancels the order itself (AFTER UPDATE trigger); rejecting
    leaves the order running. Below the decisions, the read-only
    "cancelled paid orders" list is the refund checklist: orders
-   cancelled after a verified payment, for the owner to settle
-   manually in PayPal. No refunds happen here. */
+   cancelled after a verified payment, for the team to settle
+   manually in PayPal. It reads the cancelled_paid_orders view
+   (migration 017) for owner and staff alike — the view is the
+   team's one window onto that list; the payments table itself
+   stays owner-only and is never read here. No refunds happen
+   here. */
 function loadAdminCancellations(){
   var list = $("cancellationsList");
   var paidList = $("cancelledPaidList");
@@ -840,13 +963,19 @@ function loadAdminCancellations(){
         approve.addEventListener("click", function(){
           adminRest("cancellation_requests?id=eq." + encodeURIComponent(c.id), { method: "PATCH",
               body: { status: "approved" } })
-            .then(function(){ $("cancellationsMsg").textContent = "Cancellation approved — the order is cancelled."; loadAdminCancellations(); })
+            .then(function(){
+              adminNotifyExpert({ kind: "cancellation_decided", cancellation_id: c.id });
+              $("cancellationsMsg").textContent = "Cancellation approved — the order is cancelled."; loadAdminCancellations();
+            })
             .catch(function(){ $("cancellationsMsg").textContent = "That approval didn't save — please try again."; });
         });
         reject.addEventListener("click", function(){
           adminRest("cancellation_requests?id=eq." + encodeURIComponent(c.id), { method: "PATCH",
               body: { status: "rejected" } })
-            .then(function(){ $("cancellationsMsg").textContent = "Cancellation rejected — the order continues."; loadAdminCancellations(); })
+            .then(function(){
+              adminNotifyExpert({ kind: "cancellation_decided", cancellation_id: c.id });
+              $("cancellationsMsg").textContent = "Cancellation rejected — the order continues."; loadAdminCancellations();
+            })
             .catch(function(){ $("cancellationsMsg").textContent = "That didn't save — please try again."; });
         });
         row.appendChild(approve); row.appendChild(reject);
@@ -855,33 +984,29 @@ function loadAdminCancellations(){
       });
     })
     .catch(function(){
-      list.innerHTML = '<p class="sub">Cancellation requests couldn\'t load — this account may not be an admin.</p>';
+      list.innerHTML = '<p class="sub">Cancellation requests couldn\'t load — this account may not be on the StudyHuman team.</p>';
     });
-  Promise.all([
-    adminRest("requests?select=id,subject&status=eq.cancelled&order=created_at.desc"),
-    adminRest("payments?select=request_id,amount,status,created_at&status=eq.verified&order=created_at.asc")
-  ]).then(function(res){
-    var reqs = Array.isArray(res[0]) ? res[0] : [];
-    var pays = Array.isArray(res[1]) ? res[1] : [];
-    var firstPay = {};
-    pays.forEach(function(p){
-      if (p.request_id && firstPay[p.request_id] == null) firstPay[p.request_id] = p;
-    });
-    var paidCancelled = reqs.filter(function(r){ return firstPay[r.id]; });
+  /* The refund checklist, from the cancelled_paid_orders view
+     (migration 017) — one code path for owner and staff. The
+     view carries the team gate inside it, so this session only
+     ever sees the rows the team may see; the payments table is
+     never read from the panel. */
+  adminRest("cancelled_paid_orders?select=request_id,subject,service,client_name,amount,currency,payment_created_at,payment_verified_at&order=payment_created_at.desc")
+  .then(function(rows){
+    rows = Array.isArray(rows) ? rows : [];
     if (!paidList) return;
-    if (!paidCancelled.length) { paidList.innerHTML = '<p class="sub">No cancelled orders with a verified payment.</p>'; return; }
+    if (!rows.length) { paidList.innerHTML = '<p class="sub">No cancelled orders with a verified payment.</p>'; return; }
     paidList.innerHTML = "";
-    paidCancelled.forEach(function(r){
-      var p = firstPay[r.id];
+    rows.forEach(function(r){
       var box = document.createElement("div");
       box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
       var title = document.createElement("div");
       title.appendChild(el("b", null, r.subject || "Order"));
       title.appendChild(document.createTextNode(" — cancelled"));
       box.appendChild(title);
-      box.appendChild(el("p", "sub", "Order reference: " + r.id +
-        " · Paid " + chgMoney(p.amount) +
-        (p.created_at ? " on " + new Date(p.created_at).toLocaleDateString() : "")));
+      box.appendChild(el("p", "sub", "Order reference: " + r.request_id +
+        " · Paid " + chgMoney(r.amount) +
+        (r.payment_created_at ? " on " + new Date(r.payment_created_at).toLocaleDateString() : "")));
       paidList.appendChild(box);
     });
   }).catch(function(){
@@ -889,6 +1014,109 @@ function loadAdminCancellations(){
   });
 }
 $("btnCxlRefresh").addEventListener("click", loadAdminCancellations);
+
+/* ---------- payouts (owner releases, migration 020) ----------
+   The run sheet is the expert_payable_jobs view: accepted,
+   unpaid work with its amounts, gated inside the view (the
+   team sees every expert; the view is also what release_payout
+   reads, so what is listed here is exactly what a release
+   would pay). Releasing is one RPC — the database refuses
+   anyone but the owner (is_admin), so the Release buttons are
+   only RENDERED for the owner; staff see the figures and a
+   note. After a release, the expert is told twice: the
+   database writes their Updates feed inside release_payout,
+   and this panel asks notify-client for the email copy. */
+function loadAdminPayouts(){
+  var list = $("payoutsList");
+  var hist = $("payoutsHistory");
+  if (!list || !GATE.session || !GATE.config) return;
+  var owner = GATE.role === "admin";
+  Promise.all([
+    adminRest("expert_payable_jobs?select=helper_id,request_id,change_request_id,kind,subject,amount&order=amount.desc"),
+    adminRest("helpers?select=id,profile_id,display_name"),
+    adminRest("payouts?select=id,helper_id,total_amount,currency,released_at&order=released_at.desc")
+  ]).then(function(res){
+    var rows = Array.isArray(res[0]) ? res[0] : [];
+    var helpers = Array.isArray(res[1]) ? res[1] : [];
+    var history = Array.isArray(res[2]) ? res[2] : [];
+    var nameOf = function(hid){
+      var h = helpers.filter(function(x){ return x.id === hid; })[0];
+      return (h && h.display_name) || "Expert";
+    };
+    var byHelper = {};
+    rows.forEach(function(r){
+      if (!byHelper[r.helper_id]) byHelper[r.helper_id] = { total: 0, jobs: 0, changes: 0 };
+      byHelper[r.helper_id].total += Number(r.amount || 0);
+      if (r.kind === "change") byHelper[r.helper_id].changes++; else byHelper[r.helper_id].jobs++;
+    });
+    var ids = Object.keys(byHelper);
+    list.innerHTML = "";
+    if (!ids.length) {
+      list.innerHTML = '<p class="sub">Nothing waiting — no accepted work is unpaid right now.</p>';
+    }
+    ids.forEach(function(hid){
+      var agg = byHelper[hid];
+      var box = document.createElement("div");
+      box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
+      var title = document.createElement("div");
+      title.appendChild(el("b", null, nameOf(hid)));
+      title.appendChild(document.createTextNode(" — " + chgMoney(agg.total) + " waiting"));
+      box.appendChild(title);
+      var parts = [];
+      if (agg.jobs) parts.push(agg.jobs + (agg.jobs === 1 ? " accepted job" : " accepted jobs"));
+      if (agg.changes) parts.push(agg.changes + (agg.changes === 1 ? " delivered change" : " delivered changes"));
+      box.appendChild(el("p", "sub", parts.join(" · ")));
+      if (owner) {
+        var btn = el("button", "btn btn-grad", "Release payout");
+        btn.type = "button";
+        btn.setAttribute("data-payout-release", hid);
+        btn.style.marginTop = "6px";
+        btn.addEventListener("click", function(){
+          btn.disabled = true;
+          btn.textContent = "Releasing…";
+          adminRest("rpc/release_payout", { method: "POST", body: { p_helper_id: hid } })
+            .then(function(out){
+              var row = Array.isArray(out) ? out[0] : out;
+              if (row && row.payout_id) {
+                adminNotifyExpert({ kind: "payout_released", payout_id: row.payout_id });
+              }
+              $("payoutsMsg").textContent = "Payout released to " + nameOf(hid) +
+                (row && row.total_amount != null ? " — " + chgMoney(row.total_amount) : "") + ".";
+              loadAdminPayouts();
+            })
+            .catch(function(){
+              $("payoutsMsg").textContent = "That release didn't go through — please try again.";
+              btn.disabled = false;
+              btn.textContent = "Release payout";
+            });
+        });
+        box.appendChild(btn);
+      }
+      list.appendChild(box);
+    });
+    if (!owner) {
+      list.appendChild(el("p", "sub", "Only the owner can release payouts."));
+    }
+    hist.innerHTML = "";
+    if (!history.length) {
+      hist.innerHTML = '<p class="sub">No payouts released yet.</p>';
+    }
+    history.forEach(function(p){
+      var box = document.createElement("div");
+      box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
+      var title = document.createElement("div");
+      title.appendChild(el("b", null, nameOf(p.helper_id)));
+      title.appendChild(document.createTextNode(" — " + chgMoney(p.total_amount)));
+      box.appendChild(title);
+      box.appendChild(el("p", "sub", "Released " +
+        (p.released_at ? new Date(p.released_at).toLocaleDateString() : "")));
+      hist.appendChild(box);
+    });
+  }).catch(function(){
+    list.innerHTML = '<p class="sub">Payouts couldn\'t load — this account may not be on the StudyHuman team.</p>';
+  });
+}
+$("btnPayoutsRefresh").addEventListener("click", loadAdminPayouts);
 
 /* ---------- support chats (homepage "Chat with us") ----------
    Support conversations are conversations rows with request_id
@@ -951,7 +1179,7 @@ function loadAdminSupportChats(){
       });
     })
     .catch(function(){
-      list.innerHTML = '<p class="sub">Support chats couldn\'t load — this account may not be an admin.</p>';
+      list.innerHTML = '<p class="sub">Support chats couldn\'t load — this account may not be on the StudyHuman team.</p>';
     });
 }
 function scAdminOpen(c){
@@ -980,6 +1208,7 @@ function scAdminRenderThread(){
       row.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px";
       var input = document.createElement("input");
       input.type = "text"; input.id = "scReplyInput";
+      input.setAttribute("spellcheck", "true");
       input.placeholder = "Reply as the StudyHuman team…";
       input.style.flex = "1";
       var send = el("button", "btn btn-grad", "Send reply");
@@ -1005,7 +1234,379 @@ function scAdminRenderThread(){
     })
     .catch(function(){ wrap.innerHTML = '<p class="sub">This conversation couldn\'t load.</p>'; });
 }
-$("btnScRefresh").addEventListener("click", loadAdminSupportChats);
+$("btnScRefresh").addEventListener("click", function(){
+  loadAdminSupportChats();
+  loadAdminWriterChats();
+});
+
+/* ---------- team management (owner only, migration 017) ----------
+   The Team card is only ever shown to the owner admin, and the
+   database enforces the same line: only an admin's session can
+   set role 'staff' or 'student' (the profile guard raises for
+   everyone else; staff can only approve a student as 'helper').
+   Adding is by email: the person must already have a StudyHuman
+   account — profiles are created at sign-up, so a miss here
+   means "no account yet", never a partial creation. */
+var TEAM = { members: [] };
+function teamMsg(t){ var m = $("teamMsg"); if (m) m.textContent = t || ""; }
+function loadAdminTeam(){
+  var list = $("teamList");
+  if (!list || !GATE.session || !GATE.config || GATE.role !== "admin") return;
+  adminRest("profiles?select=id,email,full_name,role&role=in.(admin,staff)&order=role.asc")
+    .then(function(rows){
+      TEAM.members = Array.isArray(rows) ? rows : [];
+      if (!TEAM.members.length) { list.innerHTML = '<p class="sub">No team members yet.</p>'; return; }
+      list.innerHTML = "";
+      TEAM.members.forEach(function(m){
+        var box = document.createElement("div");
+        box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between";
+        var left = document.createElement("div");
+        left.appendChild(el("b", null, m.full_name || m.email || "Team member"));
+        left.appendChild(document.createTextNode(" — " + (m.email || "") + " · " + m.role));
+        box.appendChild(left);
+        if (m.role === "staff") {
+          var rm = el("button", "btn btn-outline", "Remove staff");
+          rm.type = "button";
+          rm.setAttribute("data-team-remove", m.id);
+          rm.addEventListener("click", function(){ teamRemove(m); });
+          box.appendChild(rm);
+        }
+        list.appendChild(box);
+      });
+    })
+    .catch(function(){
+      list.innerHTML = '<p class="sub">The team list couldn\'t load.</p>';
+    });
+}
+function teamRemove(m){
+  if (GATE.session && m.id === GATE.session.userId) { teamMsg("You can't remove yourself."); return; }
+  if (m.role === "admin") {
+    var admins = TEAM.members.filter(function(x){ return x.role === "admin"; }).length;
+    if (admins <= 1) { teamMsg("That's the last admin — the last admin can't be removed."); return; }
+    teamMsg("Admins aren't removed from this list — only staff are.");
+    return;
+  }
+  adminRest("profiles?id=eq." + encodeURIComponent(m.id), { method: "PATCH", body: { role: "student" } })
+    .then(function(){ teamMsg((m.email || "That person") + " is no longer staff."); loadAdminTeam(); })
+    .catch(function(){ teamMsg("That didn't save — please try again."); });
+}
+function teamAdd(){
+  var email = $("teamEmail").value.trim().toLowerCase();
+  if (!email) { teamMsg("Enter the person's email address."); return; }
+  adminRest("profiles?select=id,email,full_name,role&email=eq." + encodeURIComponent(email))
+    .then(function(rows){
+      var p = rows && rows[0];
+      if (!p) { teamMsg("No account with that email — ask them to sign up first on the StudyHuman website, then add them here."); return undefined; }
+      if (p.role === "admin" || p.role === "staff") { teamMsg((p.email || email) + " is already on the team (" + p.role + ")."); return undefined; }
+      return adminRest("profiles?id=eq." + encodeURIComponent(p.id), { method: "PATCH", body: { role: "staff" } })
+        .then(function(){ teamMsg((p.email || email) + " is now staff."); $("teamEmail").value = ""; loadAdminTeam(); });
+    })
+    .catch(function(){ teamMsg("That didn't save — please try again."); });
+}
+$("btnTeamAdd").addEventListener("click", teamAdd);
+$("btnTeamRefresh").addEventListener("click", loadAdminTeam);
+
+/* ---------- writer approval (operations, migration 017) ----------
+   A writer is approved only when BOTH halves are set — migration
+   008's is_helper() / current_helper_id() require the helpers
+   row's is_verified = true AND the profile's role = 'helper'.
+   Migration 017 lets the whole team make both writes: the
+   helpers row via the widened "Admins can manage helpers"
+   policy, the profile via the profile guard's writer-approval
+   exception backed by the "Staff can approve writers" policy.
+   This card is operations (admin AND staff) — unlike Team
+   above, it is not owner-only. Approval is one-way here: there
+   is deliberately no un-approve button in this build. */
+var WRITERS = { pending: [], approved: [], profiles: {} };
+function writersMsg(t){ var m = $("writersMsg"); if (m) m.textContent = t || ""; }
+function writerName(h, p){
+  return (p && p.full_name) || h.display_name || (p && p.email) || "Expert";
+}
+function loadAdminWriters(){
+  var pend = $("writersPendingList"), appr = $("writersApprovedList");
+  if (!pend || !appr || !GATE.session || !GATE.config) return;
+  adminRest("helpers?select=id,profile_id,display_name,title,bio,specialties,expertise_tags,hourly_rate,response_time,is_verified,created_at&order=created_at.asc")
+    .then(function(rows){
+      rows = Array.isArray(rows) ? rows : [];
+      var ids = [];
+      rows.forEach(function(h){ if (h.profile_id && ids.indexOf(h.profile_id) < 0) ids.push(h.profile_id); });
+      var profilesP = ids.length
+        ? adminRest("profiles?select=id,full_name,email,role&id=in.(" + ids.map(encodeURIComponent).join(",") + ")")
+        : Promise.resolve([]);
+      return profilesP.then(function(profs){
+        var byId = {};
+        (Array.isArray(profs) ? profs : []).forEach(function(p){ byId[p.id] = p; });
+        WRITERS.profiles = byId;
+        WRITERS.pending = rows.filter(function(h){ return !h.is_verified; });
+        WRITERS.approved = rows.filter(function(h){ return h.is_verified; });
+        renderAdminWriters();
+      });
+    })
+    .catch(function(){
+      pend.innerHTML = '<p class="sub">Expert applications couldn\'t load — this account may not be on the StudyHuman team.</p>';
+      appr.innerHTML = "";
+    });
+}
+function renderAdminWriters(){
+  var pend = $("writersPendingList"), appr = $("writersApprovedList");
+  var byId = WRITERS.profiles || {};
+  pend.innerHTML = "";
+  if (!WRITERS.pending.length) {
+    pend.innerHTML = '<p class="sub">No expert applications waiting.</p>';
+  }
+  WRITERS.pending.forEach(function(h){
+    var p = h.profile_id ? byId[h.profile_id] : null;
+    var box = document.createElement("div");
+    box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
+    var head = document.createElement("div");
+    head.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between";
+    var left = document.createElement("div");
+    left.appendChild(el("b", null, writerName(h, p)));
+    if (p && p.email) left.appendChild(document.createTextNode(" — " + p.email));
+    head.appendChild(left);
+    var note = el("p", "gate-note", "");
+    note.setAttribute("data-writer-note", h.id);
+    if (p) {
+      var btn = el("button", "btn btn-grad", "Approve expert");
+      btn.type = "button";
+      btn.setAttribute("data-writer-approve", h.id);
+      btn.addEventListener("click", function(){ writerApprove(h, p, btn, note); });
+      head.appendChild(btn);
+    }
+    box.appendChild(head);
+    var bits = [];
+    if (h.title) bits.push(h.title);
+    if (h.specialties && h.specialties.length) bits.push("Specialties: " + h.specialties.join(", "));
+    if (h.expertise_tags && h.expertise_tags.length) bits.push("Tags: " + h.expertise_tags.join(", "));
+    if (h.hourly_rate != null) bits.push("Rate: $" + Number(h.hourly_rate).toFixed(2) + "/hr");
+    if (h.response_time) bits.push("Responds: " + h.response_time);
+    if (h.created_at) bits.push("Applied: " + String(h.created_at).slice(0, 10));
+    if (bits.length) box.appendChild(el("p", "sub", bits.join(" · ")));
+    if (h.bio) {
+      var bio = el("p", null, h.bio);
+      bio.style.cssText = "white-space:pre-line;margin-top:4px";
+      box.appendChild(bio);
+    }
+    if (!p) {
+      box.appendChild(el("p", "sub", "Account missing — this application has no StudyHuman account attached, so it can't be approved here."));
+    }
+    box.appendChild(note);
+    pend.appendChild(box);
+  });
+  appr.innerHTML = "";
+  if (!WRITERS.approved.length) {
+    appr.innerHTML = '<p class="sub">No approved experts yet.</p>';
+  }
+  WRITERS.approved.forEach(function(h){
+    var p = h.profile_id ? byId[h.profile_id] : null;
+    var row = document.createElement("div");
+    row.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
+    var head = document.createElement("div");
+    head.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between";
+    var left = document.createElement("div");
+    left.appendChild(el("b", null, writerName(h, p)));
+    if (p && p.email) left.appendChild(document.createTextNode(" — " + p.email));
+    else if (!p) left.appendChild(document.createTextNode(" — account missing"));
+    head.appendChild(left);
+    if (p) {
+      /* Team ↔ writer messaging: one private thread per writer,
+         opened (or created) from here — see the WC block below. */
+      var msgBtn = el("button", "btn btn-outline", "Message");
+      msgBtn.type = "button";
+      msgBtn.setAttribute("data-writer-message", h.id);
+      msgBtn.addEventListener("click", function(){ wcOpen(h, p); });
+      head.appendChild(msgBtn);
+    }
+    row.appendChild(head);
+    appr.appendChild(row);
+  });
+}
+function writerApprove(h, p, btn, note){
+  btn.disabled = true;
+  if (note) note.textContent = "Approving…";
+  /* Half 1: verify the helpers row. Half 2: the profile role —
+     skipped when it is already 'helper' (only the verification
+     was outstanding). */
+  adminRest("helpers?id=eq." + encodeURIComponent(h.id), { method: "PATCH", body: { is_verified: true } })
+    .then(function(){
+      if (p.role !== "helper") {
+        return adminRest("profiles?id=eq." + encodeURIComponent(p.id), { method: "PATCH", body: { role: "helper" } });
+      }
+      return undefined;
+    })
+    .then(function(){
+      writersMsg(writerName(h, p) + " is now an approved expert — they can see and claim paid jobs.");
+      loadAdminWriters();
+    })
+    .catch(function(){
+      btn.disabled = false;
+      if (note) note.textContent = "That approval didn't save — please try again.";
+    });
+}
+$("btnWritersRefresh").addEventListener("click", loadAdminWriters);
+
+/* ---------- team ↔ writer chats ----------
+   One private thread per writer, on the SAME conversations /
+   messages tables as every other chat (migrations 001/002).
+   The thread is the row with helper_id = the writer's helpers
+   id and request_id NULL; its student_id is the writer's own
+   profile id (the column is NOT NULL, and the writer IS the
+   participant on their side), and support_admin_id records the
+   team member who first opened it — the whole team shares the
+   one thread. No migration was needed: migration 017's
+   "Admins can manage conversations" (FOR ALL, is_staff) is the
+   team's create/read path, the participant SELECT policy
+   (migration 016, widened in 017) is the writer's read path,
+   and the messages policies (017) carry both sides' sends.
+   The row can never collide with the client support chat: that
+   find requires helper_id IS NULL, and this row has it set.
+   Replies are contact-redacted before they are stored, exactly
+   as in support chats, and the writer sees team messages as
+   from the StudyHuman team — never a staff name. */
+var WC = { activeId: null, writerId: null, helperId: null, writerLabel: "Expert" };
+function wcFindThread(helperId){
+  return adminRest("conversations?select=id,student_id,helper_id,support_admin_id,status,created_at,updated_at&helper_id=eq." + encodeURIComponent(helperId) + "&request_id=is.null&order=created_at.asc&limit=1")
+    .then(function(rows){ return rows && rows[0] ? rows[0] : null; });
+}
+function wcOpen(h, p){
+  if (!h || !p) return;
+  WC.writerId = p.id;
+  WC.helperId = h.id;
+  WC.writerLabel = writerName(h, p);
+  writersMsg("Opening the team chat with " + WC.writerLabel + "…");
+  wcFindThread(h.id)
+    .then(function(c){
+      if (c) return c;
+      return adminRest("conversations", { method: "POST", body: {
+          student_id: p.id, helper_id: h.id, request_id: null,
+          support_admin_id: GATE.session.userId, status: "open" } })
+        .then(function(){ return wcFindThread(h.id); });
+    })
+    .then(function(c){
+      if (!c) { writersMsg("That chat couldn't be opened — please try again."); return; }
+      WC.activeId = c.id;
+      writersMsg("");
+      wcRenderThread();
+      loadAdminWriterChats();
+      var card = $("writersCard");
+      if (card && card.scrollIntoView) card.scrollIntoView();
+    })
+    .catch(function(){ writersMsg("That chat couldn't be opened — please try again."); });
+}
+function wcRenderThread(){
+  var wrap = $("writerThread");
+  if (!wrap || !WC.activeId) return;
+  adminRest("messages?select=id,sender_id,message_body,created_at&conversation_id=eq." + encodeURIComponent(WC.activeId) + "&order=created_at.asc")
+    .then(function(msgs){
+      wrap.innerHTML = "";
+      var head = el("p", "sub", "Team chat with " + WC.writerLabel + " — the expert sees your messages as from the StudyHuman team.");
+      wrap.appendChild(head);
+      var list = Array.isArray(msgs) ? msgs : [];
+      if (!list.length) wrap.appendChild(el("p", "sub", "No messages yet — say hello."));
+      list.forEach(function(m){
+        var fromWriter = m.sender_id === WC.writerId;
+        var line = el("p", null, (fromWriter ? WC.writerLabel : "StudyHuman team") + ": " + redactContacts(m.message_body || "").text);
+        line.style.cssText = "white-space:pre-line;margin-top:4px";
+        wrap.appendChild(line);
+      });
+      var row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px";
+      var input = document.createElement("input");
+      input.type = "text"; input.id = "wcReplyInput";
+      input.setAttribute("spellcheck", "true");
+      input.placeholder = "Message " + WC.writerLabel + " as the StudyHuman team…";
+      input.style.flex = "1";
+      var send = el("button", "btn btn-grad", "Send message");
+      send.type = "button";
+      send.setAttribute("data-wc-send", WC.activeId);
+      send.addEventListener("click", function(){
+        var body = input.value;
+        if (!body || !body.trim()) return;
+        var r = redactContacts(body);
+        adminRest("messages", { method: "POST",
+            body: { conversation_id: WC.activeId, sender_id: GATE.session.userId, message_body: r.text } })
+          .then(function(){
+            /* The expert's email copy for a thread's FIRST
+               message only — the function counts the thread's
+               messages server-side and answers without sending
+               for every later one, so firing on every send is
+               the correct call. */
+            adminNotifyExpert({ kind: "team_message", conversation_id: WC.activeId });
+            writersMsg(r.redactions
+              ? "Sent — contact details were removed from your message."
+              : "Message sent to " + WC.writerLabel + ".");
+            wcRenderThread();
+            loadAdminWriterChats();
+          })
+          .catch(function(){ writersMsg("That message didn't send — please try again."); });
+      });
+      row.appendChild(input); row.appendChild(send);
+      wrap.appendChild(row);
+    })
+    .catch(function(){ wrap.innerHTML = '<p class="sub">This conversation couldn\'t load.</p>'; });
+}
+/* The Expert chats group in the Support chats card: existing
+   writer threads, so a writer's reply is findable without going
+   through the Writers card. Opening one renders the thread in
+   the Writers card (wcOpen scrolls it into view). */
+function loadAdminWriterChats(){
+  var list = $("writerChatsList");
+  if (!list || !GATE.session || !GATE.config) return;
+  adminRest("conversations?select=id,student_id,helper_id,support_admin_id,status,created_at,updated_at&request_id=is.null&helper_id=not.is.null&order=updated_at.desc")
+    .then(function(rows){
+      rows = Array.isArray(rows) ? rows : [];
+      if (!rows.length) { list.innerHTML = '<p class="sub">No expert chats yet — start one with the Message button in the Experts card.</p>'; return; }
+      return adminRest("helpers?select=id,profile_id,display_name")
+        .then(function(helpers){
+          var hById = {};
+          (Array.isArray(helpers) ? helpers : []).forEach(function(h){ hById[h.id] = h; });
+          var ids = [];
+          rows.forEach(function(c){
+            var h = hById[c.helper_id];
+            if (h && h.profile_id && ids.indexOf(h.profile_id) < 0) ids.push(h.profile_id);
+          });
+          var profsP = ids.length
+            ? adminRest("profiles?select=id,full_name,email,role&id=in.(" + ids.map(encodeURIComponent).join(",") + ")")
+            : Promise.resolve([]);
+          return profsP.then(function(profs){
+            var pById = {};
+            (Array.isArray(profs) ? profs : []).forEach(function(p){ pById[p.id] = p; });
+            list.innerHTML = "";
+            rows.forEach(function(c){
+              var h = hById[c.helper_id] || null;
+              var p = h && h.profile_id ? (pById[h.profile_id] || null) : null;
+              var label = h ? writerName(h, p) : "Expert";
+              var box = document.createElement("div");
+              box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
+              box.appendChild(el("b", null, label));
+              box.appendChild(document.createTextNode(" — " + (c.status || "open")));
+              var prev = el("p", "sub", "Loading…");
+              box.appendChild(prev);
+              adminRest("messages?select=sender_id,message_body,created_at&conversation_id=eq." + encodeURIComponent(c.id) + "&order=created_at.desc&limit=1")
+                .then(function(ms){
+                  var m = ms && ms[0];
+                  prev.textContent = m
+                    ? (m.sender_id === c.student_id ? label : "StudyHuman team") + ": " + redactContacts(m.message_body || "").text
+                    : "No messages yet.";
+                })
+                .catch(function(){ prev.textContent = ""; });
+              if (h && p) {
+                var open = el("button", "btn btn-outline", "Open chat");
+                open.type = "button";
+                open.setAttribute("data-wc-open", c.id);
+                open.addEventListener("click", function(){ wcOpen(h, p); });
+                box.appendChild(open);
+              }
+              list.appendChild(box);
+            });
+          });
+        });
+    })
+    .catch(function(){
+      list.innerHTML = '<p class="sub">Expert chats couldn\'t load — this account may not be on the StudyHuman team.</p>';
+    });
+}
+$("btnBlockedSignOut").addEventListener("click", function(){ $("btnSignOut").click(); });
 $("btnGateSaveConn").addEventListener("click", function(){
   var url = trimUrl($("gateSbUrl").value), key = $("gateSbKey").value.trim();
   if (!url || !key) { gateErr("Enter both the Supabase project URL and the anon key to save the connection."); return; }

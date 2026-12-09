@@ -580,7 +580,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
     <nav class="main" aria-label="Main navigation">
       <a href="#home" data-nav="home">Home</a>
       <a href="#services" data-nav="services">Services &amp; Pricing</a>
-      <a href="#helpers" data-nav="helpers">Helpers</a>
+      <a href="#helpers" data-nav="helpers">Experts</a>
       <a href="#writing" data-nav="writing">AI Check &amp; Humanizing</a>
       <a href="#jobs" data-nav="jobs">Jobs</a>
     </nav>
@@ -600,7 +600,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
   <nav id="mobileNav" aria-label="Mobile navigation">
     <a href="#home" data-nav="home">Home</a>
     <a href="#services" data-nav="services">Services &amp; Pricing</a>
-    <a href="#helpers" data-nav="helpers">Helpers</a>
+    <a href="#helpers" data-nav="helpers">Experts</a>
     <a href="#writing" data-nav="writing">AI Check &amp; Humanizing</a>
     <a href="#jobs" data-nav="jobs">Jobs</a>
     <a href="#request" data-nav="request">Request Help</a>
@@ -707,7 +707,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
         <a class="btn btn-grad" href="#services">Estimate Price</a>
         <a class="btn btn-outline" href="#request">Request Human Help</a>
         <a class="btn btn-outline" href="#request" data-preset="survey">Find Survey Participants</a>
-        <a class="btn btn-outline" href="#helpers">Become a Helper</a>
+        <a class="btn btn-outline" href="#helpers">Become an Expert</a>
       </div>
       <p class="note" style="margin-top:20px" id="fcNote"></p>
     </div>
@@ -832,9 +832,9 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
           <div><label class="flabel" for="hp-hourly">Hourly rate (USD)</label><input id="hp-hourly" type="number" min="0" placeholder="e.g. 25"></div>
           <div><label class="flabel" for="hp-project">Project rate (optional)</label><input id="hp-project" type="number" min="0" placeholder="e.g. 150"></div>
         </div>
-        <div style="margin-top:18px"><label class="flabel" for="hp-areas">Areas of expertise</label><input id="hp-areas" placeholder="e.g. Statistics, English Literature, Public Health"></div>
-        <div style="margin-top:18px"><label class="flabel" for="hp-exp">Experience</label><textarea id="hp-exp" rows="4" placeholder="Briefly describe your writing, editing, analysis, or research experience."></textarea></div>
-        <div style="margin-top:18px"><label class="flabel" for="hp-services">Preferred services</label><input id="hp-services" placeholder="e.g. Essay Writing, Editing, Data Analysis"></div>
+        <div style="margin-top:18px"><label class="flabel" for="hp-areas">Areas of expertise</label><input id="hp-areas" spellcheck="true" placeholder="e.g. Statistics, English Literature, Public Health"></div>
+        <div style="margin-top:18px"><label class="flabel" for="hp-exp">Experience</label><textarea id="hp-exp" rows="4" spellcheck="true" placeholder="Briefly describe your writing, editing, analysis, or research experience."></textarea></div>
+        <div style="margin-top:18px"><label class="flabel" for="hp-services">Preferred services</label><input id="hp-services" spellcheck="true" placeholder="e.g. Essay Writing, Editing, Data Analysis"></div>
         <p class="hint" style="margin-top:14px">CV / resume: keep it ready — we will ask for it when your application is reviewed.</p>
         <label class="check" style="margin-top:14px"><input type="checkbox" id="hp-ok"><span id="hpOkText"></span></label>
         <div style="display:flex;gap:11px;flex-wrap:wrap;margin-top:22px">
@@ -873,13 +873,13 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
           <div><label class="flabel" for="wc-name">Full name</label><input id="wc-name" required autocomplete="name"></div>
           <div><label class="flabel" for="wc-email">Email address</label><input id="wc-email" type="email" required autocomplete="email"></div>
           <div><label class="flabel" for="wc-level">Academic level</label><select id="wc-level"></select></div>
-          <div><label class="flabel" for="wc-subject">Subject area</label><input id="wc-subject" placeholder="e.g. Psychology"></div>
+          <div><label class="flabel" for="wc-subject">Subject area</label><input id="wc-subject" spellcheck="true" placeholder="e.g. Psychology"></div>
           <div><label class="flabel" for="wc-type">Review type</label><select id="wc-type"></select></div>
           <div><label class="flabel" for="wc-deadline">Deadline</label><input id="wc-deadline" type="date"></div>
           <div><label class="flabel" for="wc-budget">Budget (USD)</label><input id="wc-budget" type="number" min="0" placeholder="e.g. 25"></div>
         </div>
-        <div style="margin-top:18px"><label class="flabel" for="wc-text">Paste text</label><textarea id="wc-text" rows="7" placeholder="Paste the writing you'd like reviewed..."></textarea></div>
-        <div style="margin-top:18px"><label class="flabel" for="wc-notes">Additional instructions</label><textarea id="wc-notes" rows="3" placeholder="Anything specific you want the reviewer to focus on?"></textarea></div>
+        <div style="margin-top:18px"><label class="flabel" for="wc-text">Paste text</label><textarea id="wc-text" rows="7" spellcheck="true" placeholder="Paste the writing you'd like reviewed..."></textarea></div>
+        <div style="margin-top:18px"><label class="flabel" for="wc-notes">Additional instructions</label><textarea id="wc-notes" rows="3" spellcheck="true" placeholder="Anything specific you want the reviewer to focus on?"></textarea></div>
         <label class="check" style="margin-top:18px"><input type="checkbox" id="wc-ok"><span id="wcConsentText"></span></label>
         <div style="display:flex;gap:11px;flex-wrap:wrap;margin-top:22px">
           <button class="btn btn-grad" type="submit" style="flex:1">Submit for Human Review</button>
@@ -909,8 +909,8 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <!-- general fields -->
       <div id="rq-genFields">
         <div class="fgrid" style="margin-top:18px">
-          <div><label class="flabel" for="rq-helper">Preferred helper (optional)</label><select id="rq-helper"></select></div>
-          <div><label class="flabel" for="rq-subject">Subject</label><input id="rq-subject" placeholder="e.g. Sociology"></div>
+          <div><label class="flabel" for="rq-helper">Preferred expert (optional)</label><select id="rq-helper"></select></div>
+          <div><label class="flabel" for="rq-subject">Subject</label><input id="rq-subject" spellcheck="true" placeholder="e.g. Sociology"></div>
         </div>
         <div style="margin-top:18px">
           <p class="flabel" id="rq-levelLabel">Academic level</p>
@@ -922,19 +922,19 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
           <div><label class="flabel" for="rq-support">Support level</label><select id="rq-support"></select></div>
           <div><label class="flabel" for="rq-date">Target date (optional)</label><input id="rq-date" type="date"></div>
         </div>
-        <div style="margin-top:18px"><label class="flabel" for="rq-notes">Instructions</label><textarea id="rq-notes" rows="5" placeholder="Describe what you need help with. Share context, requirements, and goals."></textarea></div>
+        <div style="margin-top:18px"><label class="flabel" for="rq-notes">Instructions</label><textarea id="rq-notes" rows="5" spellcheck="true" placeholder="Describe what you need help with. Share context, requirements, and goals."></textarea></div>
         <div style="margin-top:18px"><label class="flabel" for="rq-budget">Budget (USD, optional)</label><input id="rq-budget" type="number" min="0" placeholder="e.g. 50"></div>
-        <p class="hint">Have a file to share? Mention it in your instructions — your helper will arrange the best way to send it.</p>
+        <p class="hint">Have a file to share? Mention it in your instructions — your expert will arrange the best way to send it.</p>
       </div>
 
       <!-- survey fields (revealed when Survey Participants is chosen) -->
       <div id="rq-surveyFields" hidden>
         <div class="check" style="margin:18px 0"><span aria-hidden="true">🛡</span><span id="svEthicsNote"></span></div>
-        <div><label class="flabel" for="sv-title">Research title</label><input id="sv-title" placeholder="e.g. Mental health and remote learning"></div>
+        <div><label class="flabel" for="sv-title">Research title</label><input id="sv-title" spellcheck="true" placeholder="e.g. Mental health and remote learning"></div>
         <div class="fgrid" style="margin-top:18px">
           <div><label class="flabel" for="sv-level">Academic level</label><select id="sv-level"></select></div>
           <div><label class="flabel" for="sv-inst">Institution</label><input id="sv-inst" placeholder="University / organization"></div>
-          <div><label class="flabel" for="sv-target">Target participants</label><input id="sv-target" placeholder="e.g. university students 18–25"></div>
+          <div><label class="flabel" for="sv-target">Target participants</label><input id="sv-target" spellcheck="true" placeholder="e.g. university students 18–25"></div>
           <div><label class="flabel" for="sv-region">Country / region</label><input id="sv-region" placeholder="e.g. Global, East Africa, EU"></div>
           <div><label class="flabel" for="sv-count">Participants needed</label><input id="sv-count" type="number" min="1" placeholder="e.g. 200"></div>
           <div><label class="flabel" for="sv-time">Estimated completion time</label><input id="sv-time" placeholder="e.g. 8 minutes"></div>
@@ -956,7 +956,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
           <p class="note" style="margin-top:8px" id="pc-note"></p>
         </div>
         <div style="margin-top:18px"><label class="flabel" for="sv-link">Survey link</label><input id="sv-link" type="url" placeholder="https://..."></div>
-        <div style="margin-top:18px"><label class="flabel" for="sv-notes">Additional notes</label><textarea id="sv-notes" rows="4" placeholder="Eligibility criteria, exclusions, screening questions, etc."></textarea></div>
+        <div style="margin-top:18px"><label class="flabel" for="sv-notes">Additional notes</label><textarea id="sv-notes" rows="4" spellcheck="true" placeholder="Eligibility criteria, exclusions, screening questions, etc."></textarea></div>
         <label class="check" style="margin-top:18px"><input type="checkbox" id="sv-ethics"><span id="svEthicsText"></span></label>
         <label class="check" style="margin-top:12px"><input type="checkbox" id="sv-consent"><span id="svConsentText"></span></label>
       </div>
@@ -978,7 +978,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <!-- confirmation -->
       <div id="rq-confirm" hidden style="margin-top:26px">
         <h3 style="font-size:24px" id="rq-confirmTitle">✅ Your request has been submitted</h3>
-        <p style="color:var(--muted-fg);margin:8px 0 14px;font-size:14.5px" id="rq-confirmText">Your request went straight to the StudyHuman team — a helper will reply to the email address you gave.</p>
+        <p style="color:var(--muted-fg);margin:8px 0 14px;font-size:14.5px" id="rq-confirmText">Your request went straight to the StudyHuman team — an expert will reply to the email address you gave.</p>
         <pre class="enquiry" id="rq-text"></pre>
         <div id="rq-retryWrap" hidden style="margin-top:18px">
           <button class="btn btn-grad" type="button" id="rq-retry">Try submitting again</button>
@@ -1000,7 +1000,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
          completed status (see renderMyOrders). -->
     <div class="card" style="max-width:840px;margin:26px auto 0">
       <h3 style="font-size:24px">My orders</h3>
-      <p class="note" style="margin:6px 0 12px">Your requests and how each one is progressing. Work begins once payment is confirmed; when a writer picks your order up, it shows as in progress here.</p>
+      <p class="note" style="margin:6px 0 12px">Your requests and how each one is progressing. Work begins once payment is confirmed; when an expert picks your order up, it shows as in progress here.</p>
       <div id="my-orders-list"></div>
       <p class="note" id="my-orders-empty">No orders yet</p>
       <p class="note" id="my-orders-msg" aria-live="polite" style="margin-top:6px"></p>
@@ -1019,12 +1019,12 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 <!-- ================= VIEW: JOBS (writers) ================= -->
 <div class="view" id="view-jobs" data-view="jobs">
   <section><div class="wrap">
-    <div class="sec-head"><p class="eyebrow">For writers</p><h2>Jobs dashboard</h2>
-    <p>Paid client requests waiting for a writer. A job appears here only once the client's payment has been verified — then the first writer to claim it does the work.</p></div>
+    <div class="sec-head"><p class="eyebrow">For experts</p><h2>Jobs dashboard</h2>
+    <p>Paid client requests waiting for an expert. A job appears here only once the client's payment has been verified — then the first expert to claim it does the work.</p></div>
 
     <div class="card" id="jobsNotice" style="max-width:840px;margin:0 auto">
-      <h3 style="font-size:24px">Writers only</h3>
-      <p class="note" style="margin-top:8px" id="jobsNoticeText">This area is for StudyHuman writers. If you write with us, log in with your writer account and this page will show your jobs. Not a writer yet? You can apply on the <a href="#helpers" style="font-weight:600">Helpers page</a>.</p>
+      <h3 style="font-size:24px">Experts only</h3>
+      <p class="note" style="margin-top:8px" id="jobsNoticeText">This area is for StudyHuman experts. If you work with us, log in with your expert account and this page will show your jobs. Not an expert yet? You can apply on the <a href="#helpers" style="font-weight:600">Experts page</a>.</p>
     </div>
 
     <div id="jobsMain" hidden>
@@ -1039,6 +1039,32 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
         <h3 style="font-size:24px">My jobs</h3>
         <div id="myJobsList"></div>
         <p class="note" id="myJobsEmpty">Jobs you claim will appear here.</p>
+      </div>
+      <!-- Expert Updates (migration 019): the feed the database
+           writes when things happen on the expert's jobs —
+           revisions, changes, cancellations, team messages,
+           payout releases. Rendered by updLoad. -->
+      <div class="card" id="updatesCard" style="max-width:840px;margin:26px auto 0" hidden>
+        <h3 style="font-size:24px">Updates</h3>
+        <p class="note" style="margin:6px 0 4px">News about your jobs — revisions, changes, cancellations, messages from the team, and payouts.</p>
+        <div id="updatesList"></div>
+        <p class="note" id="updatesEmpty">No updates yet.</p>
+      </div>
+      <!-- Your pay (migration 020): accepted work waiting for
+           the next two-weekly payout, and the payout record.
+           Rendered by payLoad. -->
+      <div class="card" id="payCard" style="max-width:840px;margin:26px auto 0" hidden>
+        <h3 style="font-size:24px">Your pay</h3>
+        <p class="note" style="margin:6px 0 4px">You earn 30% of each order. Pay is released every two weeks, for work the client has accepted.</p>
+        <div id="paySummary"></div>
+        <div id="payHistory"></div>
+      </div>
+      <div class="card" id="teamChatCard" style="max-width:840px;margin:26px auto 0" hidden>
+        <h3 style="font-size:24px">Messages from the team</h3>
+        <p class="note" style="margin:6px 0 4px">Private messages between you and the StudyHuman team — separate from your order chats with clients. The team starts these threads; you can reply here any time.</p>
+        <div id="teamChatList"></div>
+        <div id="teamChatThread"></div>
+        <p class="note" id="teamChatMsg" aria-live="polite" style="margin-top:6px"></p>
       </div>
     </div>
   </div></section>
@@ -1091,24 +1117,24 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
   <section><div class="wrap" style="max-width:840px">
     <p class="eyebrow">Legal</p>
     <h2 style="font-size:clamp(30px,4.4vw,40px);margin-top:8px">Privacy Policy</h2>
-    <p style="color:var(--muted-fg);margin-top:14px">StudyHuman operates a marketplace that connects learners with independent human helpers for essay and paper writing, editing and proofreading, survey participants, PowerPoint presentations, data analysis and maths, and AI check &amp; humanizing. This policy explains what personal information we collect, why, and the choices you have. Questions: <a href="mailto:hello@getstudyhuman.com" style="font-weight:600">hello@getstudyhuman.com</a>.</p>
+    <p style="color:var(--muted-fg);margin-top:14px">StudyHuman operates a marketplace that connects learners with independent human experts for essay and paper writing, editing and proofreading, survey participants, PowerPoint presentations, data analysis and maths, and AI check &amp; humanizing. This policy explains what personal information we collect, why, and the choices you have. Questions: <a href="mailto:hello@getstudyhuman.com" style="font-weight:600">hello@getstudyhuman.com</a>.</p>
 
     <h3 style="font-size:22px;margin-top:30px">1. Information we collect</h3>
     <ul style="color:var(--muted-fg);margin-top:10px;padding-left:20px;display:grid;gap:6px">
       <li><b>Account details</b> — your name, email address, and academic level when you register.</li>
-      <li><b>Request details</b> — the subject, level, deadline, instructions, and any files or text you share when asking for help, so a helper can understand and respond to your request.</li>
-      <li><b>Helper application details</b> — education, experience, areas of expertise, and rates, when you apply to become a helper.</li>
-      <li><b>Messages</b> — conversations you have with helpers and with our support team.</li>
+      <li><b>Request details</b> — the subject, level, deadline, instructions, and any files or text you share when asking for help, so an expert can understand and respond to your request.</li>
+      <li><b>Expert application details</b> — education, experience, areas of expertise, and rates, when you apply to become an expert.</li>
+      <li><b>Messages</b> — conversations you have with experts and with our support team.</li>
       <li><b>Survey participation details</b> — where you take part in a study, the responses and screening information the study requires, always under that study's informed-consent terms.</li>
       <li><b>Technical information</b> — device, browser, and usage information needed to operate, secure, and improve the site.</li>
       <li><b>Payment information</b> — payments are processed by payment providers. We receive confirmation and limited transaction details; we do not store full card numbers on our own systems.</li>
     </ul>
 
     <h3 style="font-size:22px;margin-top:30px">2. How we use your information</h3>
-    <p style="color:var(--muted-fg);margin-top:10px">To match your request with a suitable human helper and deliver the support you asked for; to communicate with you about your account, requests, and messages; to verify helpers and keep the marketplace safe and academically honest; to operate and improve the service; and to meet legal, accounting, and safety obligations. We do not sell your personal information.</p>
+    <p style="color:var(--muted-fg);margin-top:10px">To match your request with a suitable human expert and deliver the support you asked for; to communicate with you about your account, requests, and messages; to verify experts and keep the marketplace safe and academically honest; to operate and improve the service; and to meet legal, accounting, and safety obligations. We do not sell your personal information.</p>
 
     <h3 style="font-size:22px;margin-top:30px">3. Who we share it with</h3>
-    <p style="color:var(--muted-fg);margin-top:10px">The helper matched to your request receives the request details needed to help you — not your full account history. Researchers receive survey responses only as described in the study's consent information, and only for participants who opted in. Service providers that help us run StudyHuman (hosting, database, email, and payment providers) process information under their own privacy and security terms. We may share information with authorities where legally required or to protect people from harm.</p>
+    <p style="color:var(--muted-fg);margin-top:10px">The expert matched to your request receives the request details needed to help you — not your full account history. Researchers receive survey responses only as described in the study's consent information, and only for participants who opted in. Service providers that help us run StudyHuman (hosting, database, email, and payment providers) process information under their own privacy and security terms. We may share information with authorities where legally required or to protect people from harm.</p>
 
     <h3 style="font-size:22px;margin-top:30px">4. Survey participants</h3>
     <p style="color:var(--muted-fg);margin-top:10px">Participation in any survey recruited through StudyHuman is voluntary and based on informed consent. You may withdraw at any time, as described in the study's own consent information. Researchers must protect participant privacy and may only use responses for the study described.</p>
@@ -1137,16 +1163,16 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
   <section><div class="wrap" style="max-width:840px">
     <p class="eyebrow">Legal</p>
     <h2 style="font-size:clamp(30px,4.4vw,40px);margin-top:8px">Terms of Service</h2>
-    <p style="color:var(--muted-fg);margin-top:14px">These terms govern your use of StudyHuman, a marketplace that connects learners with independent human helpers. By using the service you agree to them. If you do not agree, please do not use the service.</p>
+    <p style="color:var(--muted-fg);margin-top:14px">These terms govern your use of StudyHuman, a marketplace that connects learners with independent human experts. By using the service you agree to them. If you do not agree, please do not use the service.</p>
 
     <h3 style="font-size:22px;margin-top:30px">1. What StudyHuman is</h3>
-    <p style="color:var(--muted-fg);margin-top:10px">StudyHuman connects learners with human helpers for essay and paper writing, editing and proofreading, survey participants, PowerPoint presentations, data analysis and maths, and AI check &amp; humanizing. Helpers are independent providers, not employees of StudyHuman.</p>
+    <p style="color:var(--muted-fg);margin-top:10px">StudyHuman connects learners with human experts for essay and paper writing, editing and proofreading, survey participants, PowerPoint presentations, data analysis and maths, and AI check &amp; humanizing. Experts are independent providers, not employees of StudyHuman.</p>
 
     <h3 style="font-size:22px;margin-top:30px">2. Academic integrity — the core rule</h3>
     <ul style="color:var(--muted-fg);margin-top:10px;padding-left:20px;display:grid;gap:6px">
-      <li>Helpers produce original work written by a real person: essays and papers written from scratch to your brief, editing and proofreading, presentations, data analysis and maths, and AI check &amp; humanizing. Helpers never sit exams or tests for anyone, and never impersonate a learner.</li>
+      <li>Experts produce original work written by a real person: essays and papers written from scratch to your brief, editing and proofreading, presentations, data analysis and maths, and AI check &amp; humanizing. Experts never sit exams or tests for anyone, and never impersonate a learner.</li>
       <li>You remain fully responsible for your own final submissions and for following your institution's academic integrity rules.</li>
-      <li>Requests that ask a helper to sit an exam, impersonate you, or plagiarise existing work will be declined, and accounts involved may be closed.</li>
+      <li>Requests that ask an expert to sit an exam, impersonate you, or plagiarise existing work will be declined, and accounts involved may be closed.</li>
       <li>We do not guarantee grades, admissions, publication, or any other outcome.</li>
     </ul>
 
@@ -1156,19 +1182,19 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
     <h3 style="font-size:22px;margin-top:30px">4. Requests, matching, and pricing</h3>
     <ul style="color:var(--muted-fg);margin-top:10px;padding-left:20px;display:grid;gap:6px">
       <li>Price estimates shown on the site are indicative. The final price for a request is confirmed with you before any paid work begins — you will never be charged for work you have not agreed to.</li>
-      <li>Matching depends on helper availability and fit. We cannot guarantee a match for every request or deadline.</li>
-      <li>Scope, deadline, and deliverables for a request are those agreed between you and your helper through the platform.</li>
+      <li>Matching depends on expert availability and fit. We cannot guarantee a match for every request or deadline.</li>
+      <li>Scope, deadline, and deliverables for a request are those agreed between you and your expert through the platform.</li>
     </ul>
 
     <h3 style="font-size:22px;margin-top:30px">5. Payments and refunds</h3>
     <ul style="color:var(--muted-fg);margin-top:10px;padding-left:20px;display:grid;gap:6px">
       <li>Payment is arranged and confirmed before paid work starts, using the payment options we confirm with you for your request.</li>
-      <li>If agreed work is not delivered as scoped, tell us promptly and we will review the case and, where appropriate, arrange rework by another helper or a refund of amounts paid for the undelivered work.</li>
+      <li>If agreed work is not delivered as scoped, tell us promptly and we will review the case and, where appropriate, arrange rework by another expert or a refund of amounts paid for the undelivered work.</li>
       <li>Fees for work that has been delivered as agreed are not refundable simply because of a change of mind.</li>
     </ul>
 
-    <h3 style="font-size:22px;margin-top:30px">6. Helpers</h3>
-    <p style="color:var(--muted-fg);margin-top:10px">Helpers must hold the qualifications they claim, provide honest profiles, and follow the originality and fair-use rules in section 2 at all times. We review helper applications and credentials, but learners should still use their own judgement; a helper profile is not a guarantee of any outcome. Helpers must keep learner information and materials confidential.</p>
+    <h3 style="font-size:22px;margin-top:30px">6. Experts</h3>
+    <p style="color:var(--muted-fg);margin-top:10px">Experts must hold the qualifications they claim, provide honest profiles, and follow the originality and fair-use rules in section 2 at all times. We review expert applications and credentials, but learners should still use their own judgement; an expert profile is not a guarantee of any outcome. Experts must keep learner information and materials confidential.</p>
 
     <h3 style="font-size:22px;margin-top:30px">7. Survey participant recruitment</h3>
     <p style="color:var(--muted-fg);margin-top:10px">Researchers must have ethics approval for their study where required, must provide clear informed-consent information, and must allow participants to withdraw at any time. Deceptive research designs and the collection of unnecessary sensitive personal data are not permitted. Participants take part voluntarily and are entitled to any incentive described in the study information.</p>
@@ -1177,7 +1203,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
     <p style="color:var(--muted-fg);margin-top:10px">Do not use StudyHuman to break the law, infringe others' rights, harass anyone, upload material you do not have the right to share, or attempt to disrupt or misuse the platform.</p>
 
     <h3 style="font-size:22px;margin-top:30px">9. Your work and materials</h3>
-    <p style="color:var(--muted-fg);margin-top:10px">Your documents, drafts, and ideas remain yours. By sharing them through the platform you give us and your matched helper permission to view and work on them solely to provide the support you requested.</p>
+    <p style="color:var(--muted-fg);margin-top:10px">Your documents, drafts, and ideas remain yours. By sharing them through the platform you give us and your matched expert permission to view and work on them solely to provide the support you requested.</p>
 
     <h3 style="font-size:22px;margin-top:30px">10. Disclaimers and liability</h3>
     <p style="color:var(--muted-fg);margin-top:10px">The service is provided "as is". To the maximum extent permitted by law, we are not liable for indirect or consequential losses arising from use of the service, and our total liability is limited to the amounts you paid us for the request in question. Nothing in these terms limits liability that cannot be limited by law.</p>
@@ -1211,7 +1237,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <p class="note" id="sc-guide-q" style="margin-top:10px;font-weight:600">What would you like to know?</p>
       <div id="sc-guide-chips" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
-        <input type="text" id="sc-guide-input" placeholder="Ask a question…" style="flex:1;min-width:180px">
+        <input type="text" id="sc-guide-input" spellcheck="true" placeholder="Ask a question…" style="flex:1;min-width:180px">
         <button class="btn btn-grad" type="button" id="sc-guide-send">Send</button>
       </div>
     </div>
@@ -1226,7 +1252,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <p class="note" id="sc-handover" hidden style="margin-bottom:6px">You're through to the StudyHuman team — type your message and we'll reply here.</p>
       <div id="sc-list" style="max-height:320px;overflow-y:auto"></div>
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
-        <input type="text" id="sc-input" placeholder="Write a message…" style="flex:1;min-width:180px">
+        <input type="text" id="sc-input" spellcheck="true" placeholder="Write a message…" style="flex:1;min-width:180px">
         <button class="btn btn-grad" type="button" id="sc-send">Send</button>
       </div>
       <p class="note" id="sc-note" aria-live="polite" style="margin-top:4px"></p>
@@ -1246,7 +1272,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <p class="foot-blurb" id="footBlurb"></p>
     </div>
     <div><h4>Platform</h4><ul>
-      <li><a href="#home">About StudyHuman</a></li><li><a href="#services">Pricing</a></li><li><a href="#helpers">Become a Helper</a></li>
+      <li><a href="#home">About StudyHuman</a></li><li><a href="#services">Pricing</a></li><li><a href="#helpers">Become an Expert</a></li>
     </ul></div>
     <div><h4>For Students</h4><ul>
       <li><a href="#services">Services</a></li><li><a href="#request" data-preset="survey">Find survey participants</a></li><li><a href="#writing">AI Check &amp; Humanizing</a></li>
@@ -1264,7 +1290,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 <nav class="tabbar" aria-label="Quick navigation">
   <a href="#home" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</a>
   <a href="#services" data-nav="services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Services</a>
-  <a href="#helpers" data-nav="helpers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.6M17.8 15.4c2 .6 3.2 2 3.7 4.6"/></svg>Helpers</a>
+  <a href="#helpers" data-nav="helpers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.6M17.8 15.4c2 .6 3.2 2 3.7 4.6"/></svg>Experts</a>
   <a href="#writing" data-nav="writing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>AI Check</a>
   <a href="#request" data-nav="request"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg>Request</a>
 </nav>
@@ -1275,7 +1301,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 /* Embedded fallback copy of content.json — used only if the fetch of
    content.json fails (e.g. this file is opened via file://). It is generated
    from content.json and must stay identical to it. */
-var EMBEDDED_CONTENT = {"bannerText":"Share StudyHuman and earn credits worth 15% of what your referred friend pays.","calc":{"deadlines":{"24-48 Hours":1.5,"3-6 Days":1.2,"7+ Days":1,"Under 24 Hours":2},"extras":[{"cost":5,"label":"Plagiarism and originality review"},{"cost":5,"label":"Citation review"},{"cost":5,"label":"Formatting support"},{"cost":10,"label":"Detailed feedback report"},{"cost":10,"label":"Presentation notes"},{"cost":15,"label":"Data interpretation guidance"}],"levels":{"College":0.9,"High School":0.8,"Master's":1.25,"PhD":1.5,"Undergraduate":1},"minFloor":5,"note":"This is an estimate. Final pricing is confirmed by a human helper after review.","pageHint":"Use 275 words as one page.","rangeFactor":1.35,"services":[{"base":12,"name":"Essay & Paper Writing","unit":"pages"},{"base":0.75,"name":"Survey Participants","survey":true,"unit":"participants"},{"base":6,"name":"Editing & Proofreading","unit":"pages"},{"base":8,"name":"PowerPoint Presentations","unit":"slides"},{"base":15,"name":"Data Analysis & Maths","unit":"hours"},{"base":6,"name":"AI Check & Humanizing","unit":"pages"}],"support":{"Advanced":1.25,"Standard":1,"Urgent Review":1.5},"surveyPricing":{"feePercent":33.3,"hourlyMin":8,"hourlyRecommended":12}},"contactEmail":"hello@getstudyhuman.com","faqSection":{"eyebrow":"FAQ","heading":"Answers to common questions"},"faqs":[{"a":"Yes. A verified human writer writes your essay or paper from scratch, to your brief — original work, never AI-generated or copied. You remain responsible for how you use the work you receive.","q":"Will you write my essay for me?"},{"a":"Yes. Every helper is verified through credentials and an experience review.","q":"Are helpers real people?"},{"a":"Every request starts with a free estimate. You confirm the scope and the final price before any paid work begins, and payment is arranged with you at that point — no surprise charges, and nothing is taken before you agree.","q":"How do payments work?"},{"a":"Yes. Our recruitment workflow includes informed consent, privacy controls, and optional ethics approval verification.","q":"Can I get survey participants ethically?"}],"finalCta":{"heading":"Ready to learn with a real human expert?","note":"Human support 24/7 · Verified helpers · Price confirmed before work begins · Written by humans — never AI-generated","text":"Submit your first request in minutes. Real people. Real academic support."},"footer":{"baseLeft":"© 2026 StudyHuman. All rights reserved.","baseRight":"Made for learners worldwide.","blurb":"Ethical, human academic support for students worldwide — from high school to PhD."},"helperLevels":["Bachelor's","Master's","PhD","Postdoc","Professional"],"helperSection":{"eyebrow":"Apply as a helper","heading":"Share your expertise. Help students learn ethically.","policyCheck":"I agree to StudyHuman's original-work policy — I will produce original work of my own, never plagiarise, and never impersonate a student in an exam or test.","text":"Writers, editors, analysts, and academic mentors — join our verified global community."},"helpers":[{"name":"Research Methods Specialist","role":"Example profile · PhD-level support","tags":["Literature Reviews","APA","Qualitative"]},{"name":"Statistics & Data Coach","role":"Example profile · MSc-level support","tags":["SPSS","R","Regression"]},{"name":"Academic Writing Editor","role":"Example profile · MA-level support","tags":["Editing","Structure","Clarity"]}],"helpersSection":{"eyebrow":"Meet the helpers","heading":"The kinds of helpers you can request"},"hero":{"badge":"🛡 Real people. Original human work — never AI-generated.","ctas":[{"href":"#calculator","label":"Estimate Price →","style":"grad"},{"href":"#request","label":"Request Human Help","style":"outline"},{"href":"#survey","label":"Find Survey Participants","style":"outline"},{"href":"#become-helper","label":"Become a Helper","style":"outline"}],"headlineEm":"Academic Support","headlineTop":"Get Real Human","lede":"StudyHuman connects students from high school to PhD level with verified human helpers for essay and paper writing, editing and proofreading, survey participants, PowerPoint presentations, data analysis and maths, and AI check & humanizing.","points":["Human support available 24/7","Verified helpers","Price confirmed before work begins","Written by humans — never AI-generated","Support for learners worldwide"]},"howItWorks":{"eyebrow":"How matching works","heading":"From request to real human help in minutes","steps":[{"d":"Share your subject, level, deadline, and the type of support.","n":"01","t":"Tell us what you need"},{"d":"Get a transparent price before you commit.","n":"02","t":"See an instant estimate"},{"d":"We connect you to a real expert who fits your topic.","n":"03","t":"Match with a verified human helper"},{"d":"Approve the plan, then pay securely once scope is set.","n":"04","t":"Confirm scope, deadline, and payment"}]},"integrity":{"eyebrow":"Ethical human academic support","heading":"Original work, written by real people.","items":["100% original — checked for plagiarism","Written by humans — never AI-generated","No exam impersonation","No guaranteed grades","Clear scope on every request","Private and confidential"],"text":"StudyHuman's helpers write original essays and papers from scratch, edit and proofread, build presentations, work through data analysis and maths, recruit survey participants, and check and humanize writing. Every piece of work is produced by a real person. You remain responsible for how you use the work you receive."},"levelsInfo":[{"d":"Core subjects, exam prep, study skills.","t":"High School"},{"d":"Coursework guidance, technical concepts, projects.","t":"College"},{"d":"Essays, lab reports, citations, research methods.","t":"Undergraduate"},{"d":"Thesis structure, literature reviews, data analysis.","t":"Master's"},{"d":"Dissertation coaching, methodology, publication support.","t":"PhD"}],"levelsSection":{"eyebrow":"Academic Levels","heading":"Support for every stage of learning"},"paypalClientId":"BAA-oGKjpD1wXDdP-n_TKcbgrj3CslaXM-pg5fNiTrkJL1VbS5sC6dOj0vuXzkr9Of61qpT3PmKwoZIbJ0","pricingSection":{"eyebrow":"Pricing","heading":"Transparent pricing, scoped to your needs","text":"You pay for human writing, feedback, and expert time — original work, scoped before you commit."},"requestSection":{"eyebrow":"Request academic help","heading":"Tell us what you need — we'll match you with a real expert","integrityCheck":"I understand that StudyHuman's helpers produce original, human-written work, and that I am responsible for how I use the work I receive.","steps":["1 · Choose service","2 · Add details","3 · Review estimate","4 · Your details","5 · Confirmation"],"text":"Writing from scratch, editing, survey participants, presentations, data analysis and maths, and more."},"services":[{"blurb":"Original essays and papers written from scratch by a human writer, to your brief.","icon":"✍️","title":"Essay & Paper Writing"},{"blurb":"Connect with willing, ethical participants worldwide.","icon":"👥","title":"Survey Participants"},{"blurb":"Polish grammar, clarity, structure, and academic tone.","icon":"✒️","title":"Editing & Proofreading"},{"blurb":"Clear, well-structured slides with speaker notes, built around your topic.","icon":"🖥️","title":"PowerPoint Presentations"},{"blurb":"SPSS, R, Stata, Python, and maths — analysis worked through and explained.","icon":"📊","title":"Data Analysis & Maths"},{"blurb":"A human check for AI-like patterns, and humanizing that keeps your own voice.","icon":"🤖","title":"AI Check & Humanizing"}],"servicesSection":{"eyebrow":"Services","heading":"Everything you need — ethically delivered"},"stats":[{"label":"Real helpers — never AI-written work","value":"100% human"},{"label":"Helpers reviewed before they can help","value":"Verified"},{"label":"High school through to PhD","value":"5 levels"},{"label":"Original work — written for you by humans","value":"Integrity first"}],"supabase":{"anonKey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9iemtneHVsaXVzcWlyeHN3Z2ZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxMzY2NDMsImV4cCI6MjA5ODcxMjY0M30.-EqBjhK31LNK4n7Y2GmoJ2U2F8SSug9Rm0KZOEOQdVo","url":"https://obzkgxuliusqirxswgfg.supabase.co"},"surveyBand":{"eyebrow":"Survey Participants","heading":"Find real participants for your academic research","text":"Ethically recruit students and adults across countries — with informed consent, privacy protection, and clear incentives."},"surveyLevels":["Undergraduate","Master's","PhD","Independent Researcher"],"surveySection":{"consentCheck":"I will provide participants with informed consent, allow withdrawal at any time, and protect their privacy.","ethicsCheck":"My research has ethics approval (or does not require one).","ethicsNote":"All recruitment campaigns follow informed-consent and data-privacy standards. Participants opt in voluntarily and may withdraw at any time.","eyebrow":"Survey participants","heading":"Find Survey Participants","intro":"Need participants for your academic survey? StudyHuman helps students and researchers connect with real human participants for ethical, consent-based survey research. All survey participation must be voluntary, privacy-respecting, and based on clear informed consent."},"surveyStats":[{"k":"Consent","v":"Informed, always"},{"k":"Participation","v":"Voluntary — withdraw anytime"},{"k":"Privacy","v":"Protected by design"}],"testimonials":[{"a":"","q":"A real subject expert reads your work and explains their feedback, step by step — so you understand it, not just receive it."},{"a":"","q":"Clear scope and a confirmed price before any paid work begins. No surprise charges, ever."},{"a":"","q":"Original work, written for you by a real person — checked for plagiarism, and never AI-generated."}],"testimonialsSection":{"eyebrow":"Our promise","heading":"What you can expect"},"theme":"scholar","tiers":[{"badge":"Most popular","d":"Original essays and papers written from scratch by a human writer.","f":["Written to your brief and level","100% original — plagiarism-checked","Structured, referenced, and on deadline"],"featured":true,"p":"Custom quote","t":"Essay & Paper Writing"},{"d":"Polish grammar, clarity, structure, and academic tone.","f":["Track-changes feedback","Style guide compliance","Two revision rounds"],"p":"Custom quote","t":"Editing & Proofreading"},{"d":"Slides that make your argument clear and easy to present.","f":["Clean, consistent slide design","Speaker notes included","Charts and visuals organised"],"p":"Custom quote","t":"PowerPoint Presentations"},{"d":"Analysis and maths worked through and explained, step by step.","f":["SPSS, R, Stata, Python","Methods explained in plain language","Results interpreted for your write-up"],"p":"Custom quote","t":"Data Analysis & Maths"},{"d":"Ethical recruitment across regions.","f":["Informed consent flow","Targeted demographics","Quality screening"],"p":"Starting from $50","t":"Survey Participants"},{"d":"A human check for AI-like patterns, and humanizing that keeps your voice.","f":["AI-pattern review by a real person","Humanizing that keeps your voice","Originality and citation notes"],"p":"Starting from $10","t":"AI Check & Humanizing"}],"trust":["High School","Diploma","Undergraduate","Master's","PhD","Researchers"],"wcLevels":["High School","College or Certificate","Undergraduate","Master's","PhD"],"whyHuman":{"eyebrow":"Why human support","heading":"Because learning still happens between people","points":[{"d":"Helpers are verified academics, writers, and researchers — not chatbots.","t":"Real expertise"},{"d":"Feedback shaped to your level, topic, and goals.","t":"Personalized guidance"},{"d":"Every piece of work is written and checked by a real person — never generated by AI.","t":"Human, not AI"},{"d":"Track conversations, deliverables, and milestones transparently.","t":"Accountability"}]},"writingCheck":{"badge":"🛡 Human review, not blind AI detector results.","checks":[{"d":"Sentence rhythms and phrasing that often signal generated text.","icon":"🤖","t":"AI-like writing patterns"},{"d":"Overused stock phrases and recycled structures.","icon":"🔁","t":"Repetitive or generic phrasing"},{"d":"Writing that lacks a clear authorial perspective.","icon":"💬","t":"Weak personal voice"},{"d":"Logic gaps, weak transitions, and unfocused paragraphs.","icon":"🧭","t":"Unclear argument flow"},{"d":"Missing, inconsistent, or incorrectly formatted sources.","icon":"❝","t":"Citation and referencing issues"},{"d":"Text that reads unnaturally smooth or detached.","icon":"✨","t":"Overly polished or robotic tone"},{"d":"Claims that aren't backed by data, examples, or sources.","icon":"❓","t":"Missing evidence"},{"d":"Patterns that may concern instructors or reviewers.","icon":"🛡️","t":"Academic integrity risks"}],"consent":"I understand that StudyHuman does not guarantee 100% AI detection accuracy. This service provides human feedback on writing style, originality concerns, citation quality, structure, and academic integrity.","disclaimer":"AI detection tools can produce false positives and false negatives. StudyHuman does not claim to prove whether a text was written by AI. Instead, our reviewers provide careful human feedback on whether the writing sounds overly generic, robotic, unsupported, poorly cited, or inconsistent with academic expectations.","disclaimerTitle":"⚠ AI Detection Is Not Always Accurate","eyebrow":"AI Check & Humanizing","headingEm":"Humanizing","headingTop":"AI Check &","intro":"Get a human review of your writing to identify AI-like patterns, weak originality, unclear arguments, citation issues, and areas that need stronger human voice — or have a real person humanize AI-sounding text so it reads naturally, in your own voice.","reviewTypes":["Quick AI Writing Check","Detailed Human Originality Review","Citation and Source Review","Academic Tone Improvement","Full Writing Feedback","AI Humanizing"],"steps":[{"d":"Share the text you'd like reviewed — paste it directly or upload a document.","n":"01","t":"Upload or paste your writing"},{"d":"Tell us your level and what kind of human review you want.","n":"02","t":"Choose your academic level and review type"},{"d":"A real academic reviewer reads the writing carefully — no blind AI detector.","n":"03","t":"A verified human reviewer checks the work"},{"d":"Get notes on originality, tone, structure, citations, and improvement areas.","n":"04","t":"Receive structured feedback"}],"stepsEyebrow":"What we check","stepsHeading":"Eight angles, reviewed by a real person","tiers":[{"p":"Starting from $10","t":"Quick AI Writing Check"},{"p":"Custom Quote","t":"Detailed Human Originality Review"},{"p":"Starting from $15","t":"Citation and Source Review"},{"p":"Custom Quote","t":"Full Writing Feedback"},{"p":"Starting from $10","t":"AI Humanizing"}],"tiersEyebrow":"Pricing preview","tiersHeading":"Transparent, scoped to your review","tiersNote":"Pricing depends on document length, academic level, deadline, and review depth."}};
+var EMBEDDED_CONTENT = {"bannerText":"Share StudyHuman and earn credits worth 15% of what your referred friend pays.","calc":{"deadlines":{"24-48 Hours":1.5,"3-6 Days":1.2,"7+ Days":1,"Under 24 Hours":2},"extras":[{"cost":5,"label":"Plagiarism and originality review"},{"cost":5,"label":"Citation review"},{"cost":5,"label":"Formatting support"},{"cost":10,"label":"Detailed feedback report"},{"cost":10,"label":"Presentation notes"},{"cost":15,"label":"Data interpretation guidance"}],"levels":{"College":0.9,"High School":0.8,"Master's":1.25,"PhD":1.5,"Undergraduate":1},"minFloor":5,"note":"This is an estimate. Final pricing is confirmed by a human expert after review.","pageHint":"Use 275 words as one page.","rangeFactor":1.35,"services":[{"base":12,"name":"Essay & Paper Writing","unit":"pages"},{"base":0.75,"name":"Survey Participants","survey":true,"unit":"participants"},{"base":6,"name":"Editing & Proofreading","unit":"pages"},{"base":8,"name":"PowerPoint Presentations","unit":"slides"},{"base":15,"name":"Data Analysis & Maths","unit":"hours"},{"base":6,"name":"AI Check & Humanizing","unit":"pages"}],"support":{"Advanced":1.25,"Standard":1,"Urgent Review":1.5},"surveyPricing":{"feePercent":33.3,"hourlyMin":8,"hourlyRecommended":12}},"contactEmail":"hello@getstudyhuman.com","faqSection":{"eyebrow":"FAQ","heading":"Answers to common questions"},"faqs":[{"a":"Yes. A verified human writer writes your essay or paper from scratch, to your brief — original work, never AI-generated or copied. You remain responsible for how you use the work you receive.","q":"Will you write my essay for me?"},{"a":"Yes. Every expert is verified through credentials and an experience review.","q":"Are experts real people?"},{"a":"Every request starts with a free estimate. You confirm the scope and the final price before any paid work begins, and payment is arranged with you at that point — no surprise charges, and nothing is taken before you agree.","q":"How do payments work?"},{"a":"Yes. Our recruitment workflow includes informed consent, privacy controls, and optional ethics approval verification.","q":"Can I get survey participants ethically?"}],"finalCta":{"heading":"Ready to learn with a real human expert?","note":"Human support 24/7 · Verified experts · Price confirmed before work begins · Written by humans — never AI-generated","text":"Submit your first request in minutes. Real people. Real academic support."},"footer":{"baseLeft":"© 2026 StudyHuman. All rights reserved.","baseRight":"Made for learners worldwide.","blurb":"Ethical, human academic support for students worldwide — from high school to PhD."},"helperLevels":["Bachelor's","Master's","PhD","Postdoc","Professional"],"helperSection":{"eyebrow":"Apply as an expert","heading":"Share your expertise. Help students learn ethically.","policyCheck":"I agree to StudyHuman's original-work policy — I will produce original work of my own, never plagiarise, and never impersonate a student in an exam or test.","text":"Writers, editors, analysts, and academic mentors — join our verified global community."},"helpers":[{"name":"Research Methods Specialist","role":"Example profile · PhD-level support","tags":["Literature Reviews","APA","Qualitative"]},{"name":"Statistics & Data Coach","role":"Example profile · MSc-level support","tags":["SPSS","R","Regression"]},{"name":"Academic Writing Editor","role":"Example profile · MA-level support","tags":["Editing","Structure","Clarity"]}],"helpersSection":{"eyebrow":"Meet the experts","heading":"The kinds of experts you can request"},"hero":{"badge":"🛡 Real people. Original human work — never AI-generated.","ctas":[{"href":"#calculator","label":"Estimate Price →","style":"grad"},{"href":"#request","label":"Request Human Help","style":"outline"},{"href":"#survey","label":"Find Survey Participants","style":"outline"},{"href":"#become-helper","label":"Become an Expert","style":"outline"}],"headlineEm":"Academic Support","headlineTop":"Get Real Human","lede":"StudyHuman connects students from high school to PhD level with verified human experts for essay and paper writing, editing and proofreading, survey participants, PowerPoint presentations, data analysis and maths, and AI check & humanizing.","points":["Human support available 24/7","Verified experts","Price confirmed before work begins","Written by humans — never AI-generated","Support for learners worldwide"]},"howItWorks":{"eyebrow":"How matching works","heading":"From request to real human help in minutes","steps":[{"d":"Share your subject, level, deadline, and the type of support.","n":"01","t":"Tell us what you need"},{"d":"Get a transparent price before you commit.","n":"02","t":"See an instant estimate"},{"d":"We connect you to a real expert who fits your topic.","n":"03","t":"Match with a verified human expert"},{"d":"Approve the plan, then pay securely once scope is set.","n":"04","t":"Confirm scope, deadline, and payment"}]},"integrity":{"eyebrow":"Ethical human academic support","heading":"Original work, written by real people.","items":["100% original — checked for plagiarism","Written by humans — never AI-generated","No exam impersonation","No guaranteed grades","Clear scope on every request","Private and confidential"],"text":"StudyHuman's experts write original essays and papers from scratch, edit and proofread, build presentations, work through data analysis and maths, recruit survey participants, and check and humanize writing. Every piece of work is produced by a real person. You remain responsible for how you use the work you receive."},"levelsInfo":[{"d":"Core subjects, exam prep, study skills.","t":"High School"},{"d":"Coursework guidance, technical concepts, projects.","t":"College"},{"d":"Essays, lab reports, citations, research methods.","t":"Undergraduate"},{"d":"Thesis structure, literature reviews, data analysis.","t":"Master's"},{"d":"Dissertation coaching, methodology, publication support.","t":"PhD"}],"levelsSection":{"eyebrow":"Academic Levels","heading":"Support for every stage of learning"},"paypalClientId":"BAA-oGKjpD1wXDdP-n_TKcbgrj3CslaXM-pg5fNiTrkJL1VbS5sC6dOj0vuXzkr9Of61qpT3PmKwoZIbJ0","pricingSection":{"eyebrow":"Pricing","heading":"Transparent pricing, scoped to your needs","text":"You pay for human writing, feedback, and expert time — original work, scoped before you commit."},"requestSection":{"eyebrow":"Request academic help","heading":"Tell us what you need — we'll match you with a real expert","integrityCheck":"I understand that StudyHuman's experts produce original, human-written work, and that I am responsible for how I use the work I receive.","steps":["1 · Choose service","2 · Add details","3 · Review estimate","4 · Your details","5 · Confirmation"],"text":"Writing from scratch, editing, survey participants, presentations, data analysis and maths, and more."},"services":[{"blurb":"Original essays and papers written from scratch by a human writer, to your brief.","icon":"✍️","title":"Essay & Paper Writing"},{"blurb":"Connect with willing, ethical participants worldwide.","icon":"👥","title":"Survey Participants"},{"blurb":"Polish grammar, clarity, structure, and academic tone.","icon":"✒️","title":"Editing & Proofreading"},{"blurb":"Clear, well-structured slides with speaker notes, built around your topic.","icon":"🖥️","title":"PowerPoint Presentations"},{"blurb":"SPSS, R, Stata, Python, and maths — analysis worked through and explained.","icon":"📊","title":"Data Analysis & Maths"},{"blurb":"A human check for AI-like patterns, and humanizing that keeps your own voice.","icon":"🤖","title":"AI Check & Humanizing"}],"servicesSection":{"eyebrow":"Services","heading":"Everything you need — ethically delivered"},"stats":[{"label":"Real experts — never AI-written work","value":"100% human"},{"label":"Experts reviewed before they can help","value":"Verified"},{"label":"High school through to PhD","value":"5 levels"},{"label":"Original work — written for you by humans","value":"Integrity first"}],"supabase":{"anonKey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9iemtneHVsaXVzcWlyeHN3Z2ZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxMzY2NDMsImV4cCI6MjA5ODcxMjY0M30.-EqBjhK31LNK4n7Y2GmoJ2U2F8SSug9Rm0KZOEOQdVo","url":"https://obzkgxuliusqirxswgfg.supabase.co"},"surveyBand":{"eyebrow":"Survey Participants","heading":"Find real participants for your academic research","text":"Ethically recruit students and adults across countries — with informed consent, privacy protection, and clear incentives."},"surveyLevels":["Undergraduate","Master's","PhD","Independent Researcher"],"surveySection":{"consentCheck":"I will provide participants with informed consent, allow withdrawal at any time, and protect their privacy.","ethicsCheck":"My research has ethics approval (or does not require one).","ethicsNote":"All recruitment campaigns follow informed-consent and data-privacy standards. Participants opt in voluntarily and may withdraw at any time.","eyebrow":"Survey participants","heading":"Find Survey Participants","intro":"Need participants for your academic survey? StudyHuman helps students and researchers connect with real human participants for ethical, consent-based survey research. All survey participation must be voluntary, privacy-respecting, and based on clear informed consent."},"surveyStats":[{"k":"Consent","v":"Informed, always"},{"k":"Participation","v":"Voluntary — withdraw anytime"},{"k":"Privacy","v":"Protected by design"}],"testimonials":[{"a":"","q":"A real subject expert reads your work and explains their feedback, step by step — so you understand it, not just receive it."},{"a":"","q":"Clear scope and a confirmed price before any paid work begins. No surprise charges, ever."},{"a":"","q":"Original work, written for you by a real person — checked for plagiarism, and never AI-generated."}],"testimonialsSection":{"eyebrow":"Our promise","heading":"What you can expect"},"theme":"scholar","tiers":[{"badge":"Most popular","d":"Original essays and papers written from scratch by a human writer.","f":["Written to your brief and level","100% original — plagiarism-checked","Structured, referenced, and on deadline"],"featured":true,"p":"Custom quote","t":"Essay & Paper Writing"},{"d":"Polish grammar, clarity, structure, and academic tone.","f":["Track-changes feedback","Style guide compliance","Two revision rounds"],"p":"Custom quote","t":"Editing & Proofreading"},{"d":"Slides that make your argument clear and easy to present.","f":["Clean, consistent slide design","Speaker notes included","Charts and visuals organised"],"p":"Custom quote","t":"PowerPoint Presentations"},{"d":"Analysis and maths worked through and explained, step by step.","f":["SPSS, R, Stata, Python","Methods explained in plain language","Results interpreted for your write-up"],"p":"Custom quote","t":"Data Analysis & Maths"},{"d":"Ethical recruitment across regions.","f":["Informed consent flow","Targeted demographics","Quality screening"],"p":"Starting from $50","t":"Survey Participants"},{"d":"A human check for AI-like patterns, and humanizing that keeps your voice.","f":["AI-pattern review by a real person","Humanizing that keeps your voice","Originality and citation notes"],"p":"Starting from $10","t":"AI Check & Humanizing"}],"trust":["High School","Diploma","Undergraduate","Master's","PhD","Researchers"],"wcLevels":["High School","College or Certificate","Undergraduate","Master's","PhD"],"whyHuman":{"eyebrow":"Why human support","heading":"Because learning still happens between people","points":[{"d":"Experts are verified academics, writers, and researchers — not chatbots.","t":"Real expertise"},{"d":"Feedback shaped to your level, topic, and goals.","t":"Personalized guidance"},{"d":"Every piece of work is written and checked by a real person — never generated by AI.","t":"Human, not AI"},{"d":"Track conversations, deliverables, and milestones transparently.","t":"Accountability"}]},"writingCheck":{"badge":"🛡 Human review, not blind AI detector results.","checks":[{"d":"Sentence rhythms and phrasing that often signal generated text.","icon":"🤖","t":"AI-like writing patterns"},{"d":"Overused stock phrases and recycled structures.","icon":"🔁","t":"Repetitive or generic phrasing"},{"d":"Writing that lacks a clear authorial perspective.","icon":"💬","t":"Weak personal voice"},{"d":"Logic gaps, weak transitions, and unfocused paragraphs.","icon":"🧭","t":"Unclear argument flow"},{"d":"Missing, inconsistent, or incorrectly formatted sources.","icon":"❝","t":"Citation and referencing issues"},{"d":"Text that reads unnaturally smooth or detached.","icon":"✨","t":"Overly polished or robotic tone"},{"d":"Claims that aren't backed by data, examples, or sources.","icon":"❓","t":"Missing evidence"},{"d":"Patterns that may concern instructors or reviewers.","icon":"🛡️","t":"Academic integrity risks"}],"consent":"I understand that StudyHuman does not guarantee 100% AI detection accuracy. This service provides human feedback on writing style, originality concerns, citation quality, structure, and academic integrity.","disclaimer":"AI detection tools can produce false positives and false negatives. StudyHuman does not claim to prove whether a text was written by AI. Instead, our reviewers provide careful human feedback on whether the writing sounds overly generic, robotic, unsupported, poorly cited, or inconsistent with academic expectations.","disclaimerTitle":"⚠ AI Detection Is Not Always Accurate","eyebrow":"AI Check & Humanizing","headingEm":"Humanizing","headingTop":"AI Check &","intro":"Get a human review of your writing to identify AI-like patterns, weak originality, unclear arguments, citation issues, and areas that need stronger human voice — or have a real person humanize AI-sounding text so it reads naturally, in your own voice.","reviewTypes":["Quick AI Writing Check","Detailed Human Originality Review","Citation and Source Review","Academic Tone Improvement","Full Writing Feedback","AI Humanizing"],"steps":[{"d":"Share the text you'd like reviewed — paste it directly or upload a document.","n":"01","t":"Upload or paste your writing"},{"d":"Tell us your level and what kind of human review you want.","n":"02","t":"Choose your academic level and review type"},{"d":"A real academic reviewer reads the writing carefully — no blind AI detector.","n":"03","t":"A verified human reviewer checks the work"},{"d":"Get notes on originality, tone, structure, citations, and improvement areas.","n":"04","t":"Receive structured feedback"}],"stepsEyebrow":"What we check","stepsHeading":"Eight angles, reviewed by a real person","tiers":[{"p":"Starting from $10","t":"Quick AI Writing Check"},{"p":"Custom Quote","t":"Detailed Human Originality Review"},{"p":"Starting from $15","t":"Citation and Source Review"},{"p":"Custom Quote","t":"Full Writing Feedback"},{"p":"Starting from $10","t":"AI Humanizing"}],"tiersEyebrow":"Pricing preview","tiersHeading":"Transparent, scoped to your review","tiersNote":"Pricing depends on document length, academic level, deadline, and review depth."}};
 </script>
 <script>
 /* ---------- router + chrome (works before content loads) ---------- */
@@ -1288,9 +1314,9 @@ var ALIAS = { "": "home", "home": "home", "services": "services", "pricing": "se
   "survey": "request", "jobs": "jobs", "faq": "home", "login": "login", "register": "register",
   "privacy": "privacy", "terms": "terms" };
 var TITLES = { home: "StudyHuman — Human Academic Support for Every Level of Learning",
-  services: "Services & Pricing — StudyHuman", helpers: "Helpers — StudyHuman",
+  services: "Services & Pricing — StudyHuman", helpers: "Experts — StudyHuman",
   writing: "AI Check & Humanizing — StudyHuman", request: "Request Help — StudyHuman",
-  jobs: "Jobs for Writers — StudyHuman",
+  jobs: "Jobs for Experts — StudyHuman",
   login: "Log in — StudyHuman", register: "Sign up — StudyHuman",
   privacy: "Privacy Policy — StudyHuman", terms: "Terms of Service — StudyHuman" };
 function routeName(){
@@ -1563,7 +1589,7 @@ function init(C){
       pill + "</div>" +
       '<div class="tags">' + h.tags.map(function(t){ return '<span class="tag">' + esc(t) + "</span>"; }).join("") + "</div>" +
       meta +
-      '<a class="btn btn-grad btn-block" style="margin-top:16px" href="#request" data-helper="' + esc(h.name) + '">Request this helper</a></div>';
+      '<a class="btn btn-grad btn-block" style="margin-top:16px" href="#request" data-helper="' + esc(h.name) + '">Request this expert</a></div>';
   }).join(""));
   setText("whyEyebrow", C.whyHuman.eyebrow); setText("whyHeading", C.whyHuman.heading);
   setHTML("whyGrid", C.whyHuman.points.map(function(r){
@@ -1840,7 +1866,7 @@ function init(C){
       return sbCategoryId(session, input.service).then(function(catId){
         var notes = ["Name: " + input.name, "Email: " + input.email];
         if (input.service) notes.push("Service: " + input.service);
-        if (input.helper) notes.push("Preferred helper: " + input.helper);
+        if (input.helper) notes.push("Preferred expert: " + input.helper);
         if (input.quantity) notes.push("Quantity: " + input.quantity);
         if (input.support) notes.push("Support level: " + input.support);
         if (input.budget) notes.push("Budget (USD): " + input.budget);
@@ -2022,6 +2048,25 @@ function init(C){
         .catch(function(){ return null; });
     }).catch(function(){ /* email is best-effort */ });
   }
+  /* Asks notify-client to email the EXPERT on a job about an
+     event the signed-in user just caused (a revision request, a
+     change request, a cancellation request, a change payment).
+     Same fire-and-forget contract as sbNotifyRequestReceived:
+     only a reference crosses the wire, the function validates
+     the caller and the record's state server-side and loads the
+     expert's address itself, and the outcome never touches the
+     screen the user is looking at. The in-app copy of the same
+     event is written by the database itself (migration 019's
+     triggers), so the expert's Updates feed is complete even
+     when email is off. */
+  function sbNotifyExpertEvent(session, payload){
+    if (!SB || !session || !payload) return;
+    try {
+      fetch(SB.url + "/functions/v1/notify-client", { method: "POST",
+          headers: sbHeaders(session), body: JSON.stringify(payload) })
+        .catch(function(){ /* email is best-effort */ });
+    } catch (e) { /* email is best-effort */ }
+  }
   /* ---------- My payments list ----------
      The visitor's real payments, rendered into the request view.
      With the backend configured and a session on this device, reads
@@ -2078,19 +2123,49 @@ function init(C){
        2. Payment confirmed — one of the client's own payments for
           this request is 'verified' (before that, the stage reads
           "Awaiting payment").
-       3. In progress — a writer has claimed the order (claimed_by
-          set / status 'in_progress'). The writer is never named.
-       4. Completed — status 'completed' (set by the claiming
-          writer, migration 010).
+       3. In progress — an expert has claimed the order
+          (claimed_by set / status 'in_progress'). The expert is
+          never named.
+       4. Completed — the client has ACCEPTED the delivered work
+          (status 'completed', migration 018). While the order
+          sits delivered awaiting the client's decision, stage 4
+          reads "Delivered — waiting for your review" instead:
+          delivery and acceptance are different moments, and
+          only accepted work is paid for.
      Amounts follow the owner's display rule: the amount actually
      paid when a verified payment exists, else the final price,
      else the minimum estimate — always a single figure. RLS
      restricts both reads to the client's own rows, so nobody
      else's orders can appear here. */
-  var MO = { rows: [], paid: {}, payRows: [] };
+  var MO = { rows: [], paid: {}, payRows: [], flipped: {} };
   /* The owner's free-vs-paid line, shown wherever a client
      chooses between a revision and a change request. */
   var REV_LINE = "Revisions fix work against your original instructions — free. Changing the instructions themselves is a change request.";
+  /* Auto-acceptance (migration 018): a delivered order the
+     client doesn't respond to within 7 days counts as accepted.
+     The database computes the same rule (is_request_accepted);
+     this is the display half — plus, when an order is viewed
+     past its deadline, the stored row is flipped to 'completed'
+     so the state converges (renderMyOrders does that lazily;
+     the computed status below is what every label follows). */
+  var AUTO_ACCEPT_DAYS = 7;
+  function moAutoAcceptAt(row){
+    if (!row || row.status !== "delivered" || !row.delivered_at) return null;
+    var d = new Date(row.delivered_at);
+    if (isNaN(d.getTime())) return null;
+    return new Date(d.getTime() + AUTO_ACCEPT_DAYS * 86400000);
+  }
+  function moEffectiveStatus(row){
+    if (!row) return "";
+    var at = moAutoAcceptAt(row);
+    if (row.status === "delivered" && at && at <= new Date()) return "completed";
+    return row.status;
+  }
+  function moDate(iso){
+    if (!iso) return "";
+    var d = new Date(iso);
+    return isNaN(d.getTime()) ? "" : d.toLocaleDateString();
+  }
   function moPaidByRequest(payments){
     var map = {};
     (payments || []).forEach(function(p){
@@ -2101,19 +2176,29 @@ function init(C){
     return map;
   }
   function moStage(row, paid){
-    if (row.status === "completed") return 4;
+    var eff = moEffectiveStatus(row);
+    if (eff === "completed") return 4;
+    if (eff === "delivered") return 3;
     if (row.status === "in_progress" || row.claimed_by) return 3;
     if (paid != null) return 2;
     return 1;
   }
   function moStepsHtml(row, paid){
+    var eff = moEffectiveStatus(row);
     var stage = moStage(row, paid);
     var labels = ["Request received", paid != null ? "Payment confirmed" : "Awaiting payment", "In progress", "Completed"];
+    /* Delivered is not completed: stages 1–3 are done and the
+       fourth pill waits on the client, in the client's words. */
+    if (eff === "delivered") labels[3] = "Delivered — waiting for your review";
     var html = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">';
     labels.forEach(function(label, i){
       var n = i + 1;
-      var done = n < stage || (stage === 4 && n === 4);
-      var current = n === stage && stage !== 4;
+      var done, current;
+      if (eff === "delivered") { done = n <= 3; current = n === 4; }
+      else {
+        done = n < stage || (stage === 4 && n === 4);
+        current = n === stage && stage !== 4;
+      }
       var style = "padding:3px 10px;border-radius:999px;border:1px solid var(--border);font-weight:600" +
         (done ? ";background:var(--accent-bg)" : "") +
         (current ? ";border-color:var(--accent)" : "");
@@ -2134,12 +2219,22 @@ function init(C){
     var meta = [cat, row.academic_level, placed ? "Placed " + placed : "", row.deadline ? "Deadline: " + row.deadline : ""]
       .filter(Boolean).join(" · ");
     var locked = chgLocked(row, paid);
-    var cancelled = row.status === "cancelled";
+    var eff = moEffectiveStatus(row);
+    var cancelled = eff === "cancelled";
+    /* A legacy completed order (finished under the pre-018
+       flow: no delivery/acceptance stamps) may still be given
+       a revision, exactly as before; an accepted one may not. */
+    var canRevise = eff === "delivered" ||
+      (row.status === "completed" && !row.delivered_at && !row.accepted_at);
     var filesBlock = cancelled
       ? '<p class="note" style="margin-top:8px">This order is cancelled.</p>'
       : locked
-      ? (row.status === "completed"
+      ? (eff === "completed" && canRevise
         ? '<p class="note" style="margin-top:8px">Uploads are closed because this order is complete. If the work needs fixing against your original instructions, use “Request a revision” below — revision files attach there.</p>'
+        : eff === "completed"
+        ? '<p class="note" style="margin-top:8px">Uploads are closed because this order is complete and the work has been accepted.</p>'
+        : eff === "delivered"
+        ? '<p class="note" style="margin-top:8px">Uploads are closed because this order has been delivered. To add files, attach them to a revision or change request below.</p>'
         : '<p class="note" style="margin-top:8px">Uploads are closed because work has started. To add files or change anything, use “Request a change” below — adding files happens only inside a change request.</p>')
       : '<label class="note" style="display:block;margin-top:8px">Add a file — briefs, drafts, source material' +
         '<input type="file" data-order-upload="' + esc(row.id) + '" style="display:block;margin-top:4px"></label>' +
@@ -2150,24 +2245,53 @@ function init(C){
         '<div class="note" style="white-space:pre-line;max-height:180px;overflow:auto;margin-top:4px">' +
         esc(row.description) + "</div></div>"
       : "";
+    /* Change requests stay open until acceptance (migration
+       018): while work is under way, and while a delivered
+       order awaits review — a paid change on a delivered order
+       reopens it, so the expert does the change work and
+       delivers again. After acceptance the order is final and
+       the button is gone (the database refuses them too). */
     var changeBlock = '<div data-order-changes="' + esc(row.id) + '"></div>' +
-      (locked && row.status === "in_progress"
+      (locked && (eff === "in_progress" || eff === "delivered")
         ? '<button class="btn" type="button" data-change-open="' + esc(row.id) + '" style="margin-top:8px">Request a change</button>' +
           '<div data-change-form="' + esc(row.id) + '" hidden>' +
           '<label class="note" style="display:block;margin-top:8px">What should change?' +
-          '<textarea data-change-note="' + esc(row.id) + '" rows="3" style="display:block;width:100%;margin-top:4px"></textarea></label>' +
+          '<textarea data-change-note="' + esc(row.id) + '" rows="3" spellcheck="true" style="display:block;width:100%;margin-top:4px"></textarea></label>' +
           '<label class="note" style="display:block;margin-top:8px">Attach files (optional)' +
           '<input type="file" multiple data-change-file="' + esc(row.id) + '" style="display:block;margin-top:4px"></label>' +
           '<button class="btn btn-grad" type="button" data-change-submit="' + esc(row.id) + '" style="margin-top:8px">Send change request</button>' +
           '<p class="note" data-change-msg="' + esc(row.id) + '" aria-live="polite" style="margin-top:6px"></p></div>'
         : "");
+    /* The delivered review (migration 018): the expert has
+       delivered; the decision is the client's. Accept makes
+       the order final (and the work payable); a revision —
+       the form below — sends it back. Silence is a decision
+       too: the auto-accept date is printed on the order, and
+       once it passes the order counts as accepted (and shows
+       the auto-accepted line instead of this box). */
+    var reviewBlock = "";
+    if (eff === "delivered") {
+      var autoAt = moAutoAcceptAt(row);
+      reviewBlock =
+        '<div style="margin-top:12px;padding:10px 12px;border:1px solid var(--accent);border-radius:10px">' +
+        '<div class="note" style="font-weight:600">Your expert has delivered this order</div>' +
+        '<p class="note" style="margin-top:4px">Please review the work. If you\'re happy with it, accept it — that completes the order. If it needs fixing against your original instructions, request a free revision below.</p>' +
+        (autoAt ? '<p class="note" style="margin-top:4px">Auto-accepts on <b>' + esc(autoAt.toLocaleDateString()) + '</b> if you don\'t respond.</p>' : "") +
+        '<button class="btn btn-grad" type="button" data-accept="' + esc(row.id) + '" style="margin-top:8px">Accept work</button>' +
+        '<p class="note" data-accept-msg="' + esc(row.id) + '" aria-live="polite" style="margin-top:6px"></p></div>';
+    } else if (row.status === "delivered" && eff === "completed") {
+      reviewBlock =
+        '<p class="note" style="margin-top:10px">This order was accepted automatically on <b>' +
+        esc(moDate(moAutoAcceptAt(row))) +
+        '</b> — no response within 7 days of delivery counts as acceptance.</p>';
+    }
     var revisionBlock = '<div data-order-revisions="' + esc(row.id) + '"></div>' +
-      (row.status === "completed"
+      (canRevise
         ? '<button class="btn" type="button" data-revision-open="' + esc(row.id) + '" style="margin-top:8px">Request a revision</button>' +
           '<div data-revision-form="' + esc(row.id) + '" hidden>' +
           '<p class="note" style="margin-top:8px">' + REV_LINE + '</p>' +
           '<label class="note" style="display:block;margin-top:8px">What needs revising?' +
-          '<textarea data-revision-note="' + esc(row.id) + '" rows="3" style="display:block;width:100%;margin-top:4px"></textarea></label>' +
+          '<textarea data-revision-note="' + esc(row.id) + '" rows="3" spellcheck="true" style="display:block;width:100%;margin-top:4px"></textarea></label>' +
           '<label class="note" style="display:block;margin-top:8px">Attach files (optional)' +
           '<input type="file" multiple data-revision-file="' + esc(row.id) + '" style="display:block;margin-top:4px"></label>' +
           '<button class="btn btn-grad" type="button" data-revision-submit="' + esc(row.id) + '" style="margin-top:8px">Send revision request</button>' +
@@ -2184,7 +2308,7 @@ function init(C){
        container (cxlRenderClient), which also hides the ask
        button while a request is pending. */
     var cancelBlock = '<div data-order-cancels="' + esc(row.id) + '"></div>';
-    if (!cancelled && row.status !== "completed" && !row.claimed_by) {
+    if (!cancelled && eff !== "completed" && !row.claimed_by) {
       cancelBlock +=
         '<button class="btn" type="button" data-cancel-open="' + esc(row.id) + '" style="margin-top:8px">Cancel order</button>' +
         '<div data-cancel-confirm="' + esc(row.id) + '" hidden>' +
@@ -2196,13 +2320,13 @@ function init(C){
         '<button class="btn btn-grad" type="button" data-cancel-yes="' + esc(row.id) + '">Yes, cancel this order</button>' +
         '<button class="btn" type="button" data-cancel-back="' + esc(row.id) + '">Keep my order</button></div>' +
         '<p class="note" data-cancel-msg="' + esc(row.id) + '" aria-live="polite" style="margin-top:6px"></p></div>';
-    } else if (!cancelled && row.status !== "completed" && row.claimed_by) {
+    } else if (!cancelled && eff !== "completed" && row.claimed_by) {
       cancelBlock +=
         '<button class="btn" type="button" data-cancelreq-open="' + esc(row.id) + '" style="margin-top:8px">Request cancellation</button>' +
         '<div data-cancelreq-form="' + esc(row.id) + '" hidden>' +
         '<p class="note" style="margin-top:8px">Work has started on this order, so the StudyHuman team decides on cancellations.</p>' +
         '<label class="note" style="display:block;margin-top:8px">Why are you cancelling? (optional)' +
-        '<textarea data-cancelreq-note="' + esc(row.id) + '" rows="3" style="display:block;width:100%;margin-top:4px"></textarea></label>' +
+        '<textarea data-cancelreq-note="' + esc(row.id) + '" rows="3" spellcheck="true" style="display:block;width:100%;margin-top:4px"></textarea></label>' +
         '<button class="btn btn-grad" type="button" data-cancelreq-submit="' + esc(row.id) + '" style="margin-top:8px">Send cancellation request</button>' +
         '<p class="note" data-cancelreq-msg="' + esc(row.id) + '" aria-live="polite" style="margin-top:6px"></p></div>';
     }
@@ -2218,6 +2342,7 @@ function init(C){
       '<div style="margin-top:10px"><div class="note" style="font-weight:600">Files for this order</div>' +
       '<div data-order-files="' + esc(row.id) + '"></div>' +
       filesBlock + "</div>" +
+      reviewBlock +
       changeBlock +
       revisionBlock +
       cancelBlock +
@@ -2236,7 +2361,7 @@ function init(C){
       return;
     }
     Promise.all([
-      jbFetch("requests?select=id,subject,academic_level,deadline,status,created_at,claimed_by,final_price,estimated_min_price,description,service_categories(name)" +
+      jbFetch("requests?select=id,subject,academic_level,deadline,status,created_at,claimed_by,final_price,estimated_min_price,description,delivered_at,accepted_at,service_categories(name)" +
         "&user_id=eq." + encodeURIComponent(session.userId) + "&order=created_at.desc", session)
         .catch(function(){ return []; }),
       jbFetch("payments?select=id,amount,status,request_id,created_at" +
@@ -2251,9 +2376,23 @@ function init(C){
       emptyEl.textContent = "No orders yet — when you submit a request, it will appear here.";
       emptyEl.style.display = rows.length ? "none" : "";
       rows.forEach(function(r){
+        /* Lazy auto-accept flip (migration 018): a delivered
+           order past its 7-day deadline already COUNTS as
+           accepted everywhere it is shown; when its owner views
+           it, store that fact too — the same accept transition
+           the Accept button performs, fired once per order per
+           page load, best-effort. */
+        if (r.status === "delivered" && moEffectiveStatus(r) === "completed" && !MO.flipped[r.id]) {
+          MO.flipped[r.id] = true;
+          var flipHeaders = sbHeaders(session); flipHeaders["Prefer"] = "return=minimal";
+          fetch(SB.url + "/rest/v1/requests?id=eq." + encodeURIComponent(r.id) +
+              "&user_id=eq." + encodeURIComponent(session.userId) + "&status=eq.delivered",
+            { method: "PATCH", headers: flipHeaders, body: JSON.stringify({ status: "completed" }) })
+            .catch(function(){ /* the computed status already reads accepted */ });
+        }
         fxRenderInto(listEl.querySelector('[data-order-files="' + r.id + '"]'),
           session, r.id,
-          function(f){ return f.user_id === session.userId ? "From you" : "From your writer"; });
+          function(f){ return f.user_id === session.userId ? "From you" : "From your expert"; });
         chgReconcile(session, r).then(function(changes){
           chgRenderClient(listEl.querySelector('[data-order-changes="' + r.id + '"]'), changes);
         });
@@ -2272,7 +2411,7 @@ function init(C){
     container.innerHTML = '<div class="note" style="font-weight:600;margin-top:10px">Your revisions</div>' +
       revisions.map(function(rv){
         var head = rv.status === "open"
-          ? "Revision requested " + esc(chgDate(rv.created_at)) + " — your writer is working on it"
+          ? "Revision requested " + esc(chgDate(rv.created_at)) + " — your expert is working on it"
           : "Revision delivered " + esc(chgDate(rv.delivered_at)) +
             " (requested " + esc(chgDate(rv.created_at)) + ")";
         return '<div style="padding:6px 0;border-top:1px dashed var(--border)">' +
@@ -2565,7 +2704,7 @@ function init(C){
       var row = MO.rows.filter(function(r){ return r.id === orderId; })[0];
       if (!row) return null;
       var s = sbStoredSession();
-      return { otherLabel: "Your writer", createHelperId: row.claimed_by || null,
+      return { otherLabel: "Your expert", createHelperId: row.claimed_by || null,
         ownerId: s ? s.userId : null, emptyText: "No messages yet." };
     });
     listEl.addEventListener("change", function(e){
@@ -2580,7 +2719,7 @@ function init(C){
           if (!path) return; // picture gate declined/rejected — reason already shown
           fxRenderInto(listEl.querySelector('[data-order-files="' + orderId + '"]'),
             session, orderId,
-            function(f){ return f.user_id === session.userId ? "From you" : "From your writer"; });
+            function(f){ return f.user_id === session.userId ? "From you" : "From your expert"; });
         })
         .catch(function(){
           $("my-orders-msg").textContent = "That file couldn't be uploaded just now — please try again.";
@@ -2613,6 +2752,36 @@ function init(C){
         });
         return;
       }
+      var accBtn = e.target.closest ? e.target.closest("[data-accept]") : null;
+      if (accBtn) {
+        var aOrderId = accBtn.getAttribute("data-accept");
+        var aMsgEl = listEl.querySelector('[data-accept-msg="' + aOrderId + '"]');
+        accBtn.disabled = true;
+        /* Accepting delivered work (migration 018): one filtered
+           update — the owner's own rows, only from 'delivered' —
+           so the update can only ever be the honest transition.
+           RLS (the narrow accept policy) and the guard's accept
+           branch enforce the same rule server-side, and the
+           stamp trigger records accepted_at/accepted_by. */
+        var aHeaders = sbHeaders(session); aHeaders["Prefer"] = "return=representation";
+        fetch(SB.url + "/rest/v1/requests?id=eq." + encodeURIComponent(aOrderId) +
+            "&user_id=eq." + encodeURIComponent(session.userId) + "&status=eq.delivered",
+          { method: "PATCH", headers: aHeaders, body: JSON.stringify({ status: "completed" }) })
+          .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+          .then(function(rows){
+            if (rows && rows.length) {
+              $("my-orders-msg").textContent = "Thank you — work accepted. Your order is complete.";
+            } else if (aMsgEl) {
+              aMsgEl.textContent = "That order couldn't be accepted — it may have just moved on.";
+            }
+            renderMyOrders();
+          })
+          .catch(function(){
+            if (aMsgEl) aMsgEl.textContent = "That couldn't be accepted just now — please try again.";
+            accBtn.disabled = false;
+          });
+        return;
+      }
       var revOpen = e.target.closest ? e.target.closest("[data-revision-open]") : null;
       if (revOpen) {
         var rform = listEl.querySelector('[data-revision-form="' + revOpen.getAttribute("data-revision-open") + '"]');
@@ -2626,7 +2795,7 @@ function init(C){
         var rMsgEl = listEl.querySelector('[data-revision-msg="' + rOrderId + '"]');
         var rFileInput = listEl.querySelector('[data-revision-file="' + rOrderId + '"]');
         var rRaw = rNoteEl ? rNoteEl.value.trim() : "";
-        if (!rRaw) { rMsgEl.textContent = "Tell your writer what needs revising first."; return; }
+        if (!rRaw) { rMsgEl.textContent = "Tell your expert what needs revising first."; return; }
         var rRed = redactContacts(rRaw);
         revSub.disabled = true;
         /* The insert is the whole request: the database reopens
@@ -2638,13 +2807,17 @@ function init(C){
           .then(function(rows){
             var rev = rows && rows[0];
             if (!rev) throw new Error("no revision row");
+            /* The expert hears about it twice over: the database
+               writes their Updates feed (migration 019's
+               trigger), and this asks for the email copy. */
+            sbNotifyExpertEvent(session, { kind: "revision_requested", revision_id: rev.id });
             var rFiles = rFileInput && rFileInput.files ? Array.prototype.slice.call(rFileInput.files) : [];
             return rFiles.reduce(function(p, f){
               return p.then(function(){ return fxUpload(session, rOrderId, session.userId, f, rMsgEl, { revisionRequestId: rev.id }); });
             }, Promise.resolve());
           })
           .then(function(){
-            rMsgEl.textContent = "Revision requested — your order is back with your writer." +
+            rMsgEl.textContent = "Revision requested — your order is back with your expert." +
               (rRed.redactions ? " (Contact details were removed from your note.)" : "");
             renderMyOrders();
           })
@@ -2685,7 +2858,7 @@ function init(C){
               $("my-orders-msg").textContent = "Order cancelled.";
               renderMyOrders();
             } else {
-              if (yMsgEl) yMsgEl.textContent = "That order couldn't be cancelled — a writer may have just started on it. Use “Request cancellation” instead.";
+              if (yMsgEl) yMsgEl.textContent = "That order couldn't be cancelled — an expert may have just started on it. Use “Request cancellation” instead.";
               renderMyOrders();
             }
           })
@@ -2715,7 +2888,9 @@ function init(C){
            policy is the gate: own order, in progress only. */
         sbInsert(session, "cancellation_requests", {
             request_id: xOrderId, user_id: session.userId, note: xRed.text || null })
-          .then(function(){
+          .then(function(rows){
+            var cxRow = rows && rows[0];
+            if (cxRow) sbNotifyExpertEvent(session, { kind: "cancellation_requested", cancellation_id: cxRow.id });
             if (xMsgEl) xMsgEl.textContent = "Cancellation requested — the StudyHuman team is deciding." +
               (xRed.redactions ? " (Contact details were removed from your note.)" : "");
             renderMyOrders();
@@ -2745,8 +2920,9 @@ function init(C){
             return p.then(function(){ return fxUpload(session, orderId, session.userId, f, msgEl, { changeRequestId: change.id }); });
           }, Promise.resolve()).then(function(){ return change; });
         })
-        .then(function(){
-          msgEl.textContent = "Change request sent — your writer will price it, and we'll show you the final price once it's approved." +
+        .then(function(change){
+          if (change) sbNotifyExpertEvent(session, { kind: "change_quote_needed", change_request_id: change.id });
+          msgEl.textContent = "Change request sent — your expert will price it, and we'll show you the final price once it's approved." +
             (red.redactions ? " (Contact details were removed from your note.)" : "");
           renderMyOrders();
         })
@@ -2846,14 +3022,14 @@ function init(C){
       ? '<p class="note" style="margin-top:6px">This order is cancelled.</p>'
       : '<div data-chat-composer="' + esc(id) + '" hidden>' +
         '<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center">' +
-        '<input type="text" data-chat-input="' + esc(id) + '" placeholder="Write a message…" style="flex:1;min-width:180px">' +
+        '<input type="text" data-chat-input="' + esc(id) + '" spellcheck="true" placeholder="Write a message…" style="flex:1;min-width:180px">' +
         '<button class="btn btn-grad" type="button" data-chat-send="' + esc(id) + '">Send</button>' +
         photo +
         "</div>" +
         '<p class="note" data-chat-note="' + esc(id) + '" aria-live="polite" style="margin-top:4px"></p>' +
         "</div>";
     return '<div style="margin-top:10px"><div class="note" style="font-weight:600">Chat with ' +
-      (kind === "client" ? "your writer" : "the client") + "</div>" + note +
+      (kind === "client" ? "your expert" : "the client") + "</div>" + note +
       '<div data-chat-list="' + esc(id) + '"></div>' +
       '<button class="btn" type="button" data-chat-open="' + esc(id) + '" style="margin-top:6px">Open chat</button>' +
       composer + "</div>";
@@ -3026,11 +3202,11 @@ function init(C){
   ];
   var SC_ANSWERS = {
     prices: "Our services, at the figure the calculator uses per unit:\n• Essay & Paper Writing — $12 per page\n• Editing & Proofreading — $6 per page\n• PowerPoint Presentations — $8 per slide\n• Data Analysis & Maths — $15 per hour\n• AI Check & Humanizing — $6 per page\n• Survey Participants — priced by time (ask me about survey participants)\nThe price calculator and the Request Help form work out the one figure for your job.",
-    how: "It works like this:\n1. You send a request telling us what you need.\n2. We review it and confirm the price with you.\n3. You pay by PayPal or card.\n4. Work begins once your payment is confirmed.\n5. You track everything in My orders, and chat with your writer there once work starts.",
+    how: "It works like this:\n1. You send a request telling us what you need.\n2. We review it and confirm the price with you.\n3. You pay by PayPal or card.\n4. Work begins once your payment is confirmed.\n5. You track everything in My orders, and chat with your expert there once work starts.\n6. When your expert delivers, you review the work in My orders — accept it if you're happy, or ask for a free revision.",
     order: "You place an order on the Request Help form — it takes a few minutes, and you confirm the price before paying anything.\n<a href=\"#request\" data-sc-request>Open the request form</a>",
     survey: "Survey participants are paid for their time ($8–$12 per hour), plus a 33.3% recruitment fee. The survey form has a participants calculator that works out your figure from the number of participants and how long the survey takes.",
     payments: "We take PayPal or card — you can pay by card as a guest through PayPal. Nothing is charged before the price is agreed with you, and work starts once your payment is confirmed.",
-    revisions: "Revisions are free: your writer fixes the work against your original instructions — just ask from My orders. Changing the instructions themselves is a change request, which your writer prices and our team approves before you pay.\nCancellations: you can cancel free of charge any time until work starts. Once work has started, ask us and the team decides."
+    revisions: "Revisions are free: your expert fixes the work against your original instructions — just ask from My orders. Changing the instructions themselves is a change request, which your expert prices and our team approves before you pay.\nCancellations: you can cancel free of charge any time until work starts. Once work has started, ask us and the team decides."
   };
   function scGuideBubble(label, html){
     var list = $("sc-guide-list");
@@ -3236,11 +3412,11 @@ function init(C){
   }
   function chgStatusText(c){
     switch (c.status) {
-      case "pending_quote": return "Waiting for your writer's quote";
+      case "pending_quote": return "Waiting for your expert's quote";
       case "quoted": return "Being reviewed";
       case "approved": return "Approved — ready to pay";
-      case "paid_delivered": return "Paid — change delivered to your writer";
-      case "declined_by_writer": return "Your writer declined this change";
+      case "paid_delivered": return "Paid — change delivered to your expert";
+      case "declined_by_writer": return "Your expert declined this change";
       case "rejected_by_admin": return "This change wasn't approved";
       case "cancelled": return "Cancelled";
       default: return c.status;
@@ -3271,7 +3447,10 @@ function init(C){
         if (!pay) return Promise.resolve();
         used[pay.id] = true;
         return chgPatch(session, c.id, "", { status: "paid_delivered", payment_id: pay.id })
-          .then(function(){ c.status = "paid_delivered"; c.payment_id = pay.id; })
+          .then(function(){
+            c.status = "paid_delivered"; c.payment_id = pay.id;
+            sbNotifyExpertEvent(session, { kind: "change_ready", change_request_id: c.id });
+          })
           .catch(function(){});
       });
       return Promise.all(jobs).then(function(){ return changes; });
@@ -3308,7 +3487,10 @@ function init(C){
                 return ppVerifyPayment(paymentId).then(function(verdict){
                   if (verdict && verdict.status === "verified") {
                     return chgPatch(session, change.id, "", { status: "paid_delivered", payment_id: paymentId })
-                      .then(function(){ noteEl.textContent = "Payment confirmed — your change has been delivered to your writer."; done(); })
+                      .then(function(){
+                        sbNotifyExpertEvent(session, { kind: "change_ready", change_request_id: change.id });
+                        noteEl.textContent = "Payment confirmed — your change has been delivered to your expert."; done();
+                      })
                       .catch(function(){ noteEl.textContent = "Payment confirmed — your change will be delivered shortly."; });
                   }
                   noteEl.textContent = "Payment received — confirmation pending; your change will be delivered once it confirms.";
@@ -3321,22 +3503,24 @@ function init(C){
     }).catch(function(){ noteEl.textContent = "PayPal couldn't load just now — please try again."; });
   }
 
-  /* ---------- revision requests (free fixes on completed orders) ----------
+  /* ---------- revision requests (free fixes on delivered orders) ----------
      A revision is not a change. A revision fixes the delivered
      work so it meets the client's ORIGINAL instructions — free,
      and with no cap. Changing the instructions themselves stays
      a priced change request (migration 013, above). The client
-     asks on a COMPLETED order; the database reopens the order
-     (completed -> in_progress, migration 014's trigger), the
-     claiming writer uploads revised files through the job's
-     normal file area and delivers the revision, and the job
-     completes again. Revision attachments ride the revision
-     form — the one exception to a completed order's closed
-     uploads — and the writer sees them immediately: they are
-     the work. Notes are contact-redacted before they are
-     stored, like every other cross-party text. (REV_LINE itself
-     is defined with the My orders section above, which renders
-     first.) */
+     asks while the order sits DELIVERED awaiting their review
+     (or on a legacy completed order — migration 018); the
+     database reopens the order (delivered -> in_progress,
+     migration 014's trigger), the claiming expert uploads
+     revised files through the job's normal file area and
+     delivers the revision, and the job is delivered again for
+     the client to review. Revision attachments ride the
+     revision form — the one exception to a delivered order's
+     closed uploads — and the expert sees them immediately:
+     they are the work. Notes are contact-redacted before they
+     are stored, like every other cross-party text. (REV_LINE
+     itself is defined with the My orders section above, which
+     renders first.) */
   function revList(session, requestId){
     return jbFetch("revision_requests?select=id,request_id,note,status,created_at,delivered_at&request_id=eq." +
       encodeURIComponent(requestId) + "&order=created_at.asc", session)
@@ -3362,6 +3546,26 @@ function init(C){
       encodeURIComponent(requestId) + "&order=created_at.asc", session)
       .then(function(rows){ return Array.isArray(rows) ? rows : []; })
       .catch(function(){ return []; });
+  }
+
+  /* ---------- payout cadence (migration 020) ----------
+     Experts are paid every two weeks, for work the client has
+     accepted. The cycle is anchored at 18 Dec 2026 and runs
+     every 14 days from there; the release itself is manual
+     (the owner releases from the admin panel), so this anchor
+     only ever drives the DISPLAYED next payout date — it is
+     the single place the cadence lives in this edition
+     (mirrored as PAYOUT_ANCHOR_ISO in src/lib/data.ts). */
+  var PAYOUT_ANCHOR_ISO = "2026-12-18";
+  var PAYOUT_CYCLE_DAYS = 14;
+  function nextPayoutDate(){
+    var anchor = new Date(PAYOUT_ANCHOR_ISO + "T00:00:00");
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (today <= anchor) return anchor;
+    var days = Math.floor((today - anchor) / 86400000);
+    var cycles = Math.ceil(days / PAYOUT_CYCLE_DAYS);
+    return new Date(anchor.getTime() + cycles * PAYOUT_CYCLE_DAYS * 86400000);
   }
 
   /* ---------- jobs dashboard (writers) ----------
@@ -3426,14 +3630,30 @@ function init(C){
     var cat = row.service_categories && row.service_categories.name;
     var meta = [cat, row.academic_level, row.deadline ? "Deadline: " + row.deadline : ""].filter(Boolean).join(" · ");
     var pay = jbPayLine(row);
-    var done = row.status === "completed";
-    var cancelled = row.status === "cancelled";
+    /* Delivery is not acceptance (migration 018): a delivered
+       job waits on the client — accept, revision, or the 7-day
+       auto-accept whose date is printed right here. Only the
+       accepted state (moEffectiveStatus, shared with My
+       orders) reads "Completed". */
+    var eff = moEffectiveStatus(row);
+    var done = eff === "completed";
+    var cancelled = eff === "cancelled";
+    var delivered = eff === "delivered";
+    var autoAt = delivered ? moAutoAcceptAt(row) : null;
     var right = cancelled
       ? '<span class="note" style="font-weight:600">Cancelled</span>'
       : done
-      ? '<span class="note" style="font-weight:600">Completed</span>'
+      ? '<span style="text-align:right"><span class="note" style="font-weight:600">Completed</span>' +
+        (row.status === "delivered"
+          ? '<br><span class="note">Auto-accepted ' + esc(moDate(moAutoAcceptAt(row))) + " — the client didn't respond within 7 days.</span>"
+          : row.accepted_at
+          ? '<br><span class="note">Accepted by the client ' + esc(moDate(row.accepted_at)) + ".</span>"
+          : "") + "</span>"
+      : delivered
+      ? '<span style="text-align:right"><span class="note" style="font-weight:600">Delivered — waiting for the client\'s review</span>' +
+        (autoAt ? '<br><span class="note">Auto-accepts on ' + esc(autoAt.toLocaleDateString()) + " if the client doesn't respond.</span>" : "") + "</span>"
       : '<span style="text-align:right"><span class="note" style="font-weight:600">In progress</span><br>' +
-        '<button class="btn btn-grad" type="button" data-complete="' + esc(row.id) + '" style="margin-top:8px">Mark as completed</button></span>';
+        '<button class="btn btn-grad" type="button" data-complete="' + esc(row.id) + '" style="margin-top:8px">Mark as delivered</button></span>';
     var instructions = row.description
       ? '<div style="margin-top:10px"><div class="note" style="font-weight:600">Instructions</div>' +
         '<div class="note" style="white-space:pre-line;max-height:180px;overflow:auto;margin-top:4px">' +
@@ -3566,7 +3786,7 @@ function init(C){
       $("jobsList").innerHTML = list.map(jbCard).join("");
       $("jobsEmpty").style.display = list.length ? "none" : "";
     }).catch(function(){ /* leave the last render in place */ });
-    jbFetch("requests?select=id,user_id,subject,academic_level,deadline,status,claimed_at,final_price,estimated_min_price,estimated_max_price,description,service_categories(name)" +
+    jbFetch("requests?select=id,user_id,subject,academic_level,deadline,status,claimed_at,final_price,estimated_min_price,estimated_max_price,description,delivered_at,accepted_at,service_categories(name)" +
         "&claimed_by=eq." + encodeURIComponent(JB.helperId) + "&order=claimed_at.desc", session)
       .then(function(rows){
         var list = Array.isArray(rows) ? rows : [];
@@ -3587,7 +3807,215 @@ function init(C){
           });
         });
       }).catch(function(){ /* leave the last render in place */ });
+    wtLoad(session);
+    updLoad(session);
+    payLoad(session);
   }
+
+  /* ---------- expert Updates feed (migration 019) ----------
+     The expert's news, written by the database itself:
+     revision requests, changes, cancellations, team messages
+     and payout releases land as expert_notifications rows the
+     moment they happen (triggers, not UI code), so this feed
+     is complete even for things that happened while the expert
+     was away. Newest first; opening the Jobs page marks what
+     was shown as read — the rows just rendered are the ones
+     the PATCH below touches. */
+  function updLoad(session){
+    var card = $("updatesCard");
+    if (!card || !JB.helperId) return;
+    jbFetch("expert_notifications?select=id,kind,request_id,body,created_at,read_at&recipient_id=eq." +
+        encodeURIComponent(session.userId) + "&order=created_at.desc&limit=50", session)
+      .then(function(rows){
+        var list = Array.isArray(rows) ? rows : [];
+        card.hidden = false;
+        $("updatesEmpty").style.display = list.length ? "none" : "";
+        $("updatesList").innerHTML = list.map(function(n){
+          var when = n.created_at ? moDate(n.created_at) : "";
+          var unread = !n.read_at;
+          return '<div style="padding:8px 0;border-top:1px solid var(--border)">' +
+            '<div class="note">' + (unread ? "<b>New</b> · " : "") + esc(when) + "</div>" +
+            '<div style="white-space:pre-line;margin-top:2px' + (unread ? ";font-weight:600" : "") + '">' +
+            esc(n.body || "") + "</div></div>";
+        }).join("");
+        if (list.some(function(n){ return !n.read_at; })) {
+          var headers = sbHeaders(session); headers["Prefer"] = "return=minimal";
+          fetch(SB.url + "/rest/v1/expert_notifications?recipient_id=eq." +
+              encodeURIComponent(session.userId) + "&read_at=is.null",
+            { method: "PATCH", headers: headers, body: JSON.stringify({ read_at: new Date().toISOString() }) })
+            .catch(function(){ /* unread state is a nicety, not the record */ });
+        }
+      })
+      .catch(function(){ /* leave the card hidden on failure */ });
+  }
+
+  /* ---------- Your pay (migration 020) ----------
+     What the expert is owed right now (accepted work not yet
+     in a payout — the expert_payable_jobs view, gated in the
+     database to this expert's own rows), when the next payout
+     lands (the two-week cadence), and the record of payouts
+     already released. The release itself happens in the admin
+     panel, by the owner; this card is the expert's window onto
+     it. */
+  function payLoad(session){
+    var card = $("payCard");
+    if (!card || !JB.helperId) return;
+    Promise.all([
+      jbFetch("expert_payable_jobs?select=helper_id,request_id,change_request_id,kind,subject,amount&helper_id=eq." +
+        encodeURIComponent(JB.helperId), session).catch(function(){ return []; }),
+      jbFetch("payouts?select=id,total_amount,currency,released_at&helper_id=eq." +
+        encodeURIComponent(JB.helperId) + "&order=released_at.desc", session).catch(function(){ return []; })
+    ]).then(function(res){
+      var payable = Array.isArray(res[0]) ? res[0] : [];
+      var history = Array.isArray(res[1]) ? res[1] : [];
+      card.hidden = false;
+      var total = payable.reduce(function(s, r){ return s + Number(r.amount || 0); }, 0);
+      $("paySummary").innerHTML =
+        '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)">' +
+        '<div><b>Waiting for the next payout</b><div class="note">' +
+        payable.length + (payable.length === 1 ? " piece" : " pieces") +
+        ' of accepted work not yet paid</div></div>' +
+        '<div style="text-align:right"><b>' + esc(jbMoneyExact(total)) + '</b>' +
+        '<div class="note">Next payout: ' + esc(nextPayoutDate().toLocaleDateString()) + "</div></div></div>";
+      $("payHistory").innerHTML = history.length
+        ? '<div class="note" style="font-weight:600;margin-top:10px">Payouts released to you</div>' +
+          history.map(function(p){
+            return '<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px dashed var(--border)">' +
+              '<span class="note">' + esc(p.released_at ? moDate(p.released_at) : "") + "</span>" +
+              "<b>" + esc(jbMoneyExact(p.total_amount)) + "</b></div>";
+          }).join("")
+        : '<p class="note" style="margin-top:8px">No payouts yet — accepted work appears here once a payout has been released.</p>';
+    });
+  }
+
+  /* ---------- messages from the team (team ↔ writer chat) ----------
+     A private thread between the StudyHuman team and THIS
+     writer: a conversations row with helper_id = the writer's
+     helpers id and request_id NULL (migrations 001/002) — the
+     team starts it from the admin panel; the writer only ever
+     replies. It is NOT the writer's own support chat (that one
+     has helper_id NULL and is found by the support widget's own
+     query, which requires helper_id IS NULL — the two can never
+     be confused), and it is not an order chat (those carry a
+     request_id). The card stays hidden until at least one team
+     thread exists. Messages are contact-redacted before they
+     are sent and again at display, exactly as in order chats,
+     and team messages are labelled "StudyHuman team". */
+  var WT = { convId: null };
+  function wtLoad(session){
+    var card = $("teamChatCard");
+    if (!card) return;
+    if (!JB.helperId) { card.hidden = true; return; }
+    jbFetch("conversations?select=id,student_id,helper_id,support_admin_id,status,created_at,updated_at&helper_id=eq." + encodeURIComponent(JB.helperId) + "&request_id=is.null&order=updated_at.desc", session)
+      .then(function(rows){
+        var list = Array.isArray(rows) ? rows : [];
+        if (!list.length) {
+          card.hidden = true;
+          WT.convId = null;
+          $("teamChatList").innerHTML = "";
+          $("teamChatThread").innerHTML = "";
+          return;
+        }
+        card.hidden = false;
+        var box = $("teamChatList");
+        box.innerHTML = "";
+        list.forEach(function(c){
+          var row = document.createElement("div");
+          row.style.cssText = "padding:10px 0;border-top:1px solid var(--border)";
+          var head = document.createElement("div");
+          head.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between";
+          var left = document.createElement("div");
+          var b = document.createElement("b"); b.textContent = "StudyHuman team";
+          left.appendChild(b);
+          left.appendChild(document.createTextNode(" — " + (c.status || "open")));
+          head.appendChild(left);
+          var open = document.createElement("button");
+          open.className = "btn"; open.type = "button";
+          open.textContent = "Open chat";
+          open.setAttribute("data-wt-open", c.id);
+          head.appendChild(open);
+          row.appendChild(head);
+          var prev = document.createElement("p");
+          prev.className = "note"; prev.style.marginTop = "4px";
+          prev.textContent = "Loading…";
+          row.appendChild(prev);
+          chatList(session, c.id).then(function(msgs){
+            var m = msgs[msgs.length - 1];
+            prev.textContent = m
+              ? (m.sender_id === session.userId ? "You" : "StudyHuman team") + ": " + redactContacts(m.message_body || "").text
+              : "No messages yet.";
+          });
+          box.appendChild(row);
+        });
+        if (WT.convId) wtRenderThread(session);
+      })
+      .catch(function(){ /* leave the card as it was */ });
+  }
+  function wtRenderThread(session){
+    var wrap = $("teamChatThread");
+    if (!wrap || !WT.convId) return Promise.resolve();
+    return chatList(session, WT.convId).then(function(msgs){
+      wrap.innerHTML = "";
+      var listBox = document.createElement("div");
+      wrap.appendChild(listBox);
+      chatRender(listBox, session, msgs, "StudyHuman team");
+      var row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center";
+      var input = document.createElement("input");
+      input.type = "text"; input.id = "wtInput";
+      input.setAttribute("spellcheck", "true");
+      input.placeholder = "Write a message…";
+      input.style.cssText = "flex:1;min-width:180px";
+      var send = document.createElement("button");
+      send.className = "btn btn-grad"; send.type = "button";
+      send.textContent = "Send";
+      send.setAttribute("data-wt-send", WT.convId);
+      var note = document.createElement("p");
+      note.className = "note"; note.id = "wtNote";
+      note.setAttribute("aria-live", "polite");
+      note.style.marginTop = "4px";
+      row.appendChild(input); row.appendChild(send);
+      wrap.appendChild(row);
+      wrap.appendChild(note);
+    });
+  }
+  function wtSend(session, rawBody){
+    if (!WT.convId) return Promise.resolve();
+    var r = redactContacts(rawBody || "");
+    return sbInsert(session, "messages", {
+      conversation_id: WT.convId, sender_id: session.userId,
+      message_body: r.text, attachment_url: null
+    }).then(function(){
+      /* The thread re-render replaces the note element, so the
+         redaction note is set on the fresh one, after it lands. */
+      return wtRenderThread(session);
+    }).then(function(){
+      var note = $("wtNote");
+      if (note) note.textContent = r.redactions > 0
+        ? "Contact details were removed from your message — please keep the conversation here."
+        : "";
+      wtLoad(session);
+    });
+  }
+  $("teamChatCard").addEventListener("click", function(e){
+    var session = sbStoredSession();
+    if (!session) return;
+    var openBtn = e.target.closest ? e.target.closest("[data-wt-open]") : null;
+    if (openBtn) {
+      WT.convId = openBtn.getAttribute("data-wt-open");
+      wtRenderThread(session);
+      return;
+    }
+    var sendBtn = e.target.closest ? e.target.closest("[data-wt-send]") : null;
+    if (sendBtn) {
+      var input = $("wtInput");
+      if (!input) return;
+      var body = input.value;
+      input.value = "";
+      wtSend(session, body);
+    }
+  });
+
   function jbLoad(){
     if (!SB) { jbShowMain(false); return; }
     var session = sbStoredSession();
@@ -3619,7 +4047,7 @@ function init(C){
       .then(function(rows){
         $("jobsMsg").textContent = (rows && rows.length)
           ? "Job claimed — it's now in your list below, and work can begin."
-          : "That job has just been claimed by another writer.";
+          : "That job has just been claimed by another expert.";
         jbLoadLists(session);
       })
       .catch(function(){
@@ -3693,40 +4121,43 @@ function init(C){
         $("jobsMsg").textContent = "That didn't go through just now — please try again.";
       });
   });
-  /* Marking a job completed (migration 010): the same narrow
-     filtered-update shape as claiming — only the claimer's own
-     rows, only from in_progress — so the update can only ever be
-     the one honest transition. RLS and the guard trigger enforce
-     the same rule server-side. */
+  /* Marking a job delivered (migration 010's path, retargeted
+     by migration 018): the same narrow filtered update as
+     claiming — only the claimer's own rows, only from
+     in_progress — so the update can only ever be the one
+     honest transition. The job then waits on the client:
+     accept, revision, or the 7-day auto-accept. RLS and the
+     guard trigger enforce the same rule server-side. */
   $("myJobsList").addEventListener("click", function(e){
     var btn = e.target.closest ? e.target.closest("[data-complete]") : null;
     if (!btn || !JB.helperId) return;
     var session = sbStoredSession();
     if (!session) { jbShowMain(false); return; }
     var id = btn.getAttribute("data-complete");
-    btn.disabled = true; btn.textContent = "Finishing…";
+    btn.disabled = true; btn.textContent = "Delivering…";
     var headers = sbHeaders(session); headers["Prefer"] = "return=representation";
     fetch(SB.url + "/rest/v1/requests?id=eq." + encodeURIComponent(id) +
         "&claimed_by=eq." + encodeURIComponent(JB.helperId) + "&status=eq.in_progress",
-      { method: "PATCH", headers: headers, body: JSON.stringify({ status: "completed" }) })
+      { method: "PATCH", headers: headers, body: JSON.stringify({ status: "delivered" }) })
       .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function(rows){
         $("jobsMsg").textContent = (rows && rows.length)
-          ? "Job marked as completed — the client can see it's finished."
-          : "That job couldn't be marked as completed — it may already be finished.";
+          ? "Job marked as delivered — the client can now review it, accept it, or ask for a revision."
+          : "That job couldn't be marked as delivered — it may already be delivered.";
         jbLoadLists(session);
       })
       .catch(function(){
-        $("jobsMsg").textContent = "We couldn't mark that job as completed just now — please try again.";
-        btn.disabled = false; btn.textContent = "Mark as completed";
+        $("jobsMsg").textContent = "We couldn't mark that job as delivered just now — please try again.";
+        btn.disabled = false; btn.textContent = "Mark as delivered";
       });
   });
   /* Delivering a revision (migration 014): the revision row
      moves open -> delivered (the guard trigger stamps
-     delivered_at and freezes everything else), then the job
-     completes again through the same narrow filtered update as
-     "Mark as completed" — migration 010's completion path,
-     unchanged. */
+     delivered_at and freezes everything else), then the job is
+     delivered again through the same narrow filtered update as
+     "Mark as delivered" — migration 018's delivery path. The
+     client reviews the revised work exactly like the first
+     delivery. */
   $("myJobsList").addEventListener("click", function(e){
     var btn = e.target.closest ? e.target.closest("[data-rev-deliver]") : null;
     if (!btn || !JB.helperId) return;
@@ -3742,11 +4173,11 @@ function init(C){
         var headers = sbHeaders(session); headers["Prefer"] = "return=representation";
         return fetch(SB.url + "/rest/v1/requests?id=eq." + encodeURIComponent(jobId) +
             "&claimed_by=eq." + encodeURIComponent(JB.helperId) + "&status=eq.in_progress",
-          { method: "PATCH", headers: headers, body: JSON.stringify({ status: "completed" }) })
+          { method: "PATCH", headers: headers, body: JSON.stringify({ status: "delivered" }) })
           .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
       })
       .then(function(){
-        $("jobsMsg").textContent = "Revision delivered — the job is completed again.";
+        $("jobsMsg").textContent = "Revision delivered — the client can review the work again.";
         jbLoadLists(session);
       })
       .catch(function(){
@@ -4044,7 +4475,7 @@ function init(C){
     var est = calcEstimate(st);
     var L = ["StudyHuman — Request for academic help", ""];
     L.push("Name: " + st.name, "Email: " + st.email, "", "Service: " + st.service);
-    if (st.helper) L.push("Preferred helper: " + st.helper);
+    if (st.helper) L.push("Preferred expert: " + st.helper);
     L.push("Academic level: " + st.level, "Subject: " + (st.subject || "—"),
       unitLabel(svcByName(st.service)) + ": " + est.qty, "Deadline: " + st.deadline, "Support level: " + st.support);
     if (st.date) L.push("Target date: " + st.date);
@@ -4094,7 +4525,7 @@ function init(C){
     $("rq-retryWrap").hidden = state !== "error";
     if (state === "sent") {
       $("rq-confirmTitle").textContent = "✅ Your request has been submitted";
-      $("rq-confirmText").textContent = "Your request went straight to the StudyHuman team — a helper will reply to the email address you gave. Here's what you sent:";
+      $("rq-confirmText").textContent = "Your request went straight to the StudyHuman team — an expert will reply to the email address you gave. Here's what you sent:";
       $("rq-done").textContent = refId ? "Reference: " + refId : "";
     } else if (state === "error") {
       $("rq-confirmTitle").textContent = "⚠️ We couldn't submit your request";
@@ -4158,8 +4589,8 @@ function init(C){
     hideErr("rq-err");
     var mode = rqMode();
     if (mode === "writing") { if (window.StudyHumanRouter) window.StudyHumanRouter.show("writing", false); location.hash = "#writing"; return; }
-    if (!$("rq-name").value.trim()) return showErr("rq-err", "Please add your name so a helper knows how to address you.");
-    if (!validEmail($("rq-email").value)) return showErr("rq-err", "Please add a valid email address — your helper replies there.");
+    if (!$("rq-name").value.trim()) return showErr("rq-err", "Please add your name so an expert knows how to address you.");
+    if (!validEmail($("rq-email").value)) return showErr("rq-err", "Please add a valid email address — your expert replies there.");
     if (mode === "survey") {
       if (!$("sv-ethics").checked) return showErr("rq-err", "Please confirm the ethics statement.");
       if (!$("sv-consent").checked) return showErr("rq-err", "Please confirm the consent statement.");
@@ -4268,8 +4699,8 @@ function init(C){
     e.preventDefault(); hideErr("hp-err");
     if (!$("hp-name").value.trim() || !validEmail($("hp-email").value) || !$("hp-country").value.trim())
       return showErr("hp-err", "Please add your full name, a valid email, and your country.");
-    if (!$("hp-ok").checked) return showErr("hp-err", "Please accept the helper policy.");
-    $("hp-done").textContent = "Helper applications open very soon — we're finishing our setup. Please check back shortly.";
+    if (!$("hp-ok").checked) return showErr("hp-err", "Please accept the expert policy.");
+    $("hp-done").textContent = "Expert applications open very soon — we're finishing our setup. Please check back shortly.";
   });
 
   reveal(document);
