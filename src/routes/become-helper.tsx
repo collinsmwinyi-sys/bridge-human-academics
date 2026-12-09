@@ -20,7 +20,7 @@ function Page() {
   return (
     <PageShell>
       <PageHeader eyebrow="Apply as an expert" title="Share your expertise. Help students learn ethically." description="Writers, editors, analysts, and academic mentors — join our verified global community." />
-      <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+      <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
         {/* Helper applications have no backend table yet, so — exactly
             like the static edition — the form validates and then says
             applications are not open online yet. It must never claim an

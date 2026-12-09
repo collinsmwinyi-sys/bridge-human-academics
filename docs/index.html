@@ -431,6 +431,21 @@ pre.enquiry{white-space:pre-wrap;word-break:break-word;background:var(--muted);b
 .calc-layout{display:grid;gap:22px;align-items:start}
 .calc-card{border-color:var(--tint-border);box-shadow:var(--shadow-lg);border-radius:var(--r-lg)}
 .calc-summary{border-radius:var(--r-lg)}
+/* Request form layout (Thomas, 2026-12-10: the page is wide —
+   forms sat in a narrow 840px column and you only saw them in
+   bits). Full-width card, fields on the left, a sticky rail on
+   the right carrying the live estimate and the submit button. */
+.form-layout{display:grid;gap:22px;align-items:start}
+.form-rail{display:grid;gap:16px;align-content:start}
+details.more-opts{margin-top:18px;border-top:1px dashed var(--border);padding-top:14px}
+details.more-opts summary{cursor:pointer;font-weight:600;font-size:14.5px;color:var(--primary);list-style:none}
+details.more-opts summary::-webkit-details-marker{display:none}
+/* Compact page head for the working views (form, dashboard):
+   the big marketing heading + tall section padding pushed the
+   actual content far down the page (Thomas, 2026-12-10). */
+.sec-head.compact{margin-bottom:22px}
+.sec-head.compact h2{font-size:clamp(27px,3.2vw,34px)}
+.sec-head.compact p{margin-top:8px}
 #c-sumToggle{display:none;width:100%;background:none;border:0;border-top:1px solid var(--border);font:inherit;font-weight:600;font-size:14px;color:var(--primary);padding:12px 0 2px;cursor:pointer}
 /* faq */
 details.faq{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px 22px;box-shadow:var(--shadow-sm)}
@@ -482,6 +497,11 @@ footer.site .logo{color:var(--footer-head)}
 @media (min-width:960px){
   .calc-layout{grid-template-columns:1.45fr 1fr}
   .calc-summary{position:sticky;top:92px}
+  .form-layout{grid-template-columns:minmax(0,1fr) 340px}
+  .form-rail{position:sticky;top:92px}
+}
+@media (min-width:900px){
+  .fgrid-3{grid-template-columns:1fr 1fr 1fr}
 }
 @media (max-width:959px){
   .calc-summary{position:sticky;bottom:86px;z-index:40;box-shadow:var(--shadow-lg)}
@@ -583,7 +603,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <a class="btn btn-outline auth-out" href="#register">Sign up</a>
       <span class="hdr-user auth-in auth-user-label" hidden></span>
       <button class="btn btn-ghost auth-in auth-signout" type="button" hidden>Sign out</button>
-      <a class="btn btn-grad" href="#request">Request Help</a>
+      <a class="btn btn-grad" href="#request" id="hdrRequestBtn">Request Help</a>
     </div>
     <button id="navToggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
   </div>
@@ -856,7 +876,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
   <section style="padding-top:0" id="helperApply"><div class="wrap">
     <div class="sec-head"><p class="eyebrow" id="hpEyebrow"></p><h2 id="hpHeading"></h2>
     <p id="hpText"></p></div>
-    <div class="card" style="max-width:840px;margin:0 auto">
+    <div class="card">
       <div class="err" id="hp-err" role="alert"></div>
       <form id="hpForm" novalidate>
         <div class="fgrid">
@@ -899,7 +919,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
     <div class="grid grid-4" id="wcTiers"></div>
     <p class="note" style="margin-top:14px" id="wcTiersNote"></p>
 
-    <div class="card" style="max-width:840px;margin:46px auto 0">
+    <div class="card" style="margin-top:46px">
       <h3 style="font-size:26px">Submit writing for review</h3>
       <p class="note" style="margin:6px 0 20px" id="wcModeNote">Submit your writing here on the site — a verified human reviewer reads every submission.</p>
       <div class="err" id="wc-err" role="alert"></div>
@@ -927,10 +947,12 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 
 <!-- ================= VIEW: REQUEST (unified form) ================= -->
 <div class="view" id="view-request" data-view="request">
-  <section><div class="wrap">
-    <div class="sec-head"><p class="eyebrow" id="rqEyebrow"></p><h2 id="rqHeading"></h2>
+  <section style="padding-top:36px"><div class="wrap">
+    <div class="sec-head compact"><p class="eyebrow" id="rqEyebrow"></p><h2 id="rqHeading"></h2>
     <p id="rqText"></p></div>
-    <div class="card" style="max-width:840px;margin:0 auto">
+    <div class="card">
+      <div class="form-layout">
+      <div class="form-main">
       <div class="err" id="rq-err" role="alert"></div>
 
       <div><label class="flabel" for="rq-service">What do you need?</label><select id="rq-service"></select></div>
@@ -944,21 +966,22 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <!-- general fields -->
       <div id="rq-genFields">
         <div class="fgrid" style="margin-top:18px">
-          <div><label class="flabel" for="rq-helper">Preferred expert (optional)</label><select id="rq-helper"></select></div>
           <div><label class="flabel" for="rq-subject">Subject</label><input id="rq-subject" spellcheck="true" placeholder="e.g. Sociology"></div>
+          <div><label class="flabel" for="rq-level">Academic level</label><select id="rq-level"></select></div>
         </div>
-        <div style="margin-top:18px">
-          <p class="flabel" id="rq-levelLabel">Academic level</p>
-          <div class="seg" id="rq-level" role="group" aria-labelledby="rq-levelLabel"></div>
-        </div>
-        <div class="fgrid" style="margin-top:18px">
+        <div class="fgrid fgrid-3" style="margin-top:18px">
           <div><label class="flabel" for="rq-qty" id="rq-qtyLabel">Quantity</label><input id="rq-qty" type="number" min="1" value="1"></div>
           <div><label class="flabel" for="rq-deadline">Deadline</label><select id="rq-deadline"></select></div>
           <div><label class="flabel" for="rq-support">Support level</label><select id="rq-support"></select></div>
-          <div><label class="flabel" for="rq-date">Target date (optional)</label><input id="rq-date" type="date"></div>
         </div>
-        <div style="margin-top:18px"><label class="flabel" for="rq-notes">Instructions</label><textarea id="rq-notes" rows="5" spellcheck="true" placeholder="Describe what you need help with. Share context, requirements, and goals."></textarea></div>
-        <div style="margin-top:18px"><label class="flabel" for="rq-budget">Budget (USD, optional)</label><input id="rq-budget" type="number" min="0" placeholder="e.g. 50"></div>
+        <div style="margin-top:18px"><label class="flabel" for="rq-notes">Instructions</label><textarea id="rq-notes" rows="4" spellcheck="true" placeholder="Describe what you need help with. Share context, requirements, and goals."></textarea></div>
+        <details class="more-opts">
+          <summary>More options (optional) ›</summary>
+          <div class="fgrid" style="margin-top:14px">
+            <div><label class="flabel" for="rq-helper">Preferred expert</label><select id="rq-helper"></select></div>
+            <div><label class="flabel" for="rq-budget">Budget (USD)</label><input id="rq-budget" type="number" min="0" placeholder="e.g. 50"></div>
+          </div>
+        </details>
         <p class="hint">Have a file to share? Mention it in your instructions — your expert will arrange the best way to send it.</p>
       </div>
 
@@ -996,19 +1019,27 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
         <label class="check" style="margin-top:12px"><input type="checkbox" id="sv-consent"><span id="svConsentText"></span></label>
       </div>
 
-      <!-- contact + estimate + submit -->
+      <!-- contact details -->
       <div id="rq-contactFields">
         <div class="fgrid" style="margin-top:18px">
           <div><label class="flabel" for="rq-name">Your name</label><input id="rq-name" autocomplete="name"></div>
           <div><label class="flabel" for="rq-email">Your email</label><input id="rq-email" type="email" autocomplete="email"></div>
         </div>
-        <label class="check" id="rq-okWrap" style="margin-top:18px"><input type="checkbox" id="rq-ok"><span id="rqOkText"></span></label>
-        <div class="est-box">
+      </div>
+      </div><!-- /.form-main -->
+
+      <!-- sticky rail: the price and the submit button stay in
+           view while the form is filled in -->
+      <aside class="form-rail">
+        <div class="est-box" style="margin-top:0">
           <p class="eyebrow" style="color:var(--muted-fg)">Estimated Support Cost</p>
           <p class="amount" id="rq-estAmount">$0</p>
+          <p class="note" style="margin-top:8px">This is an estimate. The final price is confirmed by a human expert after review — before any work begins.</p>
         </div>
-        <button class="btn btn-grad btn-block" type="button" id="rq-submit" style="margin-top:22px">Submit my request →</button>
-      </div>
+        <label class="check" id="rq-okWrap"><input type="checkbox" id="rq-ok"><span id="rqOkText"></span></label>
+        <button class="btn btn-grad btn-block" type="button" id="rq-submit">Submit my request →</button>
+      </aside>
+      </div><!-- /.form-layout -->
 
       <!-- confirmation -->
       <div id="rq-confirm" hidden style="margin-top:26px">
@@ -1033,7 +1064,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
          progress tracker derived from real data — the request row
          itself, their verified payments, the claim, and the
          completed status (see renderMyOrders). -->
-    <div class="card" style="max-width:840px;margin:26px auto 0">
+    <div class="card" style="margin-top:26px">
       <h3 style="font-size:24px">My orders</h3>
       <p class="note" style="margin:6px 0 12px">Your requests and how each one is progressing. Work begins once payment is confirmed; when an expert picks your order up, it shows as in progress here.</p>
       <div id="my-orders-list"></div>
@@ -1043,7 +1074,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 
     <!-- My payments: the visitor's real payment records (backend rows
          when configured, this browser's local records when not) -->
-    <div class="card" style="max-width:840px;margin:26px auto 0">
+    <div class="card" style="margin-top:26px">
       <h3 style="font-size:24px">My payments</h3>
       <p class="note" style="margin:6px 0 12px">Payments you have made through StudyHuman. A payment shows as <b>pending verification</b> until the automatic check with PayPal confirms it.</p>
       <div id="my-payments-list"></div>
@@ -1053,24 +1084,24 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 </div>
 <!-- ================= VIEW: JOBS (writers) ================= -->
 <div class="view" id="view-jobs" data-view="jobs">
-  <section><div class="wrap">
-    <div class="sec-head"><p class="eyebrow">For experts</p><h2>Jobs dashboard</h2>
+  <section style="padding-top:36px"><div class="wrap">
+    <div class="sec-head compact"><p class="eyebrow">For experts</p><h2>Jobs dashboard</h2>
     <p>Paid client requests waiting for an expert. A job appears here only once the client's payment has been verified — then the first expert to claim it does the work.</p></div>
 
-    <div class="card" id="jobsNotice" style="max-width:840px;margin:0 auto">
+    <div class="card" id="jobsNotice">
       <h3 style="font-size:24px">Experts only</h3>
       <p class="note" style="margin-top:8px" id="jobsNoticeText">This area is for StudyHuman experts. If you work with us, log in with your expert account and this page will show your jobs. Not an expert yet? You can apply on the <a href="#helpers" style="font-weight:600">Experts page</a>.</p>
     </div>
 
     <div id="jobsMain" hidden>
-      <div class="card" style="max-width:840px;margin:0 auto">
+      <div class="card">
         <h3 style="font-size:24px">Available jobs</h3>
         <p class="note" style="margin:6px 0 4px">Claiming a job assigns it to you and takes it off this list.</p>
         <p class="note" id="jobsMsg" aria-live="polite" style="margin-top:6px"></p>
         <div id="jobsList"></div>
         <p class="note" id="jobsEmpty">No paid jobs are waiting right now — check back soon.</p>
       </div>
-      <div class="card" style="max-width:840px;margin:26px auto 0">
+      <div class="card" style="margin-top:26px">
         <h3 style="font-size:24px">My jobs</h3>
         <div id="myJobsList"></div>
         <p class="note" id="myJobsEmpty">Jobs you claim will appear here.</p>
@@ -1079,7 +1110,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
            writes when things happen on the expert's jobs —
            revisions, changes, cancellations, team messages,
            payout releases. Rendered by updLoad. -->
-      <div class="card" id="updatesCard" style="max-width:840px;margin:26px auto 0" hidden>
+      <div class="card" id="updatesCard" style="margin-top:26px" hidden>
         <h3 style="font-size:24px">Updates</h3>
         <p class="note" style="margin:6px 0 4px">News about your jobs — revisions, changes, cancellations, messages from the team, and payouts.</p>
         <div id="updatesList"></div>
@@ -1088,13 +1119,13 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <!-- Your pay (migration 020): accepted work waiting for
            the next two-weekly payout, and the payout record.
            Rendered by payLoad. -->
-      <div class="card" id="payCard" style="max-width:840px;margin:26px auto 0" hidden>
+      <div class="card" id="payCard" style="margin-top:26px" hidden>
         <h3 style="font-size:24px">Your pay</h3>
         <p class="note" style="margin:6px 0 4px">You earn 30% of each order. Pay is released every two weeks, for work the client has accepted.</p>
         <div id="paySummary"></div>
         <div id="payHistory"></div>
       </div>
-      <div class="card" id="teamChatCard" style="max-width:840px;margin:26px auto 0" hidden>
+      <div class="card" id="teamChatCard" style="margin-top:26px" hidden>
         <h3 style="font-size:24px">Messages from the team</h3>
         <p class="note" style="margin:6px 0 4px">Private messages between you and the StudyHuman team — separate from your order chats with clients. The team starts these threads; you can reply here any time.</p>
         <div id="teamChatList"></div>
@@ -1367,6 +1398,10 @@ function showView(name, skipScroll){
     if (a.closest && a.closest(".tabbar")) { if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
   });
   document.title = TITLES[name] || TITLES.home;
+  /* The header's Request Help button leads to the request form —
+     on that page itself it is a button to where you already are,
+     so it steps aside (Thomas, 2026-12-10). */
+  var hrb = $("hdrRequestBtn"); if (hrb) hrb.hidden = name === "request";
   if (!skipScroll) window.scrollTo(0, 0);
   var mn = $("mobileNav");
   if (mn) { mn.classList.remove("open"); var t = $("navToggle"); if (t) { t.setAttribute("aria-expanded", "false"); t.textContent = "☰"; } }
@@ -4540,7 +4575,10 @@ function init(C){
   var rqCarriedExtras = [];
   fillSelect(rqService, C.calc.services.map(function(s){ return s.name; }));
   rqHelper.innerHTML = '<option value="">No preference</option>' + C.helpers.map(function(h){ return '<option value="' + esc(h.name) + '">' + esc(h.name) + " — " + esc(h.role) + "</option>"; }).join("");
-  segGroup($("rq-level"), sortedKeys(C.calc.levels), function(){ return RQ.level; }, function(v){ RQ.level = v; renderRqEst(); });
+  var rqLevel = $("rq-level");
+  fillSelect(rqLevel, sortedKeys(C.calc.levels));
+  rqLevel.value = RQ.level;
+  rqLevel.addEventListener("change", function(){ RQ.level = rqLevel.value; renderRqEst(); });
   fillSelect(rqDeadline, Object.keys(C.calc.deadlines)); if (C.calc.deadlines["7+ Days"] != null) rqDeadline.value = "7+ Days";
   fillSelect(rqSupport, Object.keys(C.calc.support)); if (C.calc.support["Standard"] != null) rqSupport.value = "Standard";
   fillSelect($("sv-level"), C.surveyLevels, true);
@@ -4655,7 +4693,7 @@ function init(C){
   }
   function rqGeneralText(){
     var st = { service: rqService.value, helper: rqHelper.value, level: RQ.level, subject: $("rq-subject").value.trim(),
-      quantity: $("rq-qty").value, deadline: rqDeadline.value, support: rqSupport.value, date: $("rq-date").value,
+      quantity: $("rq-qty").value, deadline: rqDeadline.value, support: rqSupport.value, date: "",
       notes: $("rq-notes").value.trim(), budget: $("rq-budget").value, name: $("rq-name").value.trim(), email: $("rq-email").value.trim() };
     var est = calcEstimate(st);
     var L = ["StudyHuman — Request for academic help", ""];
@@ -4680,7 +4718,8 @@ function init(C){
     return L.join("\n");
   }
   function rqGeneralInput(){
-    var date = $("rq-date").value;
+    var date = ""; /* the separate target-date field was removed in
+      the compact-form pass — the deadline choice carries the timing */
     return { name: $("rq-name").value.trim(), email: $("rq-email").value.trim(),
       service: rqService.value, helper: rqHelper.value,
       subject: $("rq-subject").value.trim(), academicLevel: RQ.level,
@@ -4765,7 +4804,7 @@ function init(C){
     if (d.getFullYear() !== Number(p[0]) || d.getMonth() !== Number(p[1]) - 1 || d.getDate() !== Number(p[2])) return false;
     return value >= todayISO();
   }
-  ["rq-date", "sv-deadline", "wc-deadline"].forEach(function(id){
+  ["sv-deadline", "wc-deadline"].forEach(function(id){
     var el = $(id); if (el) el.min = todayISO();
   });
 
@@ -4789,7 +4828,6 @@ function init(C){
       if (!$("rq-subject").value.trim() && !$("rq-notes").value.trim())
         return showErr("rq-err", "Please add a subject or a few words about what you need help with.");
       if (!$("rq-ok").checked) return showErr("rq-err", "Please confirm the integrity statement.");
-      if (!dateOk($("rq-date").value)) return showErr("rq-err", "Please pick a target date that is a real date, today or later.");
       lastRqText = rqGeneralText();
     }
     rqFinish(mode === "survey" ? rqSurveyInput() : rqGeneralInput(), mode);
@@ -4816,10 +4854,8 @@ function init(C){
     var notes = $("rq-notes");
     if (rqMode() === "general" && notes.value.indexOf("Calculator estimate:") !== 0) notes.value = line + (notes.value ? "\n\n" + notes.value : "");
     renderRqEst();
-    /* refresh level segmented control to match prefilled level */
-    Array.prototype.forEach.call($("rq-level").querySelectorAll("button[data-v]"), function(b){
-      b.setAttribute("aria-pressed", b.getAttribute("data-v") === RQ.level ? "true" : "false");
-    });
+    /* keep the level dropdown in step with the prefilled level */
+    rqLevel.value = RQ.level;
   });
   document.addEventListener("click", function(e){
     var t = e.target.closest ? e.target.closest("[data-helper],[data-tier-svc]") : null;
