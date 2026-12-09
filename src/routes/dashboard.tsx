@@ -17,6 +17,10 @@ import {
   orderLocked, listMyChanges, createChangeRequest, deliverChangeIfPaid,
   listWriterChanges, quoteChange, declineChange,
   type ClientChangeRecord, type WriterChangeRecord,
+  REVISION_LINE, listRevisions, createRevisionRequest, deliverRevision,
+  type RevisionRecord,
+  listCancellations, cancelOrder, createCancellationRequest,
+  type CancellationRecord,
 } from "@/lib/data";
 import { redactContacts } from "@/lib/redact";
 import { renderPaypalButtons, isPaypalConfigured } from "@/lib/payments";
@@ -342,6 +346,7 @@ function OrderChat({
   helperId,
   perspective,
   attachmentsLocked,
+  cancelled,
 }: {
   requestId: string;
   ownerUserId?: string;
@@ -353,6 +358,9 @@ function OrderChat({
    *  attachments close — adding files happens only inside a
    *  change request. Chat text always stays open. */
   attachmentsLocked?: boolean;
+  /** Cancelled orders (migration 015): the history stays
+   *  readable, but the composer closes. */
+  cancelled?: boolean;
 }) {
   const [convId, setConvId] = useState<string | null | undefined>(undefined);
   const [messages, setMessages] = useState<OrderMessage[]>([]);
@@ -414,7 +422,7 @@ function OrderChat({
       <p className="text-sm font-semibold">
         Chat with {perspective === "client" ? "your writer" : "the client"}
       </p>
-      {perspective === "client" ? (
+      {perspective === "client" && !cancelled ? (
         <p className="mt-1 text-xs text-muted-foreground">
           Chat is for discussion — messages here don't change your instructions. Only a paid
           change request does.
@@ -447,6 +455,9 @@ function OrderChat({
               ))
             )}
           </div>
+          {cancelled ? (
+            <p className="mt-2 text-sm text-muted-foreground">This order is cancelled.</p>
+          ) : (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <input
               type="text"
@@ -465,6 +476,7 @@ function OrderChat({
               </label>
             )}
           </div>
+          )}
           {note ? <p className="mt-1 text-sm text-muted-foreground">{note}</p> : null}
           {gateUi}
         </>
@@ -651,6 +663,305 @@ function OrderChanges({
   );
 }
 
+/* Client revision requests (migration 014): FREE fixes of the
+   delivered work against the ORIGINAL instructions — never a
+   substitute for a change request, which is what changing the
+   instructions themselves costs. Available on a completed
+   order; submitting reopens the order (the database does it),
+   so the tracker falls back to In progress until the writer
+   delivers the revision and the order completes again. There
+   is no cap: after a delivery the client may ask again. */
+function OrderRevisions({
+  request,
+  onChanged,
+}: {
+  request: MyRequestRecord;
+  /** Called after a revision is submitted, so the parent list
+   *  can reload and show the order back In progress. */
+  onChanged?: () => void;
+}) {
+  const [revisions, setRevisions] = useState<RevisionRecord[] | null>(null);
+  const [open, setOpen] = useState(false);
+  const [noteText, setNoteText] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const { gate, ui: gateUi } = useImageGate();
+  const requestId = request.id ?? "";
+
+  const load = () => {
+    if (!requestId) return;
+    listRevisions(requestId)
+      .then(setRevisions)
+      .catch(() => setRevisions([]));
+  };
+  useEffect(load, [requestId]);
+
+  if (!request.id) return null;
+
+  const submit = async () => {
+    const text = noteText.trim();
+    if (!text) {
+      setNote("Tell your writer what needs revising first.");
+      return;
+    }
+    setBusy(true);
+    setNote("");
+    const created = await createRevisionRequest(requestId, text);
+    if (!created.ok || !created.id) {
+      setBusy(false);
+      setNote(created.error ?? "That revision couldn't be requested just now — please try again.");
+      return;
+    }
+    /* Revision attachments are the exception to a completed
+       order's closed uploads: they ride the revision itself and
+       the writer sees them immediately. */
+    for (const f of files) {
+      const gated = await gateImageUpload(f, gate, setNote);
+      if (!gated) continue;
+      await uploadOrderFile(requestId, f, request.userId ?? "", {
+        needsReview: gated.needsReview,
+        revisionRequestId: created.id,
+      });
+    }
+    setBusy(false);
+    setNoteText("");
+    setFiles([]);
+    setOpen(false);
+    setNote(
+      "Revision requested — your order is back with your writer." +
+        (created.redactions ? " (Contact details were removed from your note.)" : ""),
+    );
+    load();
+    onChanged?.();
+  };
+
+  return (
+    <div className="mt-3">
+      {revisions && revisions.length ? (
+        <>
+          <p className="text-sm font-semibold">Your revisions</p>
+          <div className="mt-1 divide-y divide-dashed divide-border">
+            {revisions.map((rv) => (
+              <div key={rv.id} className="py-2">
+                <p className="text-xs text-muted-foreground">
+                  {rv.status === "open"
+                    ? `Revision requested ${rv.createdAt ? new Date(rv.createdAt).toLocaleDateString() : ""} — your writer is working on it`
+                    : `Revision delivered ${rv.deliveredAt ? new Date(rv.deliveredAt).toLocaleDateString() : ""} (requested ${rv.createdAt ? new Date(rv.createdAt).toLocaleDateString() : ""})`}
+                </p>
+                <p className="mt-0.5 whitespace-pre-line text-sm">{rv.note}</p>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : null}
+      {request.status === "completed" ? (
+        open ? (
+          <div className="mt-2">
+            <p className="text-sm text-muted-foreground">{REVISION_LINE}</p>
+            <label className="mt-2 block text-sm text-muted-foreground">
+              What needs revising?
+              <textarea
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value)}
+                rows={3}
+                className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="mt-2 block text-sm text-muted-foreground">
+              Attach files (optional)
+              <input
+                type="file"
+                multiple
+                className="mt-1 block"
+                onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+              />
+            </label>
+            <Button className="mt-2" onClick={submit} disabled={busy}>
+              Send revision request
+            </Button>
+          </div>
+        ) : (
+          <Button className="mt-2" onClick={() => setOpen(true)}>
+            Request a revision
+          </Button>
+        )
+      ) : null}
+      {note ? <p className="mt-1 text-sm text-muted-foreground">{note}</p> : null}
+      {gateUi}
+    </div>
+  );
+}
+
+/* Client cancellations (migration 015). The owner's rule:
+   free until work starts. While the order is unclaimed the
+   client cancels it outright, behind an inline confirm (a paid
+   order adds the plain word that the team will review the
+   refund — refunds are manual, so no amount or timing is ever
+   promised). Once a writer has claimed the order, the client
+   can only ask: the request goes to the team, a pending request
+   blocks asking again, and a rejection simply lets the order
+   continue — the client may ask again later. */
+function OrderCancellations({
+  request,
+  onChanged,
+}: {
+  request: MyRequestRecord;
+  /** Called after a cancel or a submitted request, so the
+   *  parent list reloads with the order's new state. */
+  onChanged?: () => void;
+}) {
+  const [cancels, setCancels] = useState<CancellationRecord[] | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [noteText, setNoteText] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const requestId = request.id ?? "";
+
+  const load = () => {
+    if (!requestId) return;
+    listCancellations(requestId)
+      .then(setCancels)
+      .catch(() => setCancels([]));
+  };
+  useEffect(load, [requestId]);
+
+  if (!request.id || request.status === "cancelled" || request.status === "completed") return null;
+
+  const pending = (cancels ?? []).some((c) => c.status === "pending");
+  const cancellable = !request.claimed;
+
+  const doCancel = async () => {
+    setBusy(true);
+    setNote("");
+    const res = await cancelOrder(requestId);
+    setBusy(false);
+    if (!res.ok) {
+      setNote(res.error ?? "That order couldn't be cancelled just now — please try again.");
+      onChanged?.();
+      return;
+    }
+    setConfirming(false);
+    onChanged?.();
+  };
+
+  const submitRequest = async () => {
+    setBusy(true);
+    setNote("");
+    const created = await createCancellationRequest(requestId, noteText.trim());
+    setBusy(false);
+    if (!created.ok) {
+      setNote(created.error ?? "That cancellation couldn't be requested just now — please try again.");
+      return;
+    }
+    setNoteText("");
+    setAsking(false);
+    setNote(
+      "Cancellation requested — the StudyHuman team is deciding." +
+        (created.redactions ? " (Contact details were removed from your note.)" : ""),
+    );
+    load();
+  };
+
+  const date = (iso?: string) => (iso ? new Date(iso).toLocaleDateString() : "");
+
+  return (
+    <div className="mt-3">
+      {cancels && cancels.length ? (
+        <>
+          <p className="text-sm font-semibold">Cancellation</p>
+          <div className="mt-1 divide-y divide-dashed divide-border">
+            {cancels.map((c) => (
+              <div key={c.id} className="py-2">
+                <p className="text-xs text-muted-foreground">
+                  {c.status === "pending"
+                    ? `Cancellation requested ${date(c.createdAt)} — the StudyHuman team is deciding.`
+                    : c.status === "approved"
+                      ? `Cancellation approved ${date(c.decidedAt)} — this order is cancelled.`
+                      : `Cancellation declined ${date(c.decidedAt)} — your order continues as normal.`}
+                </p>
+                {c.note ? (
+                  <p className="mt-0.5 whitespace-pre-line text-sm">{redactContacts(c.note).text}</p>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </>
+      ) : null}
+      {cancellable ? (
+        confirming ? (
+          <div className="mt-2">
+            <p className="text-sm text-muted-foreground">Cancel this order? This can't be undone.</p>
+            {request.paidAmount != null ? (
+              <p className="mt-1 text-sm text-muted-foreground">
+                You've paid for this order — our team will review the refund.
+              </p>
+            ) : null}
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button onClick={doCancel} disabled={busy}>
+                Yes, cancel this order
+              </Button>
+              <Button variant="outline" onClick={() => setConfirming(false)} disabled={busy}>
+                Keep my order
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button className="mt-2" variant="outline" onClick={() => setConfirming(true)}>
+            Cancel order
+          </Button>
+        )
+      ) : pending ? null : asking ? (
+        <div className="mt-2">
+          <p className="text-sm text-muted-foreground">
+            Work has started on this order, so the StudyHuman team decides on cancellations.
+          </p>
+          <label className="mt-2 block text-sm text-muted-foreground">
+            Why are you cancelling? (optional)
+            <textarea
+              value={noteText}
+              onChange={(e) => setNoteText(e.target.value)}
+              rows={3}
+              className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            />
+          </label>
+          <Button className="mt-2" onClick={submitRequest} disabled={busy}>
+            Send cancellation request
+          </Button>
+        </div>
+      ) : (
+        <Button className="mt-2" variant="outline" onClick={() => setAsking(true)}>
+          Request cancellation
+        </Button>
+      )}
+      {note ? <p className="mt-1 text-sm text-muted-foreground">{note}</p> : null}
+    </div>
+  );
+}
+
+/* Writer-side cancellation notice (migration 015): while a
+   cancellation request on the job is pending, the writer sees
+   one neutral line — the decision is the team's, so there is
+   nothing to act on. A decided request needs no notice: an
+   approval cancels the job itself, a rejection lets it run. */
+function JobCancellationNotice({ job }: { job: MyJobRecord }) {
+  const [cancels, setCancels] = useState<CancellationRecord[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    listCancellations(job.id)
+      .then((rows) => { if (live) setCancels(rows); })
+      .catch(() => { if (live) setCancels([]); });
+    return () => { live = false; };
+  }, [job.id]);
+  if (!cancels || !cancels.some((c) => c.status === "pending")) return null;
+  return (
+    <p className="mt-3 text-sm font-semibold">
+      The client has asked to cancel this order — the StudyHuman team is deciding.
+    </p>
+  );
+}
+
 /* Writer change requests (migration 013): rows come from the
    writer view — quote and pay only; final_price is not a column
    there, so the platform fee can never reach this UI. Delivered
@@ -694,9 +1005,10 @@ function JobChanges({ job }: { job: MyJobRecord }) {
             {c.status === "pending_quote" ? (
               <>
                 <p className="text-xs font-semibold text-muted-foreground">
-                  Change requested {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : ""} — quote your price for this extra work
+                  Change requested {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : ""}{job.status === "cancelled" ? "" : " — quote your price for this extra work"}
                 </p>
                 <p className="mt-0.5 whitespace-pre-line text-sm">{redactContacts(c.note).text}</p>
+                {job.status === "cancelled" ? null : (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <input
                     type="number"
@@ -710,6 +1022,7 @@ function JobChanges({ job }: { job: MyJobRecord }) {
                   <Button onClick={() => quote(c)}>Send quote</Button>
                   <Button onClick={() => decline(c)}>Decline</Button>
                 </div>
+                )}
               </>
             ) : c.status === "quoted" ? (
               <>
@@ -755,6 +1068,119 @@ function JobChanges({ job }: { job: MyJobRecord }) {
   );
 }
 
+/* Writer revisions (migration 014): an open revision on a
+   claimed job is work — shown prominently with the client's
+   note, its files (visible immediately: they are the work,
+   unlike change files), and the Deliver action. Delivering
+   moves the revision to delivered and completes the job again
+   (data layer). Delivered revisions stay as dated entries. */
+function JobRevisions({
+  job,
+  helperId,
+  onDelivered,
+}: {
+  job: MyJobRecord;
+  helperId: string;
+  onDelivered?: () => void;
+}) {
+  const [revisions, setRevisions] = useState<RevisionRecord[] | null>(null);
+  const [files, setFiles] = useState<OrderFileRecord[]>([]);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = () => {
+    listRevisions(job.id)
+      .then(setRevisions)
+      .catch(() => setRevisions([]));
+    listOrderFiles(job.id)
+      .then(setFiles)
+      .catch(() => setFiles([]));
+  };
+  useEffect(load, [job.id]);
+
+  if (!revisions || revisions.length === 0) return null;
+
+  const deliver = async (rv: RevisionRecord) => {
+    if (busy) return;
+    setBusy(rv.id);
+    setNote("");
+    const res = await deliverRevision(rv.id, job.id, helperId);
+    setBusy(null);
+    setNote(
+      res.ok
+        ? "Revision delivered — the job is completed again."
+        : res.error ?? "That revision couldn't be delivered just now — please try again.",
+    );
+    if (res.ok) {
+      load();
+      onDelivered?.();
+    }
+  };
+
+  const onDownload = async (f: OrderFileRecord) => {
+    const url = await getOrderFileUrl(f.path);
+    if (url) window.open(url, "_blank");
+  };
+
+  return (
+    <div className="mt-3">
+      <p className="text-sm font-semibold">Revisions</p>
+      <div className="mt-1 divide-y divide-dashed divide-border">
+        {revisions.map((rv) => {
+          const rvFiles = files.filter((f) => f.revisionRequestId === rv.id);
+          return (
+            <div key={rv.id} className="py-2">
+              {rv.status === "open" ? (
+                <>
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    Revision requested {rv.createdAt ? new Date(rv.createdAt).toLocaleDateString() : ""}{job.status === "cancelled" ? "" : " — please revise this work against the original instructions"}
+                  </p>
+                  <p className="mt-0.5 whitespace-pre-line text-sm">{redactContacts(rv.note).text}</p>
+                  {rvFiles.length ? (
+                    <div className="mt-1 divide-y divide-dashed divide-border">
+                      {rvFiles.map((f) => (
+                        <div key={f.id} className="flex items-start justify-between gap-3 py-1.5">
+                          <div>
+                            <p className="text-sm">{redactContacts(f.fileName).text}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {job.userId && f.uploaderId === job.userId ? "From the client" : "From you"}
+                              {f.needsReview ? " · Under review" : ""}
+                            </p>
+                            {f.fileType?.startsWith("image/") ? <OrderFileThumb path={f.path} /> : null}
+                          </div>
+                          <Button onClick={() => onDownload(f)}>Download</Button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  {job.status === "cancelled" ? null : (
+                  <>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Upload the revised files under “Files for this job” above, then deliver the revision.
+                  </p>
+                  <Button className="mt-2" disabled={busy === rv.id} onClick={() => deliver(rv)}>
+                    {busy === rv.id ? "Delivering…" : "Deliver revision"}
+                  </Button>
+                  </>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    Revision delivered {rv.deliveredAt ? new Date(rv.deliveredAt).toLocaleDateString() : ""} (requested {rv.createdAt ? new Date(rv.createdAt).toLocaleDateString() : ""})
+                  </p>
+                  <p className="mt-0.5 whitespace-pre-line text-sm">{redactContacts(rv.note).text}</p>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {note ? <p className="mt-1 text-sm text-muted-foreground">{note}</p> : null}
+    </div>
+  );
+}
+
 /* The visitor's real orders — deliberately separate from the
    labelled sample data above. Reads the signed-in user's own rows
    through the data layer when Supabase is configured, and the
@@ -764,6 +1190,9 @@ function JobChanges({ job }: { job: MyJobRecord }) {
    via orderProgress in the data layer. */
 function MyRequests() {
   const [state, setState] = useState<{ mode: DataMode; requests: MyRequestRecord[] } | null>(null);
+  /* Bumped when a child block changes an order server-side
+     (a revision request reopens it) so the list reloads. */
+  const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -777,7 +1206,7 @@ function MyRequests() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [refreshTick]);
 
   const amount = (r: MyRequestRecord) => {
     if (r.paidAmount != null)
@@ -806,6 +1235,7 @@ function MyRequests() {
           {state.requests.map((r, i) => {
             const progress = orderProgress(r);
             const labels = orderStageLabels(progress.paid);
+            const cancelled = r.status === "cancelled";
             return (
               <div key={r.id ?? i} className="py-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -821,6 +1251,13 @@ function MyRequests() {
                   </div>
                   <p className="font-medium">{amount(r)}</p>
                 </div>
+                {cancelled ? (
+                  <div className="mt-3">
+                    <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-semibold">
+                      Cancelled
+                    </span>
+                  </div>
+                ) : (
                 <div className="mt-3 flex flex-wrap gap-1.5" aria-label={`Progress: ${labels[progress.stage - 1]}`}>
                   {labels.map((label, li) => {
                     const n = li + 1;
@@ -843,11 +1280,12 @@ function MyRequests() {
                     );
                   })}
                 </div>
+                )}
                 {r.description ? (
                   <div className="mt-3">
                     <p className="text-sm font-semibold">
                       Your instructions
-                      {orderLocked(r) ? (
+                      {orderLocked(r) && !cancelled ? (
                         <span className="font-normal text-muted-foreground"> (locked — work has started)</span>
                       ) : null}
                     </p>
@@ -862,19 +1300,27 @@ function MyRequests() {
                       requestId={r.id}
                       ownerUserId={r.userId}
                       perspective="client"
-                      canUpload={!orderLocked(r)}
+                      canUpload={!orderLocked(r) && !cancelled}
                     />
-                    {orderLocked(r) ? (
+                    {cancelled ? (
+                      <p className="mt-1 text-sm text-muted-foreground">This order is cancelled.</p>
+                    ) : orderLocked(r) ? (
                       <p className="mt-1 text-sm text-muted-foreground">
-                        Uploads are closed because work has started. To add files or change
-                        anything, use “Request a change” below — adding files happens only
-                        inside a change request.
+                        {r.status === "completed"
+                          ? "Uploads are closed because this order is complete. If the work needs fixing against your original instructions, use “Request a revision” below — revision files attach there."
+                          : "Uploads are closed because work has started. To add files or change anything, use “Request a change” below — adding files happens only inside a change request."}
                       </p>
                     ) : null}
                   </>
                 ) : null}
-                {r.id && state.mode === "supabase" ? (
+                {r.id && state.mode === "supabase" && !cancelled ? (
                   <OrderChanges request={r} locked={orderLocked(r)} />
+                ) : null}
+                {r.id && state.mode === "supabase" && !cancelled ? (
+                  <OrderRevisions request={r} onChanged={() => setRefreshTick((t) => t + 1)} />
+                ) : null}
+                {r.id && state.mode === "supabase" ? (
+                  <OrderCancellations request={r} onChanged={() => setRefreshTick((t) => t + 1)} />
                 ) : null}
                 {r.id && state.mode === "supabase" && r.claimedBy ? (
                   <OrderChat
@@ -883,6 +1329,7 @@ function MyRequests() {
                     helperId={r.claimedBy}
                     perspective="client"
                     attachmentsLocked={orderLocked(r)}
+                    cancelled={cancelled}
                   />
                 ) : null}
               </div>
@@ -1128,7 +1575,9 @@ function JobsPanel() {
                         <p className="text-sm font-semibold">{payLine(j)}</p>
                       ) : null}
                     </div>
-                    {j.status === "completed" ? (
+                    {j.status === "cancelled" ? (
+                      <Badge className="bg-accent/20 text-accent-foreground">Cancelled</Badge>
+                    ) : j.status === "completed" ? (
                       <Badge className="bg-accent/20 text-accent-foreground">Completed</Badge>
                     ) : (
                       <div className="text-right">
@@ -1161,8 +1610,19 @@ function JobsPanel() {
                     perspective="writer"
                     canUpload={j.status === "in_progress"}
                   />
+                  <JobCancellationNotice job={j} />
+                  <JobRevisions
+                    job={j}
+                    helperId={helper.helperId}
+                    onDelivered={() => loadLists(helper.helperId)}
+                  />
                   <JobChanges job={j} />
-                  <OrderChat requestId={j.id} ownerUserId={j.userId} perspective="writer" />
+                  <OrderChat
+                    requestId={j.id}
+                    ownerUserId={j.userId}
+                    perspective="writer"
+                    cancelled={j.status === "cancelled"}
+                  />
                 </div>
               ))}
             </div>

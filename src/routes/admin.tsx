@@ -8,6 +8,10 @@ import { useCallback, useEffect, useState, type ComponentType } from "react";
 import { getCurrentUser, onCurrentUserChange, signOutUser, type CurrentUser } from "@/lib/data";
 import { listAllChanges, adminDecideChange, type AdminChangeRecord } from "@/lib/data";
 import {
+  listPendingCancellations, adminDecideCancellation, listCancelledPaidOrders,
+  type AdminCancellationRecord, type CancelledPaidOrder,
+} from "@/lib/data";
+import {
   listSupportConversationsAdmin,
   listSupportMessages,
   sendSupportChatMessage,
@@ -139,6 +143,108 @@ function ChangeRequestsAdmin() {
                   </Button>
                 </div>
               ) : null}
+            </div>
+          ))}
+        </div>
+      )}
+      {note ? <p className="mt-2 text-sm text-muted-foreground">{note}</p> : null}
+    </div>
+  );
+}
+
+/* Cancellations (migration 015) — the admin side of the
+   owner's rule: clients cancel unclaimed orders themselves;
+   once work has started they can only ask, and the pending
+   requests land here. Approving performs the one update on the
+   request row — the database cancels the order. Below, the
+   read-only cancelled-paid list is the refund checklist:
+   refunds are manual (PayPal), never automatic, and no refund
+   amount or timing is promised to clients. RLS restricts all
+   of this to admins. */
+function CancellationsAdmin() {
+  const [pending, setPending] = useState<AdminCancellationRecord[] | null>(null);
+  const [paidCancelled, setPaidCancelled] = useState<CancelledPaidOrder[] | null>(null);
+  const [note, setNote] = useState("");
+
+  const load = () => {
+    listPendingCancellations()
+      .then(setPending)
+      .catch(() => setPending([]));
+    listCancelledPaidOrders()
+      .then(setPaidCancelled)
+      .catch(() => setPaidCancelled([]));
+  };
+  useEffect(load, []);
+
+  const decide = async (c: AdminCancellationRecord, approve: boolean) => {
+    const res = await adminDecideCancellation(c.id, approve);
+    setNote(
+      res.ok
+        ? approve
+          ? "Cancellation approved — the order is cancelled."
+          : "Cancellation rejected — the order continues."
+        : res.error ?? "That didn't save — please try again.",
+    );
+    if (res.ok) load();
+  };
+
+  const money = (n: number) =>
+    `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  return (
+    <div className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-card">
+      <h2 className="text-2xl">Cancellations</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Cancellation requests on orders where work has started — the client asked, and the
+        decision is yours. Approving cancels the order. Paid cancellations are refunded
+        manually from PayPal; nothing here refunds automatically.
+      </p>
+      {pending === null ? (
+        <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
+      ) : pending.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">No cancellation requests waiting.</p>
+      ) : (
+        <div className="mt-4 divide-y divide-border">
+          {pending.map((c) => (
+            <div key={c.id} className="py-4">
+              <p className="font-medium">
+                {c.subject ?? "Order"} <span className="text-muted-foreground">— cancellation requested</span>
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Order reference: {c.requestId}
+                {c.createdAt ? ` · Requested ${new Date(c.createdAt).toLocaleDateString()}` : ""}
+              </p>
+              {c.note ? <p className="mt-1 whitespace-pre-line text-sm">{c.note}</p> : null}
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button onClick={() => decide(c, true)}>Approve cancellation</Button>
+                <Button variant="outline" onClick={() => decide(c, false)}>
+                  Reject
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <h3 className="mt-6 text-lg font-semibold">Cancelled paid orders — check refunds</h3>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Orders cancelled after a verified payment. Check each against PayPal and refund
+        manually where it's due.
+      </p>
+      {paidCancelled === null ? (
+        <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
+      ) : paidCancelled.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">No cancelled orders with a verified payment.</p>
+      ) : (
+        <div className="mt-4 divide-y divide-border">
+          {paidCancelled.map((r) => (
+            <div key={r.id} className="py-3">
+              <p className="font-medium">
+                {r.subject ?? "Order"} <span className="text-muted-foreground">— cancelled</span>
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Order reference: {r.id} · Paid {money(r.paidAmount)}
+                {r.paidAt ? ` on ${new Date(r.paidAt).toLocaleDateString()}` : ""}
+              </p>
             </div>
           ))}
         </div>
@@ -426,6 +532,7 @@ function Admin() {
         </div>
 
         <ChangeRequestsAdmin />
+        <CancellationsAdmin />
         <SupportChatsAdmin />
 
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
