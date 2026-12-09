@@ -158,6 +158,23 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
   </div>
 
   <div id="editor" hidden>
+    <div class="card" id="changeRequestsCard">
+      <h2>Change requests</h2>
+      <p class="sub">Priced scope changes on orders where work has started. The writer quotes their price; you may reduce the writer's pay, then add the platform fee on top — the client pays the final price, the writer only ever sees their own pay. Approving shows the price to the client; the change is delivered to the writer when their payment verifies.</p>
+      <div id="changeRequestsList"><p class="sub">Loading…</p></div>
+      <div style="margin-top:12px"><button class="btn btn-outline" id="btnChgRefresh" type="button">Refresh</button></div>
+      <p class="gate-note" id="changeRequestsMsg" role="status"></p>
+    </div>
+
+    <div class="card" id="supportChatsCard">
+      <h2>Support chats</h2>
+      <p class="sub">Homepage “Chat with us” conversations — separate from order chats, which live on the orders themselves. You reply as the StudyHuman team; the visitor never sees your name or email.</p>
+      <div id="supportChatsList"><p class="sub">Loading…</p></div>
+      <div id="supportThread" style="margin-top:12px"></div>
+      <div style="margin-top:12px"><button class="btn btn-outline" id="btnScRefresh" type="button">Refresh</button></div>
+      <p class="gate-note" id="supportChatsMsg" role="status"></p>
+    </div>
+
     <div class="card">
       <h2>How publishing works</h2>
       <p class="sub">This panel can't write to GitHub directly, so publishing is a quick download-and-paste:</p>
@@ -682,7 +699,209 @@ function unlockPanel(session){
   if (D) { $("editor").hidden = false; $("btnDownload").disabled = false; }
   else if (GATE.contentData) { startEditing(GATE.contentData, "content.json from the website"); }
   else { $("loaderCard").hidden = false; }
+  loadAdminChanges();
+  loadAdminSupportChats();
 }
+
+/* ---------- change requests (admin pricing, migration 013) ----------
+   The admin sees all three figures: the writer's quote, the
+   writer's pay (prefilled with the quote, editable DOWN — the
+   writer sees a reduction), and the final client price
+   (writer_pay + platform fee). The guard trigger clamps
+   writer_pay to the quote server-side. Reads/writes ride the
+   signed-in admin session; RLS (is_admin) does the enforcing. */
+function adminRest(path, opts){
+  opts = opts || {};
+  var headers = { "apikey": GATE.config.anonKey, "Content-Type": "application/json",
+    "Authorization": "Bearer " + GATE.session.accessToken };
+  if (opts.method === "PATCH") headers["Prefer"] = "return=representation";
+  return fetch(GATE.config.url + "/rest/v1/" + path, { method: opts.method || "GET",
+      headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined })
+    .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json().catch(function(){ return []; }); });
+}
+function chgMoney(n){ return n == null ? "—" : "$" + Number(n).toFixed(2); }
+function loadAdminChanges(){
+  var list = $("changeRequestsList");
+  if (!list || !GATE.session || !GATE.config) return;
+  adminRest("change_requests?select=id,request_id,note,status,writer_quote,writer_pay,final_price,created_at,requests(subject)&order=created_at.desc")
+    .then(function(rows){
+      rows = Array.isArray(rows) ? rows : [];
+      if (!rows.length) { list.innerHTML = '<p class="sub">No change requests yet.</p>'; return; }
+      list.innerHTML = "";
+      rows.forEach(function(c){
+        var box = document.createElement("div");
+        box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
+        var title = document.createElement("div");
+        title.innerHTML = "";
+        title.appendChild(el("b", null, (c.requests && c.requests.subject) || "Order"));
+        title.appendChild(document.createTextNode(" — " + c.status.replace(/_/g, " ")));
+        var note = el("p", null, c.note || "");
+        note.style.cssText = "white-space:pre-line;margin-top:4px";
+        box.appendChild(title); box.appendChild(note);
+        var figures = el("p", "sub", "Writer quoted: " + chgMoney(c.writer_quote) +
+          " · Writer pay: " + chgMoney(c.writer_pay) + " · Client price: " + chgMoney(c.final_price));
+        box.appendChild(figures);
+        if (c.status === "quoted") {
+          var row = document.createElement("div");
+          row.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:6px";
+          function field(labelText, val){
+            var wrap = document.createElement("div");
+            var lab = el("label", "flabel", labelText);
+            var input = document.createElement("input");
+            input.type = "number"; input.min = "0"; input.step = "0.01";
+            input.value = val == null ? "" : Number(val).toFixed(2);
+            wrap.appendChild(lab); wrap.appendChild(input);
+            return { wrap: wrap, input: input };
+          }
+          var payF = field("Writer pay ($)", c.writer_quote);
+          var finF = field("Final client price ($)", c.writer_quote);
+          var approve = el("button", "btn btn-grad", "Approve");
+          approve.type = "button";
+          var reject = el("button", "btn btn-outline", "Reject");
+          reject.type = "button";
+          approve.addEventListener("click", function(){
+            var pay = Number(payF.input.value), fin = Number(finF.input.value);
+            if (!(pay >= 0) || !(fin > 0)) { $("changeRequestsMsg").textContent = "Enter the writer pay and a final price above zero."; return; }
+            adminRest("change_requests?id=eq." + encodeURIComponent(c.id), { method: "PATCH",
+                body: { status: "approved", writer_pay: pay, final_price: fin } })
+              .then(function(){ $("changeRequestsMsg").textContent = "Approved — the client now sees the final price."; loadAdminChanges(); })
+              .catch(function(){ $("changeRequestsMsg").textContent = "That approval didn't save — please try again."; });
+          });
+          reject.addEventListener("click", function(){
+            adminRest("change_requests?id=eq." + encodeURIComponent(c.id), { method: "PATCH",
+                body: { status: "rejected_by_admin" } })
+              .then(function(){ $("changeRequestsMsg").textContent = "Change request rejected."; loadAdminChanges(); })
+              .catch(function(){ $("changeRequestsMsg").textContent = "That didn't save — please try again."; });
+          });
+          row.appendChild(payF.wrap); row.appendChild(finF.wrap);
+          row.appendChild(approve); row.appendChild(reject);
+          box.appendChild(row);
+        }
+        list.appendChild(box);
+      });
+    })
+    .catch(function(){
+      list.innerHTML = '<p class="sub">Change requests couldn\'t load — this account may not be an admin.</p>';
+    });
+}
+$("btnChgRefresh").addEventListener("click", loadAdminChanges);
+
+/* ---------- support chats (homepage "Chat with us") ----------
+   Support conversations are conversations rows with request_id
+   and helper_id both NULL (migrations 001/002) — the homepage
+   chat, distinct from order chats. Admins read and reply under
+   the is_admin() policies; replies go out as the StudyHuman
+   team, so the visitor never sees a staff member's name or
+   email. The contact redactor below mirrors docs/index.html
+   (same patterns) and is applied to replies before they are
+   sent and to message bodies at display. */
+function redactContacts(text){
+  if (!text) return { text: text || "", redactions: 0 };
+  var total = 0;
+  var out = String(text);
+  function digits(s){ return (s.match(/\d/g) || []).length; }
+  function apply(re, valid){
+    out = out.replace(re, function(m){
+      if (!valid(m)) return m;
+      total++;
+      return "[contact removed]";
+    });
+  }
+  apply(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, function(){ return true; });
+  apply(/(?:https?:\/\/)?(?:www\.)?(?:wa\.me|t\.me|telegram\.me|chat\.whatsapp\.com)\/\S+/gi, function(){ return true; });
+  apply(/\+\d[\d\s().-]{5,}\d/g, function(m){ var n = digits(m); return n >= 7 && n <= 15; });
+  apply(/(?:\b\d{2,4}[\s-]){2,}\d{2,4}\b/g, function(m){ var n = digits(m); return n >= 9 && n <= 15; });
+  apply(/\b0\d{9}\b/g, function(){ return true; });
+  apply(/\b\d{10,15}\b/g, function(){ return true; });
+  return { text: out, redactions: total };
+}
+var SC_ADMIN = { activeId: null, studentId: null, studentLabel: "Student" };
+function scAdminStudentLabel(studentId){
+  return adminRest("profiles?select=id,email,full_name&id=eq." + encodeURIComponent(studentId))
+    .then(function(ps){ var p = ps && ps[0]; return (p && (p.full_name || p.email)) || "Student"; })
+    .catch(function(){ return "Student"; });
+}
+function loadAdminSupportChats(){
+  var list = $("supportChatsList");
+  if (!list || !GATE.session || !GATE.config) return;
+  adminRest("conversations?select=id,student_id,status,created_at,updated_at&request_id=is.null&helper_id=is.null&order=updated_at.desc")
+    .then(function(rows){
+      rows = Array.isArray(rows) ? rows : [];
+      if (!rows.length) { list.innerHTML = '<p class="sub">No support chats yet.</p>'; return; }
+      list.innerHTML = "";
+      rows.forEach(function(c){
+        var box = document.createElement("div");
+        box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
+        var title = el("b", null, "Homepage support chat");
+        box.appendChild(title);
+        box.appendChild(document.createTextNode(" — " + (c.status || "open")));
+        var who = el("p", "sub", "Loading…");
+        box.appendChild(who);
+        scAdminStudentLabel(c.student_id).then(function(label){ who.textContent = "From: " + label; });
+        var open = el("button", "btn btn-outline", "Open chat");
+        open.type = "button";
+        open.setAttribute("data-sc-open", c.id);
+        open.addEventListener("click", function(){ scAdminOpen(c); });
+        box.appendChild(open);
+        list.appendChild(box);
+      });
+    })
+    .catch(function(){
+      list.innerHTML = '<p class="sub">Support chats couldn\'t load — this account may not be an admin.</p>';
+    });
+}
+function scAdminOpen(c){
+  SC_ADMIN.activeId = c.id;
+  SC_ADMIN.studentId = c.student_id;
+  scAdminStudentLabel(c.student_id).then(function(label){
+    SC_ADMIN.studentLabel = label;
+    scAdminRenderThread();
+  });
+}
+function scAdminRenderThread(){
+  var wrap = $("supportThread");
+  if (!wrap || !SC_ADMIN.activeId) return;
+  adminRest("messages?select=id,sender_id,message_body,created_at&conversation_id=eq." + encodeURIComponent(SC_ADMIN.activeId) + "&order=created_at.asc")
+    .then(function(msgs){
+      wrap.innerHTML = "";
+      var head = el("p", "sub", "Homepage support chat with " + SC_ADMIN.studentLabel + " — you reply as the StudyHuman team.");
+      wrap.appendChild(head);
+      (Array.isArray(msgs) ? msgs : []).forEach(function(m){
+        var fromStudent = m.sender_id === SC_ADMIN.studentId;
+        var line = el("p", null, (fromStudent ? SC_ADMIN.studentLabel : "StudyHuman team") + ": " + redactContacts(m.message_body || "").text);
+        line.style.cssText = "white-space:pre-line;margin-top:4px";
+        wrap.appendChild(line);
+      });
+      var row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px";
+      var input = document.createElement("input");
+      input.type = "text"; input.id = "scReplyInput";
+      input.placeholder = "Reply as the StudyHuman team…";
+      input.style.flex = "1";
+      var send = el("button", "btn btn-grad", "Send reply");
+      send.type = "button";
+      send.setAttribute("data-sc-send", SC_ADMIN.activeId);
+      send.addEventListener("click", function(){
+        var body = input.value;
+        if (!body || !body.trim()) return;
+        var r = redactContacts(body);
+        adminRest("messages", { method: "POST",
+            body: { conversation_id: SC_ADMIN.activeId, sender_id: GATE.session.userId, message_body: r.text } })
+          .then(function(){
+            $("supportChatsMsg").textContent = r.redactions
+              ? "Sent — contact details were removed from your reply."
+              : "Reply sent.";
+            scAdminRenderThread();
+            loadAdminSupportChats();
+          })
+          .catch(function(){ $("supportChatsMsg").textContent = "That reply didn't send — please try again."; });
+      });
+      row.appendChild(input); row.appendChild(send);
+      wrap.appendChild(row);
+    })
+    .catch(function(){ wrap.innerHTML = '<p class="sub">This conversation couldn\'t load.</p>'; });
+}
+$("btnScRefresh").addEventListener("click", loadAdminSupportChats);
 $("btnGateSaveConn").addEventListener("click", function(){
   var url = trimUrl($("gateSbUrl").value), key = $("gateSbKey").value.trim();
   if (!url || !key) { gateErr("Enter both the Supabase project URL and the anon key to save the connection."); return; }
