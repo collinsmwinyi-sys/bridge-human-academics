@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "./supabase";
+import { redactContacts, containsContact } from "./redact";
 
 /**
  * StudyHuman data layer.
@@ -313,6 +314,103 @@ export async function submitWritingCheck(input: WritingCheckInput): Promise<Writ
  *  that path (the bucket is private — no public URLs). */
 export const REQUEST_FILES_BUCKET = "request-files";
 
+/** File types whose text the browser can read (txt/md/csv and
+ *  anything served as text/*). Only these get the pre-upload
+ *  contact redaction — the stored copy is already clean. */
+export function isReadableTextFile(file: { name: string; type?: string }): boolean {
+  return /^text\//.test(file.type ?? "") || /\.(txt|md|csv)$/i.test(file.name);
+}
+
+export function isImageFile(file: { name: string; type?: string }): boolean {
+  return /^image\//.test(file.type ?? "") || /\.(jpe?g|png|webp|gif)$/i.test(file.name);
+}
+
+/** OCR text detection where the browser offers it (Chrome's
+ *  TextDetector). Resolves null when the capability is absent or
+ *  fails — callers must treat null as "not checked", never as
+ *  "checked and clean". */
+async function detectImageText(file: File): Promise<string | null> {
+  const w = window as unknown as {
+    TextDetector?: new () => {
+      detect: (src: ImageBitmap) => Promise<Array<{ rawValue?: string }>>;
+    };
+  };
+  if (
+    typeof window === "undefined" ||
+    typeof w.TextDetector !== "function" ||
+    typeof createImageBitmap !== "function"
+  ) {
+    return null;
+  }
+  try {
+    const bmp = await createImageBitmap(file);
+    const blocks = await new w.TextDetector().detect(bmp);
+    return (blocks || []).map((b) => b.rawValue ?? "").join(" ");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The picture checks, run before the warning gate and any upload:
+ * the file name is scanned for contact details, and where text
+ * detection exists the image itself is OCR-scanned. A hit in
+ * either REJECTS the picture (redact-by-rejection — an image
+ * cannot be span-redacted). Where no text detection exists the
+ * picture may proceed, but `needsReview` is true so the stored
+ * row is flagged for human review (migration 012) — the check
+ * honestly reports that no OCR pass happened.
+ */
+export async function checkImageBeforeUpload(
+  file: File,
+): Promise<{ ok: boolean; reason?: string; needsReview: boolean }> {
+  if (!isImageFile(file)) return { ok: true, needsReview: false };
+  if (containsContact(file.name)) {
+    return {
+      ok: false,
+      reason:
+        "That picture's file name contains contact details — rename the file and try again. The picture was not uploaded.",
+      needsReview: false,
+    };
+  }
+  const text = await detectImageText(file);
+  if (text != null) {
+    if (containsContact(text)) {
+      return {
+        ok: false,
+        reason:
+          "That picture contains contact details, so it was not uploaded. Pictures must never contain phone numbers, email addresses, handles or QR codes.",
+        needsReview: false,
+      };
+    }
+    return { ok: true, needsReview: false };
+  }
+  return { ok: true, needsReview: true };
+}
+
+/**
+ * Prepares an upload body: for readable text files, the text is
+ * contact-redacted first (src/lib/redact.ts) and the REDACTED copy
+ * is what gets stored; anything else uploads as-is. Returns the
+ * body plus how many contact spans were removed, so the UI can
+ * tell the uploader.
+ */
+export async function prepareUploadBody(
+  file: File,
+): Promise<{ body: Blob; redactions: number }> {
+  if (!isReadableTextFile(file)) return { body: file, redactions: 0 };
+  try {
+    const { text, redactions } = redactContacts(await file.text());
+    if (redactions === 0) return { body: file, redactions: 0 };
+    return {
+      body: new Blob([text], { type: file.type || "text/plain" }),
+      redactions,
+    };
+  } catch {
+    return { body: file, redactions: 0 };
+  }
+}
+
 /**
  * Uploads one file for an existing request and registers it in
  * `request_files`. Only real uploads are recorded — callers in local
@@ -324,15 +422,17 @@ export async function uploadRequestFile(
   requestId: string,
   file: File,
   userId: string,
+  opts?: { needsReview?: boolean },
 ): Promise<{ ok: boolean; error?: string }> {
   if (!isSupabaseConfigured || !supabase) {
     return { ok: false, error: "File uploads need the backend to be connected." };
   }
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, "_") || "file";
   const path = `${userId}/${requestId}/${Date.now()}-${safeName}`;
+  const { body } = await prepareUploadBody(file);
   const { error: uploadError } = await supabase.storage
     .from(REQUEST_FILES_BUCKET)
-    .upload(path, file, { contentType: file.type || undefined });
+    .upload(path, body, { contentType: file.type || undefined });
   if (uploadError) return { ok: false, error: uploadError.message };
   const { error: insertError } = await supabase.from("request_files").insert({
     request_id: requestId,
@@ -340,13 +440,377 @@ export async function uploadRequestFile(
     file_name: file.name,
     file_url: path,
     file_type: file.type || null,
-    file_size: file.size,
+    file_size: body.size,
+    needs_review: opts?.needsReview ?? false,
   });
   if (insertError) {
     await supabase.storage.from(REQUEST_FILES_BUCKET).remove([path]).catch(() => undefined);
     return { ok: false, error: insertError.message };
   }
   return { ok: true };
+}
+
+/* ------------------------- order file exchange ------------------------ */
+
+export interface OrderFileRecord {
+  id: string;
+  requestId: string;
+  /** Auth user id of whoever uploaded the file — the labelling
+   *  source ("From you" / "From your writer" / "From the client")
+   *  is this id compared with the order owner's id. Never a name
+   *  or an email. */
+  uploaderId: string;
+  fileName: string;
+  /** Storage path inside the private bucket (not a URL). */
+  path: string;
+  fileType?: string;
+  fileSize?: number;
+  uploadedAt?: string;
+  /** Image uploaded without an OCR pass — flagged for human
+   *  review (migration 012). */
+  needsReview?: boolean;
+  /** Set when the file belongs to a change request; writers see
+   *  such files only once that change is delivered (013). */
+  changeRequestId?: string;
+}
+
+/**
+ * The files on one order, oldest first. RLS (migrations 002/005)
+ * returns rows only to the order's client, the writer who claimed
+ * it, and admins — anyone else gets an empty list.
+ */
+export async function listOrderFiles(requestId: string): Promise<OrderFileRecord[]> {
+  if (!isSupabaseConfigured || !supabase || !requestId) return [];
+  const { data, error } = await supabase
+    .from("request_files")
+    .select("id, request_id, user_id, file_name, file_url, file_type, file_size, uploaded_at, needs_review, change_request_id")
+    .eq("request_id", requestId)
+    .order("uploaded_at", { ascending: true });
+  if (error || !data) return [];
+  return data.map((r) => ({
+    id: r.id,
+    requestId: r.request_id,
+    uploaderId: r.user_id,
+    fileName: r.file_name,
+    path: r.file_url,
+    fileType: r.file_type ?? undefined,
+    fileSize: r.file_size != null ? Number(r.file_size) : undefined,
+    uploadedAt: r.uploaded_at ?? undefined,
+    needsReview: r.needs_review ?? undefined,
+    changeRequestId: r.change_request_id ?? undefined,
+  }));
+}
+
+/**
+ * Uploads a file to an EXISTING order — the file exchange used by
+ * the client on their order and by the claiming writer on their
+ * job. The storage path keeps the migration-005 convention
+ * ({owner id}/{request id}/{file name}): `ownerUserId` is the
+ * ORDER OWNER's id, whoever is uploading; the request_files row
+ * carries the actual uploader's id. Readable text is redacted
+ * before upload (see prepareUploadBody).
+ */
+export async function uploadOrderFile(
+  requestId: string,
+  file: File,
+  ownerUserId: string,
+  opts?: { needsReview?: boolean; changeRequestId?: string },
+): Promise<{ ok: boolean; error?: string; redactions?: number; path?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: "File uploads need the backend to be connected." };
+  }
+  const { data: sessionData } = await supabase.auth.getSession();
+  const uploaderId = sessionData.session?.user?.id;
+  if (!uploaderId) return { ok: false, error: "Please sign in to upload files." };
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, "_") || "file";
+  const path = `${ownerUserId}/${requestId}/${Date.now()}-${safeName}`;
+  const { body, redactions } = await prepareUploadBody(file);
+  const { error: uploadError } = await supabase.storage
+    .from(REQUEST_FILES_BUCKET)
+    .upload(path, body, { contentType: file.type || undefined });
+  if (uploadError) return { ok: false, error: uploadError.message };
+  const { error: insertError } = await supabase.from("request_files").insert({
+    request_id: requestId,
+    user_id: uploaderId,
+    file_name: file.name,
+    file_url: path,
+    file_type: file.type || null,
+    file_size: body.size,
+    needs_review: opts?.needsReview ?? false,
+    change_request_id: opts?.changeRequestId ?? null,
+  });
+  if (insertError) {
+    await supabase.storage.from(REQUEST_FILES_BUCKET).remove([path]).catch(() => undefined);
+    return { ok: false, error: insertError.message };
+  }
+  return { ok: true, redactions, path };
+}
+
+/** A short-lived signed URL for one stored file (the bucket is
+ *  private — downloads and image previews go through these). */
+export async function getOrderFileUrl(path: string): Promise<string | null> {
+  if (!isSupabaseConfigured || !supabase || !path) return null;
+  const { data, error } = await supabase.storage
+    .from(REQUEST_FILES_BUCKET)
+    .createSignedUrl(path, 3600);
+  if (error || !data) return null;
+  return data.signedUrl;
+}
+
+/* ------------------------- change requests -------------------------
+   Priced scope changes on locked orders (migration 013). An
+   order locks when it is PAID and work has STARTED; from then on
+   the client's instructions are read-only and the only way to
+   change anything is this flow: client submits -> claiming
+   writer quotes or declines -> admin may reduce the writer's pay
+   and adds the platform fee -> final price -> client pays it as
+   a normal verified payment on the same request -> delivered to
+   the writer as a dated entry under the original instructions.
+   Visibility: the writer reads ONLY change_requests_writer
+   (no final_price column exists there); the client sees only
+   final_price; the admin sees all three figures. Change payments
+   are later than the order payment, so the earliest-verified
+   "order" amount — and helper pay — never move. */
+
+export type ChangeStatus =
+  | "pending_quote"
+  | "quoted"
+  | "approved"
+  | "paid_delivered"
+  | "declined_by_writer"
+  | "rejected_by_admin"
+  | "cancelled";
+
+/** An order's scope is frozen once it is paid AND work started. */
+export function orderLocked(r: {
+  status: string;
+  claimed?: boolean;
+  paidAmount?: number;
+}): boolean {
+  return (
+    r.paidAmount != null &&
+    (r.status === "in_progress" || r.status === "completed" || !!r.claimed)
+  );
+}
+
+export interface ClientChangeRecord {
+  id: string;
+  requestId: string;
+  note: string;
+  status: ChangeStatus;
+  /** The only figure the client ever sees. */
+  finalPrice?: number;
+  paymentId?: string;
+  createdAt?: string;
+  decidedAt?: string;
+  deliveredAt?: string;
+}
+
+export interface WriterChangeRecord {
+  id: string;
+  requestId: string;
+  note: string;
+  status: ChangeStatus;
+  writerQuote?: number;
+  /** What the writer earns — the quote, unless the admin reduced
+   *  it. final_price is deliberately absent: it is not a column
+   *  of the writer view at all. */
+  writerPay?: number;
+  createdAt?: string;
+  deliveredAt?: string;
+}
+
+export interface AdminChangeRecord {
+  id: string;
+  requestId: string;
+  subject?: string;
+  note: string;
+  status: ChangeStatus;
+  writerQuote?: number;
+  writerPay?: number;
+  finalPrice?: number;
+  createdAt?: string;
+}
+
+export async function listMyChanges(requestId: string): Promise<ClientChangeRecord[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from("change_requests")
+    .select("id, request_id, note, status, final_price, payment_id, created_at, decided_at, delivered_at")
+    .eq("request_id", requestId)
+    .order("created_at", { ascending: true });
+  if (error || !data) return [];
+  return data.map((c) => ({
+    id: c.id,
+    requestId: c.request_id,
+    note: c.note,
+    status: c.status as ChangeStatus,
+    finalPrice: c.final_price != null ? Number(c.final_price) : undefined,
+    paymentId: c.payment_id ?? undefined,
+    createdAt: c.created_at ?? undefined,
+    decidedAt: c.decided_at ?? undefined,
+    deliveredAt: c.delivered_at ?? undefined,
+  }));
+}
+
+/** The note crosses to the writer, so it is contact-redacted
+ *  before it is stored — same rule as chat. */
+export async function createChangeRequest(
+  requestId: string,
+  note: string,
+): Promise<{ ok: boolean; id?: string; redactions?: number; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: "Change requests need the backend to be connected." };
+  }
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return { ok: false, error: "Please sign in first." };
+  const red = redactContacts(note);
+  const { data, error } = await supabase
+    .from("change_requests")
+    .insert({ request_id: requestId, user_id: user.id, note: red.text })
+    .select("id")
+    .single();
+  if (error || !data) return { ok: false, error: error?.message ?? "That change request couldn't be sent." };
+  return { ok: true, id: data.id, redactions: red.redactions };
+}
+
+export async function listWriterChanges(requestId: string): Promise<WriterChangeRecord[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from("change_requests_writer")
+    .select("id, request_id, note, status, writer_quote, writer_pay, created_at, delivered_at")
+    .eq("request_id", requestId)
+    .order("created_at", { ascending: true });
+  if (error || !data) return [];
+  return data.map((c) => ({
+    id: c.id,
+    requestId: c.request_id,
+    note: c.note,
+    status: c.status as ChangeStatus,
+    writerQuote: c.writer_quote != null ? Number(c.writer_quote) : undefined,
+    writerPay: c.writer_pay != null ? Number(c.writer_pay) : undefined,
+    createdAt: c.created_at ?? undefined,
+    deliveredAt: c.delivered_at ?? undefined,
+  }));
+}
+
+export async function quoteChange(
+  changeId: string,
+  amount: number,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: false, error: "Not connected." };
+  const { error } = await supabase
+    .from("change_requests")
+    .update({ status: "quoted", writer_quote: amount })
+    .eq("id", changeId)
+    .eq("status", "pending_quote");
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+export async function declineChange(changeId: string): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: false, error: "Not connected." };
+  const { error } = await supabase
+    .from("change_requests")
+    .update({ status: "declined_by_writer" })
+    .eq("id", changeId)
+    .in("status", ["pending_quote", "quoted"]);
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+export async function listAllChanges(): Promise<AdminChangeRecord[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from("change_requests")
+    .select("id, request_id, note, status, writer_quote, writer_pay, final_price, created_at, requests(subject)")
+    .order("created_at", { ascending: false });
+  if (error || !data) return [];
+  return data.map((c) => {
+    const req = (c as { requests?: { subject?: string } | null }).requests;
+    return {
+      id: c.id,
+      requestId: c.request_id,
+      subject: req?.subject ?? undefined,
+      note: c.note,
+      status: c.status as ChangeStatus,
+      writerQuote: c.writer_quote != null ? Number(c.writer_quote) : undefined,
+      writerPay: c.writer_pay != null ? Number(c.writer_pay) : undefined,
+      finalPrice: c.final_price != null ? Number(c.final_price) : undefined,
+      createdAt: c.created_at ?? undefined,
+    };
+  });
+}
+
+/** Admin decision: approve with an explicit writer pay (prefilled
+ *  with the quote; may be reduced, never above it — the trigger
+ *  clamps) and the final client price, or reject outright. */
+export async function adminDecideChange(
+  changeId: string,
+  decision:
+    | { approve: true; writerPay: number; finalPrice: number }
+    | { approve: false },
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: false, error: "Not connected." };
+  const body = decision.approve
+    ? { status: "approved", writer_pay: decision.writerPay, final_price: decision.finalPrice }
+    : { status: "rejected_by_admin" };
+  const { error } = await supabase
+    .from("change_requests")
+    .update(body)
+    .eq("id", changeId)
+    .eq("status", "quoted");
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+/** Marks an approved change delivered once its payment is
+ *  verified. The guard trigger re-checks the payment server-side:
+ *  it must be a VERIFIED payment for the same request. */
+export async function deliverChange(
+  changeId: string,
+  paymentId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: false, error: "Not connected." };
+  const { error } = await supabase
+    .from("change_requests")
+    .update({ status: "paid_delivered", payment_id: paymentId })
+    .eq("id", changeId)
+    .eq("status", "approved");
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+/** Reconciliation for an approved change whose payment verified
+ *  after the fact: strictly the client's OWN verified payment on
+ *  this request, for exactly the final price, created after the
+ *  approval, not already used by another change. Returns the
+ *  refreshed change list. */
+export async function deliverChangeIfPaid(requestId: string): Promise<ClientChangeRecord[]> {
+  const changes = await listMyChanges(requestId);
+  if (!isSupabaseConfigured || !supabase) return changes;
+  const approved = changes.filter((c) => c.status === "approved");
+  if (!approved.length) return changes;
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return changes;
+  const { data: payRows } = await supabase
+    .from("payments")
+    .select("id, amount, status, created_at")
+    .eq("user_id", user.id)
+    .eq("request_id", requestId)
+    .eq("status", "verified");
+  const used = new Set(changes.map((c) => c.paymentId).filter(Boolean));
+  for (const c of approved) {
+    const pay = (payRows ?? []).find(
+      (p) =>
+        !used.has(p.id) &&
+        Number(p.amount) === Number(c.finalPrice) &&
+        (!c.decidedAt || !p.created_at || p.created_at >= c.decidedAt),
+    );
+    if (pay) {
+      used.add(pay.id);
+      await deliverChange(c.id, pay.id);
+    }
+  }
+  return listMyChanges(requestId);
 }
 
 /* --------------------------- notifications --------------------------- */
@@ -468,6 +932,9 @@ export interface PaymentRecord {
   amount: number;
   currency: string;
   status: string;
+  /** The request this payment belongs to, when it was recorded
+   *  against one — the link the order progress tracker uses. */
+  requestId?: string | null;
   createdAt?: string;
   providerOrderId?: string | null;
   providerCaptureId?: string | null;
@@ -509,6 +976,7 @@ export async function listMyPayments(): Promise<{ mode: DataMode; payments: Paym
             amount: Number(r.amount) || 0,
             currency: String(r.currency ?? "USD"),
             status: String(r.status ?? "pending_verification"),
+            requestId: (r.request_id as string | null) ?? null,
             createdAt: typeof r.saved_at === "string" ? r.saved_at : undefined,
             providerOrderId: (r.provider_order_id as string | null) ?? null,
             providerCaptureId: (r.provider_capture_id as string | null) ?? null,
@@ -524,7 +992,7 @@ export async function listMyPayments(): Promise<{ mode: DataMode; payments: Paym
   if (!user) return { mode: "supabase", payments: [] };
   const { data, error } = await supabase
     .from("payments")
-    .select("id, amount, currency, status, created_at, provider_order_id, provider_capture_id")
+    .select("id, amount, currency, status, created_at, provider_order_id, provider_capture_id, request_id")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
   if (error || !data) return { mode: "supabase", payments: [] };
@@ -535,6 +1003,7 @@ export async function listMyPayments(): Promise<{ mode: DataMode; payments: Paym
       amount: Number(r.amount) || 0,
       currency: r.currency ?? "USD",
       status: r.status ?? "pending_verification",
+      requestId: r.request_id ?? null,
       createdAt: r.created_at ?? undefined,
       providerOrderId: r.provider_order_id,
       providerCaptureId: r.provider_capture_id,
@@ -547,10 +1016,59 @@ export async function listMyPayments(): Promise<{ mode: DataMode; payments: Paym
 export interface MyRequestRecord {
   id?: string;
   title: string;
+  /** Service category name (also the fallback title). */
+  service?: string;
   academicLevel?: string;
   status: string;
   deadline?: string;
   createdAt?: string;
+  /** The signed-in client's own user id (Supabase mode) — the
+   *  storage path prefix for this order's files. */
+  userId?: string;
+  /** A writer has claimed this order (claimed_by is set). The
+   *  writer is never identified to the client. */
+  claimed?: boolean;
+  /** The claiming writer's helpers-row id (claimed_by) — used to
+   *  address the order conversation, never displayed. */
+  claimedBy?: string;
+  finalPrice?: number;
+  estimatedMin?: number;
+  /** Amount of the client's earliest VERIFIED payment for this
+   *  request — "the order" — when one exists. */
+  paidAmount?: number;
+  /** The client's instructions of record (the request brief). */
+  description?: string;
+}
+
+/**
+ * Where an order stands, derived ONLY from real data:
+ *   stage 1 "Request received" — the request exists;
+ *   stage 2 "Payment confirmed" — a verified payment exists for it
+ *     (until then the stage reads "Awaiting payment");
+ *   stage 3 "In progress" — a writer claimed it / status is
+ *     'in_progress';
+ *   stage 4 "Completed" — status is 'completed'.
+ */
+export function orderProgress(r: {
+  status: string;
+  claimed?: boolean;
+  paidAmount?: number;
+}): { stage: 1 | 2 | 3 | 4; paid: boolean } {
+  const paid = r.paidAmount != null;
+  if (r.status === "completed") return { stage: 4, paid };
+  if (r.status === "in_progress" || r.claimed) return { stage: 3, paid };
+  if (paid) return { stage: 2, paid };
+  return { stage: 1, paid };
+}
+
+/** The four tracker labels; stage 2's label depends on payment. */
+export function orderStageLabels(paid: boolean): string[] {
+  return [
+    "Request received",
+    paid ? "Payment confirmed" : "Awaiting payment",
+    "In progress",
+    "Completed",
+  ];
 }
 
 /** Human label for a stored request status ("submitted",
@@ -607,10 +1125,26 @@ export async function listMyRequests(): Promise<{ mode: DataMode; requests: MyRe
   if (!user) return { mode: "supabase", requests: [] };
   const { data, error } = await supabase
     .from("requests")
-    .select("id, subject, academic_level, deadline, status, created_at, service_categories(name)")
+    .select("id, subject, academic_level, deadline, status, created_at, claimed_by, final_price, estimated_min_price, description, service_categories(name)")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
   if (error || !data) return { mode: "supabase", requests: [] };
+  /* The client's own payments, oldest first, so the earliest
+     VERIFIED payment per request is the amount that order stands
+     at (the same "earliest verified is the order" rule as the
+     job_board view, migration 009). RLS restricts this read to
+     the client's own rows, exactly like the requests read. */
+  const paidByRequest = new Map<string, number>();
+  const { data: payRows } = await supabase
+    .from("payments")
+    .select("amount, status, request_id, created_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: true });
+  for (const p of payRows ?? []) {
+    if (p.request_id && p.status === "verified" && !paidByRequest.has(p.request_id)) {
+      paidByRequest.set(p.request_id, Number(p.amount) || 0);
+    }
+  }
   return {
     mode: "supabase",
     requests: data.map((r) => {
@@ -618,10 +1152,18 @@ export async function listMyRequests(): Promise<{ mode: DataMode; requests: MyRe
       return {
         id: r.id,
         title: r.subject || category?.name || "Request",
+        service: category?.name ?? undefined,
         academicLevel: r.academic_level ?? undefined,
         status: r.status ?? "submitted",
         deadline: r.deadline ?? undefined,
         createdAt: r.created_at ?? undefined,
+        userId: user.id,
+        claimed: r.claimed_by != null,
+        claimedBy: r.claimed_by ?? undefined,
+        finalPrice: r.final_price != null ? Number(r.final_price) : undefined,
+        estimatedMin: r.estimated_min_price != null ? Number(r.estimated_min_price) : undefined,
+        paidAmount: r.id ? paidByRequest.get(r.id) : undefined,
+        description: r.description ?? undefined,
       };
     }),
   };
@@ -774,17 +1316,18 @@ export async function listMyConversations(): Promise<{ mode: DataMode; threads: 
   if (!user) return { mode: "supabase", threads: [] };
   const { data, error } = await supabase
     .from("conversations")
-    .select("id, status, updated_at, helper_id, helpers(display_name, title)")
+    .select("id, status, updated_at, request_id, helper_id, helpers(display_name, title)")
     .order("updated_at", { ascending: false });
   if (error || !data) return { mode: "supabase", threads: [] };
   return {
     mode: "supabase",
     threads: data.map((c) => {
       const helper = (c as { helpers?: { display_name?: string; title?: string } | null }).helpers;
+      const isSupport = !c.helper_id && !c.request_id;
       return {
         id: c.id,
         title: helper?.display_name || "StudyHuman Support",
-        subtitle: helper?.title || "Support conversation",
+        subtitle: helper?.title || (isSupport ? "Homepage support chat" : "Support conversation"),
         status: c.status ?? "open",
         updatedAt: c.updated_at ?? undefined,
       };
@@ -815,7 +1358,9 @@ export async function listConversationMessages(
   }));
 }
 
-/** Sends a message into an existing conversation (configured mode). */
+/** Sends a message into an existing conversation (configured mode).
+ *  The body passes through the contact redactor first — the rule
+ *  applies to every message this layer sends. */
 export async function sendConversationMessage(
   conversationId: string,
   body: string,
@@ -827,9 +1372,112 @@ export async function sendConversationMessage(
   const { error } = await supabase.from("messages").insert({
     conversation_id: conversationId,
     sender_id: user.id,
-    message_body: body,
+    message_body: redactContacts(body).text,
   });
   return !error;
+}
+
+/* --------------------------- per-order chat --------------------------- */
+
+export interface OrderMessage {
+  id?: string;
+  fromMe: boolean;
+  text: string;
+  /** Storage path of an attached picture (request-files bucket). */
+  attachmentPath?: string;
+  createdAt?: string;
+}
+
+/**
+ * The one conversation for an order, if it exists and the caller
+ * participates in it. RLS (migration 002) restricts conversation
+ * reads to participants — the order's client, the helper named on
+ * the conversation (the writer who claimed the order), and
+ * support admins — so a non-participant simply finds nothing.
+ */
+export async function findOrderConversation(requestId: string): Promise<string | null> {
+  if (!isSupabaseConfigured || !supabase || !requestId) return null;
+  const { data, error } = await supabase
+    .from("conversations")
+    .select("id")
+    .eq("request_id", requestId)
+    .order("created_at", { ascending: true })
+    .limit(1);
+  if (error || !data || data.length === 0) return null;
+  return data[0].id;
+}
+
+/**
+ * Creates the order's conversation. Only the client can (the
+ * insert policy requires student_id = the caller and ownership of
+ * the request); the writer joins the conversation the client
+ * started, as its helper participant.
+ */
+export async function createOrderConversation(
+  requestId: string,
+  helperId: string,
+): Promise<string | null> {
+  if (!isSupabaseConfigured || !supabase || !requestId || !helperId) return null;
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return null;
+  const { data, error } = await supabase
+    .from("conversations")
+    .insert({ request_id: requestId, student_id: user.id, helper_id: helperId })
+    .select("id")
+    .single();
+  if (error || !data) return null;
+  return data.id;
+}
+
+/** Messages of an order conversation, oldest first. Bodies are
+ *  redacted again at read time (they are stored redacted too —
+ *  belt and braces for rows written before the filter existed). */
+export async function listOrderMessages(conversationId: string): Promise<OrderMessage[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return [];
+  const { data, error } = await supabase
+    .from("messages")
+    .select("id, sender_id, message_body, attachment_url, created_at")
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: true });
+  if (error || !data) return [];
+  return data.map((m) => ({
+    id: m.id,
+    fromMe: m.sender_id === user.id,
+    text: redactContacts(m.message_body ?? "").text,
+    attachmentPath: m.attachment_url ?? undefined,
+    createdAt: m.created_at ?? undefined,
+  }));
+}
+
+/**
+ * Sends a message into an order conversation. The body is
+ * contact-redacted BEFORE it is stored (never blocked): the
+ * message is delivered with "[contact removed]" in place of any
+ * contact details, and the caller learns how many spans were
+ * removed so it can tell the sender. `attachmentPath` optionally
+ * attaches a picture already uploaded to the order's files.
+ */
+export async function sendOrderMessage(
+  conversationId: string,
+  body: string,
+  attachmentPath?: string,
+): Promise<{ ok: boolean; redactions: number }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: false, redactions: 0 };
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return { ok: false, redactions: 0 };
+  const { text, redactions } = redactContacts(body);
+  const { error } = await supabase.from("messages").insert({
+    conversation_id: conversationId,
+    sender_id: user.id,
+    message_body: text,
+    attachment_url: attachmentPath ?? null,
+  });
+  return { ok: !error, redactions };
 }
 
 /**
@@ -850,6 +1498,7 @@ export async function sendSupportMessage(body: string): Promise<boolean> {
     .from("conversations")
     .select("id")
     .eq("student_id", user.id)
+    .is("request_id", null)
     .is("helper_id", null)
     .eq("status", "open")
     .order("created_at", { ascending: false })
@@ -869,9 +1518,159 @@ export async function sendSupportMessage(body: string): Promise<boolean> {
   const { error } = await supabase.from("messages").insert({
     conversation_id: conversationId,
     sender_id: user.id,
-    message_body: body,
+    message_body: redactContacts(body).text,
   });
   return !error;
+}
+
+/* ------------------------- homepage support chat -------------------------
+ * A SUPPORT conversation is a conversations row with request_id NULL
+ * and helper_id NULL (migrations 001/002): no order, no writer — the
+ * client on one side, the StudyHuman team (any admin, via the
+ * is_admin() policies) on the other. There is no kind column and
+ * none is needed: the two NULLs are the marker, and migration 002's
+ * insert policy explicitly permits request_id IS NULL. One open
+ * support conversation per user — reopening resumes it. */
+
+export interface SupportMessage {
+  id?: string;
+  fromMe: boolean;
+  senderId?: string;
+  text: string;
+  createdAt?: string;
+}
+
+/** Finds the signed-in user's open support conversation, creating
+ *  it if they don't have one yet. Null when signed out (anonymous
+ *  sessions have no account — support chat requires an account so
+ *  the team can reply) or when no backend is configured. */
+export async function getOrCreateSupportConversation(): Promise<string | null> {
+  if (!isSupabaseConfigured || !supabase) return null;
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user || !user.email) return null;
+  const { data: existing } = await supabase
+    .from("conversations")
+    .select("id")
+    .eq("student_id", user.id)
+    .is("request_id", null)
+    .is("helper_id", null)
+    .eq("status", "open")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (existing) return existing.id;
+  const { data: created, error } = await supabase
+    .from("conversations")
+    .insert({ student_id: user.id, status: "open" })
+    .select("id")
+    .single();
+  if (error || !created) return null;
+  return created.id;
+}
+
+/** Messages of a support conversation, oldest first. Bodies are
+ *  redacted again at read time (they are stored redacted too).
+ *  The other side is always the StudyHuman team — staff personal
+ *  names and emails are never surfaced here. */
+export async function listSupportMessages(
+  conversationId: string,
+): Promise<SupportMessage[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return [];
+  const { data, error } = await supabase
+    .from("messages")
+    .select("id, sender_id, message_body, created_at")
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: true });
+  if (error || !data) return [];
+  return data.map((m) => ({
+    id: m.id,
+    fromMe: m.sender_id === user.id,
+    senderId: m.sender_id,
+    text: redactContacts(m.message_body ?? "").text,
+    createdAt: m.created_at ?? undefined,
+  }));
+}
+
+/** Sends a message into a support conversation. The body is
+ *  contact-redacted BEFORE it is stored (never blocked), exactly
+ *  as in order chats; the caller learns how many spans were
+ *  removed so it can tell the sender. */
+export async function sendSupportChatMessage(
+  conversationId: string,
+  body: string,
+): Promise<{ ok: boolean; redactions: number }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: false, redactions: 0 };
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return { ok: false, redactions: 0 };
+  const { text, redactions } = redactContacts(body);
+  const { error } = await supabase.from("messages").insert({
+    conversation_id: conversationId,
+    sender_id: user.id,
+    message_body: text,
+  });
+  return { ok: !error, redactions };
+}
+
+export interface SupportConversationAdmin {
+  id: string;
+  studentId: string;
+  studentLabel: string;
+  status: string;
+  updatedAt?: string;
+  lastMessage?: string;
+}
+
+/** Admin view of homepage support chats: every conversation with
+ *  request_id NULL and helper_id NULL (RLS lets admins read all
+ *  conversations), labelled as homepage/support chats and kept
+ *  distinct from order chats. The student's name/email are shown
+ *  to staff only — visitors never see staff identities back. */
+export async function listSupportConversationsAdmin(): Promise<SupportConversationAdmin[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from("conversations")
+    .select("id, student_id, status, updated_at")
+    .is("request_id", null)
+    .is("helper_id", null)
+    .order("updated_at", { ascending: false });
+  if (error || !data) return [];
+  const studentIds = [...new Set(data.map((c) => c.student_id))];
+  const labels = new Map<string, string>();
+  if (studentIds.length) {
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, email, full_name")
+      .in("id", studentIds);
+    for (const p of profiles ?? []) {
+      labels.set(p.id, p.full_name || p.email || "Student");
+    }
+  }
+  const out: SupportConversationAdmin[] = [];
+  for (const c of data) {
+    const { data: last } = await supabase
+      .from("messages")
+      .select("message_body")
+      .eq("conversation_id", c.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    out.push({
+      id: c.id,
+      studentId: c.student_id,
+      studentLabel: labels.get(c.student_id) ?? "Student",
+      status: c.status ?? "open",
+      updatedAt: c.updated_at ?? undefined,
+      lastMessage: last?.message_body
+        ? redactContacts(String(last.message_body)).text
+        : undefined,
+    });
+  }
+  return out;
 }
 
 /* -------------------------------- jobs ------------------------------- */
@@ -976,9 +1775,16 @@ export interface MyJobRecord {
   deadline?: string;
   status: string;
   claimedAt?: string;
+  /** The order OWNER's user id — the storage path prefix for this
+   *  job's files (migration 005 convention). An opaque id only; it
+   *  is never displayed. */
+  userId?: string;
   finalPrice?: number;
   estimatedMin?: number;
   estimatedMax?: number;
+  /** The client's instructions for the job (shown contact-redacted
+   *  in the UI; delivered changes appear under it, never in it). */
+  description?: string;
 }
 
 /** Jobs the given helper has claimed, newest claim first. RLS lets
@@ -987,7 +1793,7 @@ export async function listMyJobs(helperId: string): Promise<MyJobRecord[]> {
   if (!isSupabaseConfigured || !supabase || !helperId) return [];
   const { data, error } = await supabase
     .from("requests")
-    .select("id, subject, academic_level, deadline, status, claimed_at, final_price, estimated_min_price, estimated_max_price, service_categories(name)")
+    .select("id, user_id, subject, academic_level, deadline, status, claimed_at, final_price, estimated_min_price, estimated_max_price, description, service_categories(name)")
     .eq("claimed_by", helperId)
     .order("claimed_at", { ascending: false });
   if (error || !data) return [];
@@ -996,6 +1802,7 @@ export async function listMyJobs(helperId: string): Promise<MyJobRecord[]> {
     return {
       id: r.id,
       title: r.subject || category?.name || "Request",
+      userId: r.user_id ?? undefined,
       service: category?.name ?? undefined,
       academicLevel: r.academic_level ?? undefined,
       deadline: r.deadline ?? undefined,
@@ -1004,6 +1811,7 @@ export async function listMyJobs(helperId: string): Promise<MyJobRecord[]> {
       finalPrice: r.final_price != null ? Number(r.final_price) : undefined,
       estimatedMin: r.estimated_min_price != null ? Number(r.estimated_min_price) : undefined,
       estimatedMax: r.estimated_max_price != null ? Number(r.estimated_max_price) : undefined,
+      description: r.description ?? undefined,
     };
   });
 }
@@ -1038,6 +1846,35 @@ export async function claimJob(
   if (error) return { ok: false, error: error.message };
   if (!data || data.length === 0) {
     return { ok: false, error: "That job has just been claimed by another writer." };
+  }
+  return { ok: true };
+}
+
+/**
+ * Marks a claimed job completed (migration 010). The update is
+ * filtered to the claimer's own rows still 'in_progress' — the
+ * same narrow shape as claiming — and RLS plus the guard trigger
+ * enforce exactly that transition server-side: ownership, price
+ * and assignment cannot move with it.
+ */
+export async function completeJob(
+  requestId: string,
+  helperId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: "Jobs need the backend to be connected." };
+  }
+  if (!requestId || !helperId) return { ok: false, error: "Missing job or writer." };
+  const { data, error } = await supabase
+    .from("requests")
+    .update({ status: "completed" })
+    .eq("id", requestId)
+    .eq("claimed_by", helperId)
+    .eq("status", "in_progress")
+    .select("id");
+  if (error) return { ok: false, error: error.message };
+  if (!data || data.length === 0) {
+    return { ok: false, error: "That job couldn't be marked as completed — it may already be finished." };
   }
   return { ok: true };
 }

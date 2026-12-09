@@ -328,6 +328,9 @@ nav.main a.on{color:var(--primary);border-bottom-color:var(--primary)}
 .tabbar{display:none}
 .tabbar a{color:var(--muted-fg)}
 .tabbar a.on{color:var(--primary)}
+#sc-open{position:fixed;right:18px;bottom:18px;z-index:61;border-radius:999px}
+#sc-panel{position:fixed;right:18px;bottom:18px;z-index:62;width:min(380px,calc(100vw - 36px))}
+@media (max-width:819px){#sc-open{bottom:88px}#sc-panel{bottom:88px}}
 /* back to top */
 #toTop{position:fixed;right:18px;bottom:22px;z-index:55;width:48px;height:48px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--primary);font-size:20px;cursor:pointer;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .25s ease}
 #toTop.show{opacity:1;pointer-events:auto}
@@ -709,6 +712,38 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <p class="note" style="margin-top:20px" id="fcNote"></p>
     </div>
   </div></section>
+
+  <!-- SUPPORT CHAT: "Chat with us" — the homepage chat with the
+       StudyHuman team (a support conversation, separate from the
+       per-order writer chats). Signed-in visitors only: the panel
+       asks signed-out visitors to log in or create a free account
+       first, so the team can reply to them. -->
+  <button class="btn btn-grad" type="button" id="sc-open" data-support-open aria-label="Chat with us">💬 Chat with us</button>
+  <div class="card" id="sc-panel" hidden style="padding:0;overflow:hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;border-bottom:1px solid var(--border)">
+      <div>
+        <div style="font-weight:700">Chat with us</div>
+        <div class="note">StudyHuman team — we reply here</div>
+      </div>
+      <button class="btn" type="button" id="sc-close" aria-label="Close chat">✕</button>
+    </div>
+    <div id="sc-signin" hidden style="padding:16px">
+      <p style="color:var(--muted-fg)">Chat with the StudyHuman team about anything — services, prices, an existing order. Log in or create a free account first — so we can reply to you.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <a class="btn btn-grad" href="#login">Log in</a>
+        <a class="btn btn-outline" href="#register">Create a free account</a>
+      </div>
+    </div>
+    <div id="sc-main" hidden style="padding:16px">
+      <div id="sc-list" style="max-height:320px;overflow-y:auto"></div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+        <input type="text" id="sc-input" placeholder="Write a message…" style="flex:1;min-width:180px">
+        <button class="btn btn-grad" type="button" id="sc-send">Send</button>
+      </div>
+      <p class="note" id="sc-note" aria-live="polite" style="margin-top:4px"></p>
+    </div>
+    <p class="note" id="sc-loading" style="padding:16px">Opening your chat…</p>
+  </div>
 </div>
 
 <!-- ================= VIEW: SERVICES & PRICING ================= -->
@@ -988,6 +1023,18 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
         </div>
         <p class="note" id="rq-done" style="margin-top:10px" aria-live="polite"></p>
       </div>
+    </div>
+
+    <!-- My orders: the signed-in client's own requests with a
+         progress tracker derived from real data — the request row
+         itself, their verified payments, the claim, and the
+         completed status (see renderMyOrders). -->
+    <div class="card" style="max-width:840px;margin:26px auto 0">
+      <h3 style="font-size:24px">My orders</h3>
+      <p class="note" style="margin:6px 0 12px">Your requests and how each one is progressing. Work begins once payment is confirmed; when a writer picks your order up, it shows as in progress here.</p>
+      <div id="my-orders-list"></div>
+      <p class="note" id="my-orders-empty">No orders yet</p>
+      <p class="note" id="my-orders-msg" aria-live="polite" style="margin-top:6px"></p>
     </div>
 
     <!-- My payments: the visitor's real payment records (backend rows
@@ -1719,7 +1766,8 @@ function init(C){
   }
   function sbSaveSession(data){
     var s = { accessToken: data.access_token, refreshToken: data.refresh_token || "",
-      userId: data.user && data.user.id, expiresAt: data.expires_at || 0 };
+      userId: data.user && data.user.id, expiresAt: data.expires_at || 0,
+      anonymous: !!(data.user && data.user.is_anonymous) };
     if (!s.accessToken || !s.userId) return null;
     try { localStorage.setItem(SB_SESSION_KEY, JSON.stringify(s)); } catch (e) {}
     return s;
@@ -1999,6 +2047,827 @@ function init(C){
   }
   renderMyPayments();
 
+  /* ---------- My orders (clients) ----------
+     The signed-in client's own requests, each with a progress
+     tracker whose stages come ONLY from real data:
+       1. Request received — the request row exists.
+       2. Payment confirmed — one of the client's own payments for
+          this request is 'verified' (before that, the stage reads
+          "Awaiting payment").
+       3. In progress — a writer has claimed the order (claimed_by
+          set / status 'in_progress'). The writer is never named.
+       4. Completed — status 'completed' (set by the claiming
+          writer, migration 010).
+     Amounts follow the owner's display rule: the amount actually
+     paid when a verified payment exists, else the final price,
+     else the minimum estimate — always a single figure. RLS
+     restricts both reads to the client's own rows, so nobody
+     else's orders can appear here. */
+  var MO = { rows: [], paid: {}, payRows: [] };
+  function moPaidByRequest(payments){
+    var map = {};
+    (payments || []).forEach(function(p){
+      if (p && p.request_id && p.status === "verified" && map[p.request_id] == null) {
+        map[p.request_id] = Number(p.amount);
+      }
+    });
+    return map;
+  }
+  function moStage(row, paid){
+    if (row.status === "completed") return 4;
+    if (row.status === "in_progress" || row.claimed_by) return 3;
+    if (paid != null) return 2;
+    return 1;
+  }
+  function moStepsHtml(row, paid){
+    var stage = moStage(row, paid);
+    var labels = ["Request received", paid != null ? "Payment confirmed" : "Awaiting payment", "In progress", "Completed"];
+    var html = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">';
+    labels.forEach(function(label, i){
+      var n = i + 1;
+      var done = n < stage || (stage === 4 && n === 4);
+      var current = n === stage && stage !== 4;
+      var style = "padding:3px 10px;border-radius:999px;border:1px solid var(--border);font-weight:600" +
+        (done ? ";background:var(--accent-bg)" : "") +
+        (current ? ";border-color:var(--accent)" : "");
+      html += '<span class="note" style="' + style + '">' + (done ? "✓ " : "") + esc(label) + "</span>";
+    });
+    return html + "</div>";
+  }
+  function moAmount(row, paid){
+    if (paid != null) return "Paid $" + Number(paid).toFixed(2);
+    if (row.final_price != null) return money(Number(row.final_price));
+    if (row.estimated_min_price != null) return money(Number(row.estimated_min_price));
+    return "Confirmed before work begins";
+  }
+  function moRowHtml(row, paid){
+    var cat = row.service_categories && row.service_categories.name;
+    var placed = "";
+    if (row.created_at) { var d = new Date(row.created_at); if (!isNaN(d.getTime())) placed = d.toLocaleDateString(); }
+    var meta = [cat, row.academic_level, placed ? "Placed " + placed : "", row.deadline ? "Deadline: " + row.deadline : ""]
+      .filter(Boolean).join(" · ");
+    var locked = chgLocked(row, paid);
+    var filesBlock = locked
+      ? '<p class="note" style="margin-top:8px">Uploads are closed because work has started. To add files or change anything, use “Request a change” below — adding files happens only inside a change request.</p>'
+      : '<label class="note" style="display:block;margin-top:8px">Add a file — briefs, drafts, source material' +
+        '<input type="file" data-order-upload="' + esc(row.id) + '" style="display:block;margin-top:4px"></label>' +
+        '<p class="note" style="margin-top:4px">' + FX_NOTICE + "</p>";
+    var instructions = row.description
+      ? '<div style="margin-top:10px"><div class="note" style="font-weight:600">Your instructions' +
+        (locked ? " (locked — work has started)" : "") + '</div>' +
+        '<div class="note" style="white-space:pre-line;max-height:180px;overflow:auto;margin-top:4px">' +
+        esc(row.description) + "</div></div>"
+      : "";
+    var changeBlock = '<div data-order-changes="' + esc(row.id) + '"></div>' +
+      (locked && row.status === "in_progress"
+        ? '<button class="btn" type="button" data-change-open="' + esc(row.id) + '" style="margin-top:8px">Request a change</button>' +
+          '<div data-change-form="' + esc(row.id) + '" hidden>' +
+          '<label class="note" style="display:block;margin-top:8px">What should change?' +
+          '<textarea data-change-note="' + esc(row.id) + '" rows="3" style="display:block;width:100%;margin-top:4px"></textarea></label>' +
+          '<label class="note" style="display:block;margin-top:8px">Attach files (optional)' +
+          '<input type="file" multiple data-change-file="' + esc(row.id) + '" style="display:block;margin-top:4px"></label>' +
+          '<button class="btn btn-grad" type="button" data-change-submit="' + esc(row.id) + '" style="margin-top:8px">Send change request</button>' +
+          '<p class="note" data-change-msg="' + esc(row.id) + '" aria-live="polite" style="margin-top:6px"></p></div>'
+        : "");
+    return '<div style="padding:12px 0;border-top:1px solid var(--border)">' +
+      '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">' +
+      '<div><b>' + esc(row.subject || cat || "Request") + '</b><div class="note">' + esc(meta) + "</div></div>" +
+      '<div><b>' + esc(moAmount(row, paid)) + "</b></div></div>" +
+      moStepsHtml(row, paid) +
+      instructions +
+      '<div style="margin-top:10px"><div class="note" style="font-weight:600">Files for this order</div>' +
+      '<div data-order-files="' + esc(row.id) + '"></div>' +
+      filesBlock + "</div>" +
+      changeBlock +
+      (row.claimed_by ? chatBlockHtml("client", row.id, null, locked) : "") +
+      "</div>";
+  }
+  function renderMyOrders(){
+    var listEl = $("my-orders-list"), emptyEl = $("my-orders-empty");
+    if (!listEl || !emptyEl) return;
+    var session = SB ? sbStoredSession() : null;
+    if (!session) {
+      MO.rows = []; MO.paid = {};
+      listEl.innerHTML = "";
+      emptyEl.textContent = "Log in to see your orders and their progress.";
+      emptyEl.style.display = "";
+      return;
+    }
+    Promise.all([
+      jbFetch("requests?select=id,subject,academic_level,deadline,status,created_at,claimed_by,final_price,estimated_min_price,description,service_categories(name)" +
+        "&user_id=eq." + encodeURIComponent(session.userId) + "&order=created_at.desc", session)
+        .catch(function(){ return []; }),
+      jbFetch("payments?select=id,amount,status,request_id,created_at" +
+        "&user_id=eq." + encodeURIComponent(session.userId) + "&order=created_at.asc", session)
+        .catch(function(){ return []; })
+    ]).then(function(res){
+      var rows = Array.isArray(res[0]) ? res[0] : [];
+      MO.rows = rows;
+      MO.payRows = Array.isArray(res[1]) ? res[1] : [];
+      MO.paid = moPaidByRequest(MO.payRows);
+      listEl.innerHTML = rows.map(function(r){ return moRowHtml(r, MO.paid[r.id]); }).join("");
+      emptyEl.textContent = "No orders yet — when you submit a request, it will appear here.";
+      emptyEl.style.display = rows.length ? "none" : "";
+      rows.forEach(function(r){
+        fxRenderInto(listEl.querySelector('[data-order-files="' + r.id + '"]'),
+          session, r.id,
+          function(f){ return f.user_id === session.userId ? "From you" : "From your writer"; });
+        chgReconcile(session, r).then(function(changes){
+          chgRenderClient(listEl.querySelector('[data-order-changes="' + r.id + '"]'), changes);
+        });
+      });
+    });
+  }
+  function chgRenderClient(container, changes){
+    if (!container) return;
+    if (!changes || !changes.length) { container.innerHTML = ""; return; }
+    container.innerHTML = '<div class="note" style="font-weight:600;margin-top:10px">Your change requests</div>' +
+      changes.map(function(c){
+        var line = '<div style="padding:6px 0;border-top:1px dashed var(--border)">' +
+          '<div class="note">' + esc(chgDate(c.created_at)) + " — " + esc(chgStatusText(c)) +
+          (c.status === "paid_delivered" && c.delivered_at ? " · Delivered " + esc(chgDate(c.delivered_at)) : "") + "</div>" +
+          '<div style="white-space:pre-line;margin-top:2px">' + esc(c.note || "") + "</div>";
+        if (c.status === "approved") {
+          line += '<div style="margin-top:6px"><b>Price: ' + money(Number(c.final_price)) + "</b> " +
+            '<button class="btn btn-grad" type="button" data-change-pay="' + esc(c.id) + '" data-change-req="' + esc(c.request_id || "") + '">Pay</button></div>' +
+            '<div data-change-paybox="' + esc(c.id) + '" style="margin-top:8px"></div>' +
+            '<p class="note" data-change-paymsg="' + esc(c.id) + '" aria-live="polite"></p>';
+        }
+        return line + "</div>";
+      }).join("");
+  }
+  renderMyOrders();
+  window.addEventListener("hashchange", function(){
+    if (window.StudyHumanRouter && window.StudyHumanRouter.current() === "request") renderMyOrders();
+  });
+
+  /* ---------- contact redaction ----------
+     Mirror of src/lib/redact.ts (the same patterns, kept in step
+     by the unit tests there): wherever text crosses from one
+     party to the other — job descriptions, file names, document
+     contents, chat — emails, phone numbers and off-platform
+     contact links are replaced with "[contact removed]" and the
+     content still flows. Returns the cleaned text and how many
+     spans were removed, so the UI can tell the sender. */
+  function redactContacts(text){
+    if (!text) return { text: text || "", redactions: 0 };
+    var total = 0;
+    var out = String(text);
+    function digits(s){ return (s.match(/\d/g) || []).length; }
+    function apply(re, valid){
+      out = out.replace(re, function(m){
+        if (!valid(m)) return m;
+        total++;
+        return "[contact removed]";
+      });
+    }
+    apply(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, function(){ return true; });
+    apply(/(?:https?:\/\/)?(?:www\.)?(?:wa\.me|t\.me|telegram\.me|chat\.whatsapp\.com)\/\S+/gi, function(){ return true; });
+    apply(/\+\d[\d\s().-]{5,}\d/g, function(m){ var n = digits(m); return n >= 7 && n <= 15; });
+    apply(/(?:\b\d{2,4}[\s-]){2,}\d{2,4}\b/g, function(m){ var n = digits(m); return n >= 9 && n <= 15; });
+    apply(/\b0\d{9}\b/g, function(){ return true; });
+    apply(/\b\d{10,15}\b/g, function(){ return true; });
+    return { text: out, redactions: total };
+  }
+  function containsContact(text){ return redactContacts(text).redactions > 0; }
+
+  /* ---------- order files (clients + writers) ----------
+     Both parties attach files to an order: clients add briefs and
+     source material, writers add deliverables. Objects live in
+     the private 'request-files' bucket (migration 005) at
+     {owner_id}/{request_id}/{file name}; request_files rows are
+     the index, and downloads go through short-lived signed URLs —
+     the bucket is never public. Access is the database's rule:
+     the order's client, the writer who claimed it, and admins
+     (migrations 002/005/011). Readable text files (txt/md/csv)
+     are contact-redacted BEFORE upload, so the stored copy is
+     already clean; file names are redacted at display time.
+     Types we cannot read keep the standing notice below. */
+  var FX_NOTICE = "Files are checked where we can read them: please don't include contact details in files.";
+  function fxIsTextFile(file){
+    var name = (file && file.name || "").toLowerCase();
+    return /^text\//.test((file && file.type) || "") || /\.(txt|md|csv)$/.test(name);
+  }
+  function fxIsImageFile(file){
+    return /^image\//.test((file && file.type) || "") || /\.(jpe?g|png|webp|gif)$/i.test((file && file.name) || "");
+  }
+  function fxReadText(file){
+    return new Promise(function(resolve){
+      var r = new FileReader();
+      r.onload = function(){ resolve(String(r.result || "")); };
+      r.onerror = function(){ resolve(""); };
+      r.readAsText(file);
+    });
+  }
+  function fxSafeName(name){ return String(name || "file").replace(/[^a-zA-Z0-9._-]+/g, "_") || "file"; }
+  function fxList(session, requestId){
+    return jbFetch("request_files?select=id,file_name,file_url,file_type,file_size,user_id,uploaded_at,needs_review,change_request_id&request_id=eq." +
+      encodeURIComponent(requestId) + "&order=uploaded_at.asc", session)
+      .then(function(rows){ return Array.isArray(rows) ? rows : []; })
+      .catch(function(){ return []; });
+  }
+  function fxSignedUrl(session, path){
+    var headers = sbHeaders(session); headers["Content-Type"] = "application/json";
+    return fetch(SB.url + "/storage/v1/object/sign/request-files/" + path.split("/").map(encodeURIComponent).join("/"),
+      { method: "POST", headers: headers, body: JSON.stringify({ expiresIn: 3600 }) })
+      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function(d){ return d && d.signedURL ? SB.url + "/storage/v1" + d.signedURL : null; });
+  }
+  function fxUpload(session, requestId, ownerId, file, msgEl, opts){
+    /* Pictures are gated (fxImageGate): checks first, then the
+       stern warning the uploader must explicitly acknowledge.
+       A declined or rejected picture resolves to null — nothing
+       is uploaded and the reason is already in msgEl. opts may
+       carry changeRequestId when the file belongs to a change
+       request (migration 013): it then stays invisible to the
+       writer until that change is delivered. */
+    var gatePromise = fxIsImageFile(file)
+      ? fxImageGate(file, msgEl)
+      : Promise.resolve({ proceed: true, needsReview: false });
+    return gatePromise.then(function(gate){
+      if (!gate.proceed) return null;
+      return fxUploadChecked(session, requestId, ownerId, file, msgEl, !!gate.needsReview,
+        (opts && opts.changeRequestId) || null);
+    });
+  }
+  function fxUploadChecked(session, requestId, ownerId, file, msgEl, needsReview, changeRequestId){
+    var bodyPromise;
+    if (fxIsTextFile(file)) {
+      bodyPromise = fxReadText(file).then(function(text){
+        var r = redactContacts(text);
+        if (r.redactions > 0 && msgEl) msgEl.textContent = "Contact details were removed from that file before it was saved.";
+        return new Blob([r.text], { type: file.type || "text/plain" });
+      });
+    } else {
+      bodyPromise = Promise.resolve(file);
+    }
+    return bodyPromise.then(function(body){
+      var path = ownerId + "/" + requestId + "/" + Date.now() + "-" + fxSafeName(file.name);
+      var headers = sbHeaders(session);
+      headers["Content-Type"] = file.type || "application/octet-stream";
+      return fetch(SB.url + "/storage/v1/object/request-files/" + path.split("/").map(encodeURIComponent).join("/"),
+        { method: "POST", headers: headers, body: body })
+        .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json().catch(function(){ return {}; }); })
+        .then(function(){
+          return sbInsert(session, "request_files", {
+            request_id: requestId, user_id: session.userId,
+            file_name: file.name, file_url: path,
+            file_type: file.type || null,
+            file_size: body && body.size != null ? body.size : file.size,
+            needs_review: needsReview,
+            change_request_id: changeRequestId || null
+          });
+        })
+        .then(function(){ return path; });
+    });
+  }
+  /* ---------- picture checks + the stern warning ----------
+     Before any picture uploads (file exchange or chat), it is
+     checked with everything the browser honestly offers:
+       1. the FILE NAME is scanned for contact details — a hit
+          rejects the picture outright;
+       2. where the browser provides text detection (Chrome's
+          TextDetector), the image is OCR-scanned and contact
+          details in the recognised text reject it too;
+       3. where no text detection exists, the picture may still
+          upload after the warning, but its request_files row is
+          flagged needs_review — nobody claims an OCR check
+          happened when it didn't.
+     Every picture, checked or not, first shows the warning and
+     the uploader must tick "I understand" before it proceeds. */
+  var FX_IMAGE_WARNING = "Warning: pictures are checked. Never put contact details in a picture — no phone numbers, email addresses, social media handles, or QR codes. A picture containing contact details will be removed, and repeat offences can get your account suspended and payments withheld.";
+  function fxImageDetectText(file){
+    if (typeof window.TextDetector !== "function" || typeof createImageBitmap !== "function") return Promise.resolve(null);
+    return createImageBitmap(file).then(function(bmp){
+      var det = new window.TextDetector();
+      return det.detect(bmp);
+    }).then(function(blocks){
+      return (blocks || []).map(function(b){ return b.rawValue || ""; }).join(" ");
+    }).catch(function(){ return null; });
+  }
+  function fxImageGate(file, msgEl){
+    if (containsContact(file.name)) {
+      if (msgEl) msgEl.textContent = "That picture's file name contains contact details — rename the file and try again. The picture was not uploaded.";
+      return Promise.resolve({ proceed: false, needsReview: false });
+    }
+    return fxImageDetectText(file).then(function(text){
+      if (text != null && containsContact(text)) {
+        if (msgEl) msgEl.textContent = "That picture contains contact details, so it was not uploaded. Pictures must never contain phone numbers, email addresses, handles or QR codes.";
+        return { proceed: false, needsReview: false };
+      }
+      return fxImageWarning().then(function(ok){
+        return { proceed: ok, needsReview: text == null };
+      });
+    });
+  }
+  function fxImageWarning(){
+    return new Promise(function(resolve){
+      var old = document.getElementById("fx-img-gate");
+      if (old) old.remove();
+      var wrap = document.createElement("div");
+      wrap.id = "fx-img-gate";
+      wrap.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+      wrap.innerHTML = '<div class="card" style="max-width:480px">' +
+        '<h3 style="font-size:20px">Before you send this picture</h3>' +
+        '<p style="margin-top:8px">' + esc(FX_IMAGE_WARNING) + "</p>" +
+        '<label class="check" style="margin-top:14px"><input type="checkbox" id="fx-img-ack"><span>I understand — this picture contains no contact details.</span></label>' +
+        '<div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">' +
+        '<button class="btn btn-grad" type="button" id="fx-img-continue" disabled>Continue</button>' +
+        '<button class="btn" type="button" id="fx-img-cancel">Cancel</button></div></div>';
+      document.body.appendChild(wrap);
+      var ack = wrap.querySelector("#fx-img-ack");
+      var cont = wrap.querySelector("#fx-img-continue");
+      ack.addEventListener("change", function(){ cont.disabled = !ack.checked; });
+      cont.addEventListener("click", function(){ wrap.remove(); resolve(true); });
+      wrap.querySelector("#fx-img-cancel").addEventListener("click", function(){ wrap.remove(); resolve(false); });
+    });
+  }
+  function fxListHtml(files, labelFor){
+    if (!files.length) return '<p class="note" style="margin-top:6px">No files yet.</p>';
+    return files.map(function(f){
+      var img = f.file_type && f.file_type.indexOf("image/") === 0;
+      return '<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:6px 0;border-top:1px dashed var(--border)">' +
+        '<div><span>' + esc(redactContacts(f.file_name).text) + '</span>' +
+        '<div class="note">' + esc(labelFor(f)) + (f.needs_review ? " · Under review" : "") + "</div>" +
+        (img ? '<img data-fx-img="' + esc(f.file_url) + '" alt="" style="max-width:180px;max-height:120px;border-radius:8px;margin-top:6px" hidden>' : "") +
+        "</div>" +
+        '<button class="btn" type="button" data-dl="' + esc(f.file_url) + '">Download</button></div>';
+    }).join("");
+  }
+  function fxRenderInto(container, session, requestId, labelFor, filterFn){
+    if (!container) return Promise.resolve();
+    return fxList(session, requestId).then(function(files){
+      if (filterFn) files = files.filter(filterFn);
+      container.innerHTML = fxListHtml(files, labelFor);
+      Array.prototype.forEach.call(container.querySelectorAll("[data-fx-img]"), function(img){
+        fxSignedUrl(session, img.getAttribute("data-fx-img")).then(function(url){
+          if (url) { img.src = url; img.hidden = false; }
+        }).catch(function(){});
+      });
+    });
+  }
+  function fxDownload(session, path){
+    fxSignedUrl(session, path).then(function(url){
+      if (url) window.open(url, "_blank");
+    }).catch(function(){});
+  }
+  function fxWireDownloads(container){
+    container.addEventListener("click", function(e){
+      var btn = e.target.closest ? e.target.closest("[data-dl]") : null;
+      if (!btn) return;
+      var session = sbStoredSession();
+      if (session) fxDownload(session, btn.getAttribute("data-dl"));
+    });
+  }
+  /* Client side: uploads + downloads inside My orders. */
+  (function(){
+    var listEl = $("my-orders-list");
+    if (!listEl) return;
+    fxWireDownloads(listEl);
+    chatWire(listEl, function(orderId){
+      var row = MO.rows.filter(function(r){ return r.id === orderId; })[0];
+      if (!row) return null;
+      var s = sbStoredSession();
+      return { otherLabel: "Your writer", createHelperId: row.claimed_by || null,
+        ownerId: s ? s.userId : null, emptyText: "No messages yet." };
+    });
+    listEl.addEventListener("change", function(e){
+      var input = e.target.closest ? e.target.closest("[data-order-upload]") : null;
+      if (!input || !input.files || !input.files[0]) return;
+      var session = sbStoredSession();
+      if (!session) return;
+      var orderId = input.getAttribute("data-order-upload");
+      var file = input.files[0];
+      fxUpload(session, orderId, session.userId, file, $("my-orders-msg"))
+        .then(function(path){
+          if (!path) return; // picture gate declined/rejected — reason already shown
+          fxRenderInto(listEl.querySelector('[data-order-files="' + orderId + '"]'),
+            session, orderId,
+            function(f){ return f.user_id === session.userId ? "From you" : "From your writer"; });
+        })
+        .catch(function(){
+          $("my-orders-msg").textContent = "That file couldn't be uploaded just now — please try again.";
+        });
+      input.value = "";
+    });
+    /* Change requests on locked orders: open the form, submit
+       (note redacted — it crosses to the writer — plus any files,
+       which upload under the change and stay hidden from the
+       writer until delivery), and pay an approved change. */
+    listEl.addEventListener("click", function(e){
+      var session = sbStoredSession();
+      if (!session) return;
+      var openBtn = e.target.closest ? e.target.closest("[data-change-open]") : null;
+      if (openBtn) {
+        var form = listEl.querySelector('[data-change-form="' + openBtn.getAttribute("data-change-open") + '"]');
+        if (form) form.hidden = !form.hidden;
+        return;
+      }
+      var payBtn = e.target.closest ? e.target.closest("[data-change-pay]") : null;
+      if (payBtn) {
+        var chgId = payBtn.getAttribute("data-change-pay");
+        chgListClient(session, payBtn.getAttribute("data-change-req")).then(function(changes){
+          var c = changes.filter(function(x){ return x.id === chgId; })[0];
+          if (!c || c.status !== "approved") return;
+          chgPay(session, c, c.request_id,
+            listEl.querySelector('[data-change-paybox="' + chgId + '"]'),
+            listEl.querySelector('[data-change-paymsg="' + chgId + '"]'),
+            function(){ renderMyOrders(); });
+        });
+        return;
+      }
+      var sub = e.target.closest ? e.target.closest("[data-change-submit]") : null;
+      if (!sub) return;
+      var orderId = sub.getAttribute("data-change-submit");
+      var noteEl = listEl.querySelector('[data-change-note="' + orderId + '"]');
+      var msgEl = listEl.querySelector('[data-change-msg="' + orderId + '"]');
+      var fileInput = listEl.querySelector('[data-change-file="' + orderId + '"]');
+      var raw = noteEl ? noteEl.value.trim() : "";
+      if (!raw) { msgEl.textContent = "Describe what you'd like changed first."; return; }
+      var red = redactContacts(raw);
+      sub.disabled = true;
+      sbInsert(session, "change_requests", { request_id: orderId, user_id: session.userId, note: red.text })
+        .then(function(rows){
+          var change = rows && rows[0];
+          if (!change) throw new Error("no change row");
+          var files = fileInput && fileInput.files ? Array.prototype.slice.call(fileInput.files) : [];
+          return files.reduce(function(p, f){
+            return p.then(function(){ return fxUpload(session, orderId, session.userId, f, msgEl, { changeRequestId: change.id }); });
+          }, Promise.resolve()).then(function(){ return change; });
+        })
+        .then(function(){
+          msgEl.textContent = "Change request sent — your writer will price it, and we'll show you the final price once it's approved." +
+            (red.redactions ? " (Contact details were removed from your note.)" : "");
+          renderMyOrders();
+        })
+        .catch(function(){
+          msgEl.textContent = "That change request couldn't be sent just now — please try again.";
+          sub.disabled = false;
+        });
+    });
+  })();
+
+  /* ---------- per-order chat ----------
+     One conversation per order (conversations.request_id), between
+     the order's client and the writer who claimed it — support
+     admins can also take part under the existing policies
+     (migration 002), and nobody else can read or write: a
+     non-participant simply finds no conversation. Neither side is
+     ever named: the writer is "Your writer", the client is "The
+     client". Messages are contact-redacted BEFORE they are sent
+     (never blocked) and again at display; the sender is told when
+     something was removed. Pictures ride the order's file
+     exchange: the image uploads to the order's files first, then
+     a message points at it. */
+  var CHAT = { conv: {} };
+  function chatFindConv(session, requestId){
+    return jbFetch("conversations?select=id&request_id=eq." + encodeURIComponent(requestId) + "&order=created_at.asc&limit=1", session)
+      .then(function(rows){ return rows && rows[0] ? rows[0].id : null; })
+      .catch(function(){ return null; });
+  }
+  function chatCreateConv(session, requestId, helperId){
+    return sbInsert(session, "conversations", { request_id: requestId, student_id: session.userId, helper_id: helperId })
+      .then(function(rows){ return rows && rows[0] ? rows[0].id : null; })
+      .catch(function(){ return null; });
+  }
+  function chatList(session, convId){
+    return jbFetch("messages?select=id,sender_id,message_body,attachment_url,created_at&conversation_id=eq." + encodeURIComponent(convId) + "&order=created_at.asc", session)
+      .then(function(rows){ return Array.isArray(rows) ? rows : []; })
+      .catch(function(){ return []; });
+  }
+  function chatRender(container, session, msgs, otherLabel){
+    if (!msgs.length) { container.innerHTML = '<p class="note" style="margin-top:6px">No messages yet.</p>'; return; }
+    container.innerHTML = msgs.map(function(m){
+      var mine = m.sender_id === session.userId;
+      var img = m.attachment_url ? '<img data-fx-img="' + esc(m.attachment_url) + '" alt="" style="max-width:200px;max-height:150px;border-radius:8px;margin-top:4px" hidden>' : "";
+      return '<div style="padding:6px 0;border-top:1px dashed var(--border)">' +
+        '<div class="note" style="font-weight:600">' + esc(mine ? "You" : otherLabel) + "</div>" +
+        (m.message_body ? '<p style="white-space:pre-line;margin-top:2px">' + esc(redactContacts(m.message_body).text) + "</p>" : "") + img + "</div>";
+    }).join("");
+    Array.prototype.forEach.call(container.querySelectorAll("[data-fx-img]"), function(im){
+      fxSignedUrl(session, im.getAttribute("data-fx-img")).then(function(url){
+        if (url) { im.src = url; im.hidden = false; }
+      }).catch(function(){});
+    });
+  }
+  function chatLoad(container, session, requestId, otherLabel){
+    var convId = CHAT.conv[requestId];
+    if (!convId) { container.innerHTML = '<p class="note" style="margin-top:6px">No messages yet.</p>'; return Promise.resolve(); }
+    return chatList(session, convId).then(function(msgs){ chatRender(container, session, msgs, otherLabel); });
+  }
+  function chatOpen(container, session, requestId, opts){
+    return chatFindConv(session, requestId).then(function(convId){
+      if (!convId && opts.createHelperId) return chatCreateConv(session, requestId, opts.createHelperId);
+      return convId;
+    }).then(function(convId){
+      CHAT.conv[requestId] = convId || null;
+      if (!convId) {
+        container.innerHTML = '<p class="note" style="margin-top:6px">' + esc(opts.emptyText || "No messages yet.") + "</p>";
+        return null;
+      }
+      return chatLoad(container, session, requestId, opts.otherLabel).then(function(){ return convId; });
+    });
+  }
+  function chatSend(session, requestId, rawBody, attachmentPath, noteEl, reload){
+    var convId = CHAT.conv[requestId];
+    if (!convId) return Promise.resolve();
+    var r = redactContacts(rawBody || "");
+    return sbInsert(session, "messages", {
+      conversation_id: convId, sender_id: session.userId,
+      message_body: r.text, attachment_url: attachmentPath || null
+    }).then(function(){
+      if (noteEl) noteEl.textContent = r.redactions > 0
+        ? "Contact details were removed from your message — please keep the conversation here."
+        : "";
+      if (reload) reload();
+    });
+  }
+  function chatBlockHtml(kind, id, otherLabel, locked){
+    var photo = locked
+      ? ""
+      : '<label class="btn">Photo<input type="file" accept="image/*" data-chat-img="' + esc(id) + '" hidden></label>';
+    var note = kind === "client"
+      ? '<p class="note" style="margin-top:6px">Chat is for discussion — messages here don\'t change your instructions. Only a paid change request does.</p>'
+      : "";
+    return '<div style="margin-top:10px"><div class="note" style="font-weight:600">Chat with ' +
+      (kind === "client" ? "your writer" : "the client") + "</div>" + note +
+      '<div data-chat-list="' + esc(id) + '"></div>' +
+      '<button class="btn" type="button" data-chat-open="' + esc(id) + '" style="margin-top:6px">Open chat</button>' +
+      '<div data-chat-composer="' + esc(id) + '" hidden>' +
+      '<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center">' +
+      '<input type="text" data-chat-input="' + esc(id) + '" placeholder="Write a message…" style="flex:1;min-width:180px">' +
+      '<button class="btn btn-grad" type="button" data-chat-send="' + esc(id) + '">Send</button>' +
+      photo +
+      "</div>" +
+      '<p class="note" data-chat-note="' + esc(id) + '" aria-live="polite" style="margin-top:4px"></p>' +
+      "</div></div>";
+  }
+  function chatWire(container, optsFor){
+    container.addEventListener("click", function(e){
+      var session = sbStoredSession();
+      if (!session) return;
+      var openBtn = e.target.closest ? e.target.closest("[data-chat-open]") : null;
+      if (openBtn) {
+        var oid = openBtn.getAttribute("data-chat-open");
+        var oopts = optsFor(oid);
+        if (!oopts) return;
+        chatOpen(container.querySelector('[data-chat-list="' + oid + '"]'), session, oid, oopts)
+          .then(function(convId){
+            if (convId) {
+              openBtn.hidden = true;
+              var comp = container.querySelector('[data-chat-composer="' + oid + '"]');
+              if (comp) comp.hidden = false;
+            }
+          });
+        return;
+      }
+      var sendBtn = e.target.closest ? e.target.closest("[data-chat-send]") : null;
+      if (sendBtn) {
+        var sid = sendBtn.getAttribute("data-chat-send");
+        var input = container.querySelector('[data-chat-input="' + sid + '"]');
+        var note = container.querySelector('[data-chat-note="' + sid + '"]');
+        var sopts = optsFor(sid);
+        if (!input || !sopts) return;
+        var body = input.value;
+        input.value = "";
+        chatSend(session, sid, body, null, note, function(){
+          chatLoad(container.querySelector('[data-chat-list="' + sid + '"]'), session, sid, sopts.otherLabel);
+        });
+      }
+    });
+    container.addEventListener("change", function(e){
+      var img = e.target.closest ? e.target.closest("[data-chat-img]") : null;
+      if (!img || !img.files || !img.files[0]) return;
+      var session = sbStoredSession();
+      if (!session) return;
+      var id = img.getAttribute("data-chat-img");
+      var opts = optsFor(id);
+      if (!opts) return;
+      var note = container.querySelector('[data-chat-note="' + id + '"]');
+      var file = img.files[0];
+      fxUpload(session, id, opts.ownerId, file, note).then(function(path){
+        if (!path) return; // picture gate declined/rejected — reason already shown
+        return chatSend(session, id, "", path, note, function(){
+          chatLoad(container.querySelector('[data-chat-list="' + id + '"]'), session, id, opts.otherLabel);
+        });
+      }).catch(function(){
+        if (note) note.textContent = "That picture couldn't be sent just now — please try again.";
+      });
+      img.value = "";
+    });
+  }
+
+  /* ---------- homepage support chat ----------
+     "Chat with us" on the homepage: the visitor's ONE support
+     conversation with the StudyHuman team — a conversations row
+     with request_id and helper_id both NULL (migrations 001/002),
+     separate from per-order writer chats. Reopening resumes the
+     same conversation; a second one is never created. Only a real
+     account session counts as signed in: anonymous sessions (the
+     ones form submissions create) and signed-out visitors get the
+     log-in prompt — "so we can reply to you" — and no conversation
+     is created for them. Messages are contact-redacted before
+     they are sent, exactly as in order chats, and team replies
+     are labelled "StudyHuman team", never a staff name or email.
+     Text only: pictures need an order's file exchange, which a
+     support conversation doesn't have. */
+  var SC = { convId: null };
+  function scSession(){
+    var s = SB ? sbStoredSession() : null;
+    return (s && !s.anonymous) ? s : null;
+  }
+  function scFind(session){
+    return jbFetch("conversations?select=id&student_id=eq." + encodeURIComponent(session.userId) +
+        "&request_id=is.null&helper_id=is.null&status=eq.open&order=created_at.desc&limit=1", session)
+      .then(function(rows){ return rows && rows[0] ? rows[0].id : null; })
+      .catch(function(){ return null; });
+  }
+  function scCreate(session){
+    return sbInsert(session, "conversations", { student_id: session.userId, status: "open" })
+      .then(function(rows){ return rows && rows[0] ? rows[0].id : null; })
+      .catch(function(){ return null; });
+  }
+  function scLoad(session){
+    if (!SC.convId) return Promise.resolve();
+    return chatList(session, SC.convId).then(function(msgs){
+      chatRender($("sc-list"), session, msgs, "StudyHuman team");
+    });
+  }
+  function scShow(which){
+    var map = { loading: $("sc-loading"), signin: $("sc-signin"), main: $("sc-main") };
+    Object.keys(map).forEach(function(k){ if (map[k]) map[k].hidden = k !== which; });
+  }
+  function scOpenPanel(){
+    var panel = $("sc-panel"), btn = $("sc-open");
+    if (!panel) return;
+    panel.hidden = false;
+    if (btn) btn.hidden = true;
+    var session = scSession();
+    if (!session) { scShow("signin"); return; }
+    scShow("loading");
+    var have = SC.convId ? Promise.resolve(SC.convId)
+      : scFind(session).then(function(id){ return id || scCreate(session); });
+    have.then(function(id){
+      SC.convId = id || null;
+      if (!SC.convId) { scShow("signin"); return; }
+      scShow("main");
+      scLoad(session);
+    });
+  }
+  function scSend(){
+    var session = scSession();
+    var input = $("sc-input"), note = $("sc-note");
+    if (!session || !SC.convId || !input) return;
+    var body = input.value;
+    if (!body || !body.trim()) return;
+    input.value = "";
+    var r = redactContacts(body);
+    sbInsert(session, "messages", {
+      conversation_id: SC.convId, sender_id: session.userId,
+      message_body: r.text, attachment_url: null
+    }).then(function(){
+      if (note) note.textContent = r.redactions > 0
+        ? "Contact details were removed from your message — please keep the conversation here."
+        : "";
+      scLoad(session);
+    }).catch(function(){
+      if (note) note.textContent = "That message couldn't be sent just now — please try again.";
+    });
+  }
+  (function(){
+    var openBtn = $("sc-open"), closeBtn = $("sc-close"), sendBtn = $("sc-send"), input = $("sc-input");
+    if (openBtn) openBtn.addEventListener("click", scOpenPanel);
+    if (closeBtn) closeBtn.addEventListener("click", function(){
+      var panel = $("sc-panel");
+      if (panel) panel.hidden = true;
+      if (openBtn) openBtn.hidden = false;
+    });
+    if (sendBtn) sendBtn.addEventListener("click", scSend);
+    if (input) input.addEventListener("keydown", function(e){ if (e.key === "Enter") scSend(); });
+  })();
+
+  /* ---------- change requests (scope changes on locked orders) ----------
+     Once an order is paid AND work has started, its scope is
+     frozen: the client's instructions are read-only and uploads
+     close. A change goes through the priced flow (migration 013):
+     client submits -> the claiming writer quotes (or declines) ->
+     the admin may reduce the writer's pay and adds the platform
+     fee -> final price -> the client pays it as a normal verified
+     payment on the same request -> the change is DELIVERED to the
+     writer as a dated entry under the original instructions, and
+     its files become visible. The writer never sees final_price
+     (the writer view has no such column); the client sees only
+     final_price. Change payments are later than the order
+     payment, so the order's paid amount / helper pay (earliest
+     verified payment) never move. */
+  function chgLocked(row, paid){
+    return paid != null && !!(row.claimed_by || row.status === "in_progress" || row.status === "completed");
+  }
+  function chgListClient(session, requestId){
+    return jbFetch("change_requests?select=id,request_id,note,status,final_price,payment_id,created_at,decided_at,delivered_at&request_id=eq." +
+      encodeURIComponent(requestId) + "&order=created_at.asc", session)
+      .then(function(rows){ return Array.isArray(rows) ? rows : []; })
+      .catch(function(){ return []; });
+  }
+  function chgListWriter(session, requestId){
+    return jbFetch("change_requests_writer?select=id,note,status,writer_quote,writer_pay,created_at,delivered_at&request_id=eq." +
+      encodeURIComponent(requestId) + "&order=created_at.asc", session)
+      .then(function(rows){ return Array.isArray(rows) ? rows : []; })
+      .catch(function(){ return []; });
+  }
+  function chgPatch(session, id, filters, body){
+    var headers = sbHeaders(session); headers["Prefer"] = "return=representation";
+    return fetch(SB.url + "/rest/v1/change_requests?id=eq." + encodeURIComponent(id) + (filters || ""),
+      { method: "PATCH", headers: headers, body: JSON.stringify(body) })
+      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  }
+  function chgStatusText(c){
+    switch (c.status) {
+      case "pending_quote": return "Waiting for your writer's quote";
+      case "quoted": return "Being reviewed";
+      case "approved": return "Approved — ready to pay";
+      case "paid_delivered": return "Paid — change delivered to your writer";
+      case "declined_by_writer": return "Your writer declined this change";
+      case "rejected_by_admin": return "This change wasn't approved";
+      case "cancelled": return "Cancelled";
+      default: return c.status;
+    }
+  }
+  function chgDate(iso){
+    if (!iso) return "";
+    var d = new Date(iso);
+    return isNaN(d.getTime()) ? "" : d.toLocaleDateString();
+  }
+  /* If an approved change's payment has verified since (e.g. the
+     confirmation landed after the client left), deliver it now.
+     The match is strict: the client's OWN verified payment on
+     this request, for exactly the final price, created after the
+     approval, and not already used by another change. */
+  function chgReconcile(session, order){
+    return chgListClient(session, order.id).then(function(changes){
+      var used = {};
+      changes.forEach(function(c){ if (c.payment_id) used[c.payment_id] = true; });
+      var pending = changes.filter(function(c){ return c.status === "approved"; });
+      if (!pending.length) return changes;
+      var jobs = pending.map(function(c){
+        var pay = (MO.payRows || []).filter(function(p){
+          return p.request_id === order.id && p.status === "verified" && !used[p.id] &&
+            Number(p.amount) === Number(c.final_price) &&
+            (!c.decided_at || !p.created_at || p.created_at >= c.decided_at);
+        })[0];
+        if (!pay) return Promise.resolve();
+        used[pay.id] = true;
+        return chgPatch(session, c.id, "", { status: "paid_delivered", payment_id: pay.id })
+          .then(function(){ c.status = "paid_delivered"; c.payment_id = pay.id; })
+          .catch(function(){});
+      });
+      return Promise.all(jobs).then(function(){ return changes; });
+    });
+  }
+  function chgRecordPayment(session, details, amount, requestId){
+    var capture = null;
+    try { capture = details.purchase_units[0].payments.captures[0]; } catch (e) {}
+    return sbInsert(session, "payments", {
+      provider: "paypal", provider_order_id: details.id || null,
+      provider_capture_id: capture ? capture.id : null,
+      amount: amount, currency: "USD",
+      payer_email: (details.payer && details.payer.email_address) || null,
+      status: "pending_verification",
+      user_id: session.userId, request_id: requestId, raw_capture: details
+    }).then(function(rows){ return (rows && rows[0] && rows[0].id) || null; });
+  }
+  function chgPay(session, change, orderId, box, noteEl, done){
+    noteEl.textContent = "";
+    ppLoadSdk().then(function(paypal){
+      box.innerHTML = "";
+      paypal.Buttons({
+        createOrder: function(data, actions){
+          return actions.order.create({ intent: "CAPTURE", purchase_units: [{
+            amount: { value: Number(change.final_price).toFixed(2), currency_code: "USD" },
+            description: "StudyHuman — change request" }] });
+        },
+        onApprove: function(data, actions){
+          return actions.order.capture().then(function(details){
+            noteEl.textContent = "Payment received — we're confirming it with PayPal…";
+            return chgRecordPayment(session, details, Number(change.final_price), orderId)
+              .then(function(paymentId){
+                if (!paymentId) { noteEl.textContent = "Payment received — confirmation pending; your change will be delivered once it confirms."; return; }
+                return ppVerifyPayment(paymentId).then(function(verdict){
+                  if (verdict && verdict.status === "verified") {
+                    return chgPatch(session, change.id, "", { status: "paid_delivered", payment_id: paymentId })
+                      .then(function(){ noteEl.textContent = "Payment confirmed — your change has been delivered to your writer."; done(); })
+                      .catch(function(){ noteEl.textContent = "Payment confirmed — your change will be delivered shortly."; });
+                  }
+                  noteEl.textContent = "Payment received — confirmation pending; your change will be delivered once it confirms.";
+                });
+              });
+          });
+        },
+        onError: function(){ noteEl.textContent = "PayPal couldn't complete that — please try again."; }
+      }).render(box);
+    }).catch(function(){ noteEl.textContent = "PayPal couldn't load just now — please try again."; });
+  }
+
   /* ---------- jobs dashboard (writers) ----------
      A request becomes a JOB only when its payment is verified
      (migration 008): the job_board view then exposes it — work
@@ -2008,7 +2877,7 @@ function init(C){
      update: still-unclaimed rows only, so two writers racing get
      exactly one winner. With no backend, or for anyone who is not
      an approved writer, the view keeps its "Writers only" notice. */
-  var JB = { helperId: null, helperName: "" };
+  var JB = { helperId: null, helperName: "", mine: [] };
   function jbFetch(path, session, opts){
     return fetch(SB.url + "/rest/v1/" + path, Object.assign({ headers: sbHeaders(session) }, opts || {}))
       .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
@@ -2050,7 +2919,7 @@ function init(C){
       '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">' +
       '<div style="min-width:220px;flex:1"><b>' + esc(job.subject || job.service || "Request") + "</b>" +
       '<div class="note">' + esc(meta) + "</div>" +
-      (job.description ? '<p class="note" style="margin-top:6px;white-space:pre-line">' + esc(job.description) + "</p>" : "") +
+      (job.description ? '<p class="note" style="margin-top:6px;white-space:pre-line">' + esc(redactContacts(job.description).text) + "</p>" : "") +
       "</div>" +
       '<div style="text-align:right"><div><b>' + esc(jbEstimate(job)) + '</b></div>' +
       (pay ? '<div class="note" style="margin-top:4px;font-weight:600">' + esc(pay) + "</div>" : "") +
@@ -2061,10 +2930,73 @@ function init(C){
     var cat = row.service_categories && row.service_categories.name;
     var meta = [cat, row.academic_level, row.deadline ? "Deadline: " + row.deadline : ""].filter(Boolean).join(" · ");
     var pay = jbPayLine(row);
+    var done = row.status === "completed";
+    var right = done
+      ? '<span class="note" style="font-weight:600">Completed</span>'
+      : '<span style="text-align:right"><span class="note" style="font-weight:600">In progress</span><br>' +
+        '<button class="btn btn-grad" type="button" data-complete="' + esc(row.id) + '" style="margin-top:8px">Mark as completed</button></span>';
+    var instructions = row.description
+      ? '<div style="margin-top:10px"><div class="note" style="font-weight:600">Instructions</div>' +
+        '<div class="note" style="white-space:pre-line;max-height:180px;overflow:auto;margin-top:4px">' +
+        esc(redactContacts(row.description).text) + "</div></div>"
+      : "";
+    var files = '<div style="margin-top:10px"><div class="note" style="font-weight:600">Files for this job</div>' +
+      '<div data-job-files="' + esc(row.id) + '"></div>' +
+      (done ? "" :
+        '<label class="note" style="display:block;margin-top:8px">Add a deliverable' +
+        '<input type="file" data-job-upload="' + esc(row.id) + '" style="display:block;margin-top:4px"></label>' +
+        '<p class="note" style="margin-top:4px">' + FX_NOTICE + "</p>") +
+      "</div>" +
+      '<div data-job-changes="' + esc(row.id) + '"></div>' +
+      chatBlockHtml("writer", row.id);
     return '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)">' +
-      '<div><b>' + esc(row.subject || cat || "Request") + '</b><div class="note">' + esc(meta) + "</div>" +
-      (pay ? '<div class="note" style="font-weight:600">' + esc(pay) + "</div>" : "") + "</div>" +
-      '<span class="note" style="font-weight:600">In progress</span></div>';
+      '<div style="flex:1;min-width:240px"><b>' + esc(row.subject || cat || "Request") + '</b><div class="note">' + esc(meta) + "</div>" +
+      (pay ? '<div class="note" style="font-weight:600">' + esc(pay) + "</div>" : "") + instructions + files + "</div>" +
+      right + "</div>";
+  }
+  /* The writer's change-request view (migration 013): rows come
+     from change_requests_writer, which has NO final_price column
+     — the writer sees their quote and their pay, never the
+     platform fee or the client's total. Delivered changes appear
+     as dated entries under the job's instructions. */
+  function jbChangeHtml(c){
+    var head = '<div style="padding:6px 0;border-top:1px dashed var(--border)">';
+    var note = '<div style="white-space:pre-line;margin-top:2px">' + esc(redactContacts(c.note || "").text) + "</div>";
+    if (c.status === "pending_quote") {
+      return head + '<div class="note" style="font-weight:600">Change requested ' + esc(chgDate(c.created_at)) +
+        " — quote your price for this extra work</div>" + note +
+        '<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center">' +
+        '<input type="number" min="1" step="0.01" placeholder="Your price ($)" data-chg-amount="' + esc(c.id) + '" style="width:150px">' +
+        '<button class="btn btn-grad" type="button" data-chg-quote="' + esc(c.id) + '">Send quote</button>' +
+        '<button class="btn" type="button" data-chg-decline="' + esc(c.id) + '">Decline</button></div></div>';
+    }
+    if (c.status === "quoted") {
+      return head + '<div class="note">Change requested ' + esc(chgDate(c.created_at)) +
+        " — your quote: <b>" + money(Number(c.writer_quote)) + "</b> · waiting for review</div>" + note + "</div>";
+    }
+    if (c.status === "approved") {
+      return head + '<div class="note">Change approved — waiting for the client\'s payment. ' +
+        "Your pay for this change: <b>" + money(Number(c.writer_pay)) + "</b></div>" + note + "</div>";
+    }
+    if (c.status === "paid_delivered") {
+      return head + '<div class="note" style="font-weight:600">Change delivered ' + esc(chgDate(c.delivered_at)) +
+        " — your pay for this change: " + money(Number(c.writer_pay)) + "</div>" + note + "</div>";
+    }
+    var label = { declined_by_writer: "You declined this change",
+      rejected_by_admin: "This change wasn't approved", cancelled: "The client cancelled this change" }[c.status] || c.status;
+    return head + '<div class="note">' + esc(label) + "</div>" + note + "</div>";
+  }
+  function jbRenderChanges(session, row){
+    var container = $("myJobsList").querySelector('[data-job-changes="' + row.id + '"]');
+    return chgListWriter(session, row.id).then(function(changes){
+      JB.changeStatus = JB.changeStatus || {};
+      changes.forEach(function(c){ JB.changeStatus[c.id] = c.status; });
+      if (container && changes.length) {
+        container.innerHTML = '<div class="note" style="font-weight:600;margin-top:10px">Change requests</div>' +
+          changes.map(jbChangeHtml).join("");
+      }
+      return changes;
+    });
   }
   function jbShowMain(show){
     $("jobsNotice").hidden = show;
@@ -2076,12 +3008,24 @@ function init(C){
       $("jobsList").innerHTML = list.map(jbCard).join("");
       $("jobsEmpty").style.display = list.length ? "none" : "";
     }).catch(function(){ /* leave the last render in place */ });
-    jbFetch("requests?select=id,subject,academic_level,deadline,status,claimed_at,final_price,estimated_min_price,estimated_max_price,service_categories(name)" +
+    jbFetch("requests?select=id,user_id,subject,academic_level,deadline,status,claimed_at,final_price,estimated_min_price,estimated_max_price,description,service_categories(name)" +
         "&claimed_by=eq." + encodeURIComponent(JB.helperId) + "&order=claimed_at.desc", session)
       .then(function(rows){
         var list = Array.isArray(rows) ? rows : [];
+        JB.mine = list;
         $("myJobsList").innerHTML = list.map(jbMineRow).join("");
         $("myJobsEmpty").style.display = list.length ? "none" : "";
+        list.forEach(function(row){
+          /* Changes load first: their delivery status decides
+             which change files the writer may see (files of an
+             undelivered change stay hidden — migration 013). */
+          jbRenderChanges(session, row).then(function(){
+            fxRenderInto($("myJobsList").querySelector('[data-job-files="' + row.id + '"]'),
+              session, row.id,
+              function(f){ return f.user_id === row.user_id ? "From the client" : "From you"; },
+              function(f){ return !f.change_request_id || (JB.changeStatus || {})[f.change_request_id] === "paid_delivered"; });
+          });
+        });
       }).catch(function(){ /* leave the last render in place */ });
   }
   function jbLoad(){
@@ -2121,6 +3065,100 @@ function init(C){
       .catch(function(){
         $("jobsMsg").textContent = "We couldn't claim that job just now — please try again.";
         btn.disabled = false; btn.textContent = "Claim this job";
+      });
+  });
+  /* Writer side of the file exchange: downloads inside My jobs,
+     and deliverable uploads on in-progress jobs. The storage path
+     keeps the 005 convention — the ORDER OWNER's id first — while
+     the request_files row carries the writer's own id as uploader
+     (migration 011 is what permits the writer's insert). */
+  fxWireDownloads($("myJobsList"));
+  chatWire($("myJobsList"), function(jobId){
+    var row = JB.mine.filter(function(r){ return r.id === jobId; })[0];
+    if (!row) return null;
+    return { otherLabel: "The client", ownerId: row.user_id,
+      emptyText: "The client hasn't started the conversation yet." };
+  });
+  $("myJobsList").addEventListener("change", function(e){
+    var input = e.target.closest ? e.target.closest("[data-job-upload]") : null;
+    if (!input || !input.files || !input.files[0] || !JB.helperId) return;
+    var session = sbStoredSession();
+    if (!session) { jbShowMain(false); return; }
+    var jobId = input.getAttribute("data-job-upload");
+    var row = JB.mine.filter(function(r){ return r.id === jobId; })[0];
+    if (!row) return;
+    var file = input.files[0];
+    fxUpload(session, jobId, row.user_id, file, $("jobsMsg"))
+      .then(function(path){
+        if (!path) return; // picture gate declined/rejected — reason already shown
+        fxRenderInto($("myJobsList").querySelector('[data-job-files="' + jobId + '"]'),
+          session, jobId,
+          function(f){ return f.user_id === row.user_id ? "From the client" : "From you"; });
+      })
+      .catch(function(){
+        $("jobsMsg").textContent = "That file couldn't be uploaded just now — please try again.";
+      });
+    input.value = "";
+  });
+  /* Writer quote / decline on change requests: narrow filtered
+     PATCHes on the table (the guard trigger in migration 013
+     permits exactly these two moves for the claimer and freezes
+     everything else). */
+  $("myJobsList").addEventListener("click", function(e){
+    var quoteBtn = e.target.closest ? e.target.closest("[data-chg-quote]") : null;
+    var declineBtn = e.target.closest ? e.target.closest("[data-chg-decline]") : null;
+    if ((!quoteBtn && !declineBtn) || !JB.helperId) return;
+    var session = sbStoredSession();
+    if (!session) { jbShowMain(false); return; }
+    var id = (quoteBtn || declineBtn).getAttribute(quoteBtn ? "data-chg-quote" : "data-chg-decline");
+    var body, filter;
+    if (quoteBtn) {
+      var input = $("myJobsList").querySelector('[data-chg-amount="' + id + '"]');
+      var amount = input ? Number(input.value) : NaN;
+      if (!(amount > 0)) { $("jobsMsg").textContent = "Enter your price for the change first."; return; }
+      body = { status: "quoted", writer_quote: amount };
+      filter = "&status=eq.pending_quote";
+    } else {
+      body = { status: "declined_by_writer" };
+      filter = "&status=in.(pending_quote,quoted)";
+    }
+    chgPatch(session, id, filter, body)
+      .then(function(rows){
+        $("jobsMsg").textContent = (rows && rows.length)
+          ? (quoteBtn ? "Quote sent — it goes to review next." : "Change declined.")
+          : "That change request has already moved on.";
+        jbLoadLists(session);
+      })
+      .catch(function(){
+        $("jobsMsg").textContent = "That didn't go through just now — please try again.";
+      });
+  });
+  /* Marking a job completed (migration 010): the same narrow
+     filtered-update shape as claiming — only the claimer's own
+     rows, only from in_progress — so the update can only ever be
+     the one honest transition. RLS and the guard trigger enforce
+     the same rule server-side. */
+  $("myJobsList").addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("[data-complete]") : null;
+    if (!btn || !JB.helperId) return;
+    var session = sbStoredSession();
+    if (!session) { jbShowMain(false); return; }
+    var id = btn.getAttribute("data-complete");
+    btn.disabled = true; btn.textContent = "Finishing…";
+    var headers = sbHeaders(session); headers["Prefer"] = "return=representation";
+    fetch(SB.url + "/rest/v1/requests?id=eq." + encodeURIComponent(id) +
+        "&claimed_by=eq." + encodeURIComponent(JB.helperId) + "&status=eq.in_progress",
+      { method: "PATCH", headers: headers, body: JSON.stringify({ status: "completed" }) })
+      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function(rows){
+        $("jobsMsg").textContent = (rows && rows.length)
+          ? "Job marked as completed — the client can see it's finished."
+          : "That job couldn't be marked as completed — it may already be finished.";
+        jbLoadLists(session);
+      })
+      .catch(function(){
+        $("jobsMsg").textContent = "We couldn't mark that job as completed just now — please try again.";
+        btn.disabled = false; btn.textContent = "Mark as completed";
       });
   });
   window.addEventListener("hashchange", function(){

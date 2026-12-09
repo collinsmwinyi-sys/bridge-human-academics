@@ -34,7 +34,12 @@
  *   ZOHO_ACCOUNTS_URL     (optional, default https://accounts.zoho.com)
  *   ZOHO_MAIL_API_BASE    (optional, default https://mail.zoho.com)
  * SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are provided by the
- * platform. Credentials are never logged.
+ * platform. Credentials are never logged. Outcomes ARE logged —
+ * one line per call: the failure reason (stage + Zoho's error
+ * text) or the sent kind — so a silent Zoho-stage failure can be
+ * read in the function's logs instead of guessed at. Account
+ * resolution also logs which of the mailbox's own addresses were
+ * found (never the account id or any token).
  */
 
 // @ts-ignore: remote module, resolved by Deno at deploy time.
@@ -60,6 +65,16 @@ function json(body: unknown, status = 200): Response {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
+}
+
+/** Every failure return goes through here so the outcome is visible
+ *  in the function's logs. Only the reason string is logged — it is
+ *  a stage label plus Zoho's error text (verified: no error path in
+ *  this file can place a credential, a recipient address, or email
+ *  content into a reason). Never log cfg values or tokens. */
+function fail(reason: string, status = 200): Response {
+  console.error(`notify-client: not sent — ${reason}`);
+  return json({ sent: false, reason }, status);
 }
 
 // deno-lint-ignore no-explicit-any
@@ -148,11 +163,24 @@ async function zohoAccountId(cfg: ZohoConfig, token: string): Promise<string> {
       (ea: Row) =>
         String(ea?.mailId ?? "").toLowerCase() === FROM_ADDRESS.toLowerCase(),
     );
-  const chosen = accounts.find(ownsFrom) ?? accounts[0];
+  const match = accounts.find(ownsFrom);
+  const chosen = match ?? accounts[0];
   const id = chosen?.accountId ?? chosen?.account_id;
   if (!id) {
     throw new StageError("account", "the accounts response carried no account id");
   }
+  // Account-stage diagnostics: WHICH mailbox was resolved and whether
+  // the From address was actually found among its addresses — the two
+  // things a silent accounts[0] fallback would hide. Only the mailbox's
+  // own addresses are logged (business data, visible in any mail
+  // header); never the account id, tokens, or credentials.
+  const mailIds = (Array.isArray(chosen?.emailAccounts) ? chosen.emailAccounts : [])
+    .map((ea: Row) => String(ea?.mailId ?? ""))
+    .filter((mailId: string) => mailId !== "");
+  console.log(
+    `notify-client: account resolved — accounts=${accounts.length} ` +
+      `ownsFromMatch=${match !== undefined} mailIds=[${mailIds.join(", ")}]`,
+  );
   return String(id);
 }
 
@@ -175,6 +203,14 @@ async function zohoSend(cfg: ZohoConfig, email: BuiltEmail): Promise<void> {
   const data = await res.json().catch(() => ({}));
   const code = Number(data?.status?.code);
   if (!res.ok || code !== 200) {
+    // Log Zoho's FULL status object (code, description, and any
+    // detail fields) — the StageError below only carries the short
+    // description, and a bare "Invalid Input" is not enough to act
+    // on. The status object holds no credentials.
+    console.error(
+      `notify-client: zoho send rejected — http=${res.status} ` +
+        `status=${JSON.stringify(data?.status ?? null)}`,
+    );
     throw new StageError(
       "send",
       data?.status?.description || `send endpoint replied HTTP ${res.status}`,
@@ -196,7 +232,7 @@ Deno.serve(async (req: Request) => {
     return new Response("ok", { headers: corsHeaders });
   }
   if (req.method !== "POST") {
-    return json({ sent: false, reason: "POST only." }, 405);
+    return fail("POST only.", 405);
   }
 
   // Config gate FIRST: unconfigured email must look like a clean
@@ -215,12 +251,12 @@ Deno.serve(async (req: Request) => {
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   if (!cfg.clientId || !cfg.clientSecret || !cfg.refreshToken ||
       !supabaseUrl || !serviceRoleKey) {
-    return json({ sent: false, reason: "not_configured" });
+    return fail("not_configured");
   }
 
   const authHeader = req.headers.get("Authorization") ?? "";
   if (!authHeader.startsWith("Bearer ")) {
-    return json({ sent: false, reason: "Sign-in required." }, 401);
+    return fail("Sign-in required.", 401);
   }
 
   let kind = "";
@@ -232,7 +268,7 @@ Deno.serve(async (req: Request) => {
     requestId = String(body?.request_id ?? "").trim();
     paymentId = String(body?.payment_id ?? "").trim();
   } catch {
-    return json({ sent: false, reason: "Invalid request body." }, 400);
+    return fail("Invalid request body.", 400);
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey);
@@ -276,10 +312,10 @@ Deno.serve(async (req: Request) => {
 
   if (kind === "request_received") {
     if (!requestId) {
-      return json({ sent: false, reason: "request_id is required." }, 400);
+      return fail("request_id is required.", 400);
     }
     const loaded = await loadRequest(requestId);
-    if (!loaded) return json({ sent: false, reason: "not_found" }, 404);
+    if (!loaded) return fail("not_found", 404);
     // Which form did this come from? The detail tables decide.
     let subKind: SubmissionKind = "request";
     const { data: survey } = await admin
@@ -300,25 +336,25 @@ Deno.serve(async (req: Request) => {
     email = buildRequestReceivedEmail({ ...loaded, kind: subKind });
   } else if (kind === "payment_confirmed") {
     if (!paymentId) {
-      return json({ sent: false, reason: "payment_id is required." }, 400);
+      return fail("payment_id is required.", 400);
     }
     const { data: payment } = await admin
       .from("payments")
       .select("id, request_id, amount, currency, status")
       .eq("id", paymentId)
       .maybeSingle();
-    if (!payment) return json({ sent: false, reason: "not_found" }, 404);
+    if (!payment) return fail("not_found", 404);
     const pay = payment as Row;
     // Never announce a payment this function cannot see verified —
     // the email says "work has begun", which is only true then.
     if (pay.status !== "verified") {
-      return json({ sent: false, reason: "payment_not_verified" });
+      return fail("payment_not_verified");
     }
     if (!pay.request_id) {
-      return json({ sent: false, reason: "payment_has_no_request" });
+      return fail("payment_has_no_request");
     }
     const loaded = await loadRequest(String(pay.request_id));
-    if (!loaded) return json({ sent: false, reason: "not_found" }, 404);
+    if (!loaded) return fail("not_found", 404);
     email = buildPaymentConfirmedEmail({
       reference: loaded.reference,
       to: loaded.to,
@@ -329,13 +365,13 @@ Deno.serve(async (req: Request) => {
       currency: String(pay.currency ?? "USD"),
     });
   } else {
-    return json({ sent: false, reason: "Unknown kind." }, 400);
+    return fail("Unknown kind.", 400);
   }
 
   if (!email) {
     // No usable recipient on the stored submission — nothing to send,
     // and nothing the client did wrong.
-    return json({ sent: false, reason: "no_recipient" });
+    return fail("no_recipient");
   }
 
   try {
@@ -344,7 +380,8 @@ Deno.serve(async (req: Request) => {
     const err = e instanceof StageError
       ? e
       : new StageError("send", e instanceof Error ? e.message : "send failed");
-    return json({ sent: false, reason: `${err.stage}: ${err.message}` });
+    return fail(`${err.stage}: ${err.message}`);
   }
+  console.log(`notify-client: ${kind} email sent (sent:true)`);
   return json({ sent: true });
 });

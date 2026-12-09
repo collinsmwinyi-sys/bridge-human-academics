@@ -4,8 +4,16 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Users, FileText, ClipboardList, CreditCard, AlertTriangle, CheckCircle2, Settings, TrendingUp, MessageCircle, Send, LogOut } from "lucide-react";
-import { useEffect, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useState, type ComponentType } from "react";
 import { getCurrentUser, onCurrentUserChange, signOutUser, type CurrentUser } from "@/lib/data";
+import { listAllChanges, adminDecideChange, type AdminChangeRecord } from "@/lib/data";
+import {
+  listSupportConversationsAdmin,
+  listSupportMessages,
+  sendSupportChatMessage,
+  type SupportConversationAdmin,
+  type SupportMessage,
+} from "@/lib/data";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Admin dashboard — StudyHuman" }] }),
@@ -23,6 +31,248 @@ type ChatState = {
   agentTypingAt?: number;
 };
 const ADMIN_KEY = "studyhuman_live_chats_admin_v1";
+
+/* Change requests (migration 013) — the real-data section of
+   this page: the admin sees all three figures (writer quote,
+   writer pay, final client price), may reduce the writer's pay,
+   then sets the final price (writer pay + platform fee) and
+   approves, or rejects. RLS restricts these reads/writes to
+   admins; anyone else simply sees an empty list. */
+function ChangeRequestsAdmin() {
+  const [changes, setChanges] = useState<AdminChangeRecord[] | null>(null);
+  const [pay, setPay] = useState<Record<string, string>>({});
+  const [fin, setFin] = useState<Record<string, string>>({});
+  const [note, setNote] = useState("");
+
+  const load = () => {
+    listAllChanges()
+      .then((rows) => {
+        setChanges(rows);
+        setPay((p) => {
+          const next = { ...p };
+          rows.forEach((c) => {
+            if (next[c.id] == null && c.writerQuote != null) next[c.id] = String(c.writerQuote);
+          });
+          return next;
+        });
+        setFin((p) => {
+          const next = { ...p };
+          rows.forEach((c) => {
+            if (next[c.id] == null && c.writerQuote != null) next[c.id] = String(c.writerQuote);
+          });
+          return next;
+        });
+      })
+      .catch(() => setChanges([]));
+  };
+  useEffect(load, []);
+
+  const money = (n?: number) => (n == null ? "—" : `$${n.toFixed(2)}`);
+
+  const decide = async (c: AdminChangeRecord, approve: boolean) => {
+    const res = await adminDecideChange(
+      c.id,
+      approve
+        ? { approve: true, writerPay: Number(pay[c.id]), finalPrice: Number(fin[c.id]) }
+        : { approve: false },
+    );
+    setNote(
+      res.ok
+        ? approve
+          ? "Approved — the client now sees the final price."
+          : "Change request rejected."
+        : res.error ?? "That didn't save — please try again.",
+    );
+    if (res.ok) load();
+  };
+
+  return (
+    <div className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-card">
+      <h2 className="text-2xl">Change requests</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Priced scope changes on orders where work has started. You may reduce the writer's pay,
+        then add the platform fee on top — the client pays the final price; the writer only ever
+        sees their own pay. The change reaches the writer when the client's payment verifies.
+      </p>
+      {changes === null ? (
+        <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
+      ) : changes.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">No change requests yet.</p>
+      ) : (
+        <div className="mt-4 divide-y divide-border">
+          {changes.map((c) => (
+            <div key={c.id} className="py-4">
+              <p className="font-medium">
+                {c.subject ?? "Order"} <span className="text-muted-foreground">— {c.status.replace(/_/g, " ")}</span>
+              </p>
+              <p className="mt-1 whitespace-pre-line text-sm">{c.note}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Writer quoted: {money(c.writerQuote)} · Writer pay: {money(c.writerPay)} · Client price: {money(c.finalPrice)}
+              </p>
+              {c.status === "quoted" ? (
+                <div className="mt-2 flex flex-wrap items-end gap-2">
+                  <label className="text-sm text-muted-foreground">
+                    Writer pay ($)
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      className="mt-1 w-[140px]"
+                      value={pay[c.id] ?? ""}
+                      onChange={(e) => setPay((p) => ({ ...p, [c.id]: e.target.value }))}
+                    />
+                  </label>
+                  <label className="text-sm text-muted-foreground">
+                    Final client price ($)
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      className="mt-1 w-[160px]"
+                      value={fin[c.id] ?? ""}
+                      onChange={(e) => setFin((p) => ({ ...p, [c.id]: e.target.value }))}
+                    />
+                  </label>
+                  <Button onClick={() => decide(c, true)}>Approve</Button>
+                  <Button variant="outline" onClick={() => decide(c, false)}>
+                    Reject
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      )}
+      {note ? <p className="mt-2 text-sm text-muted-foreground">{note}</p> : null}
+    </div>
+  );
+}
+
+/* Homepage support chats — the real backend conversations from
+   the "Chat with us" widget: conversations with request_id and
+   helper_id both NULL, labelled as homepage/support chats and kept
+   distinct from order chats (which live on the orders themselves).
+   Replies are sent as the StudyHuman team; the visitor never sees
+   a staff member's name or email. RLS restricts these reads and
+   writes to admins; anyone else sees an empty list. */
+function SupportChatsAdmin() {
+  const [convs, setConvs] = useState<SupportConversationAdmin[] | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [msgs, setMsgs] = useState<SupportMessage[]>([]);
+  const [reply, setReply] = useState("");
+  const [note, setNote] = useState("");
+
+  const load = useCallback(() => {
+    listSupportConversationsAdmin()
+      .then(setConvs)
+      .catch(() => setConvs([]));
+  }, []);
+  useEffect(load, [load]);
+
+  const active = convs?.find((c) => c.id === activeId) ?? null;
+
+  useEffect(() => {
+    if (!activeId) { setMsgs([]); return; }
+    let cancelled = false;
+    listSupportMessages(activeId)
+      .then((rows) => { if (!cancelled) setMsgs(rows); })
+      .catch(() => { if (!cancelled) setMsgs([]); });
+    return () => { cancelled = true; };
+  }, [activeId]);
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeId || !reply.trim()) return;
+    const res = await sendSupportChatMessage(activeId, reply.trim());
+    if (!res.ok) {
+      setNote("That reply didn't send — please try again.");
+      return;
+    }
+    setNote(res.redactions > 0
+      ? "Sent — contact details were removed from your reply."
+      : "");
+    setReply("");
+    const rows = await listSupportMessages(activeId);
+    setMsgs(rows);
+    load();
+  };
+
+  return (
+    <div className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-card">
+      <div className="flex items-center gap-2">
+        <MessageCircle className="h-5 w-5 text-primary" />
+        <h2 className="text-2xl">Homepage support chats</h2>
+        {convs && (
+          <Badge className="bg-primary/10 text-primary">{convs.length} conversation{convs.length === 1 ? "" : "s"}</Badge>
+        )}
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Chats started from the homepage “Chat with us” button — separate from order chats.
+        You reply as the StudyHuman team; your name and email are never shown to the visitor.
+      </p>
+      {convs === null ? (
+        <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
+      ) : convs.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">No support chats yet. When a signed-in visitor chats with us from the homepage, it will appear here.</p>
+      ) : (
+        <div className="mt-5 grid gap-4 lg:grid-cols-[320px_1fr]">
+          <div className="max-h-[480px] overflow-y-auto rounded-xl border border-border bg-surface/40 p-2">
+            {convs.map((c) => (
+              <button
+                key={c.id}
+                onClick={() => setActiveId(c.id)}
+                className={`mb-1 block w-full rounded-lg p-3 text-left transition-colors ${activeId === c.id ? "bg-card shadow-soft" : "hover:bg-card/60"}`}
+              >
+                <div className="flex items-center justify-between">
+                  <p className="font-medium">{c.studentLabel}</p>
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">Homepage support chat</span>
+                </div>
+                {c.lastMessage && <p className="mt-1 truncate text-xs text-muted-foreground">{c.lastMessage}</p>}
+                {c.updatedAt && (
+                  <p className="mt-1 text-[11px] text-muted-foreground">{new Date(c.updatedAt).toLocaleString()}</p>
+                )}
+              </button>
+            ))}
+          </div>
+          <div className="flex h-[480px] flex-col rounded-xl border border-border bg-background">
+            {!active ? (
+              <div className="grid flex-1 place-items-center text-sm text-muted-foreground">Select a chat to view the conversation.</div>
+            ) : (
+              <>
+                <div className="flex-1 space-y-3 overflow-y-auto p-4">
+                  {msgs.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">No messages in this conversation yet.</p>
+                  ) : (
+                    msgs.map((m, i) => {
+                      const fromStudent = m.senderId === active.studentId;
+                      return (
+                        <div key={m.id ?? i} className={`flex ${fromStudent ? "justify-start" : "justify-end"}`}>
+                          <div className={`max-w-[75%] rounded-2xl px-3 py-2 text-sm shadow-soft ${fromStudent ? "border border-border bg-card" : "gradient-hero text-primary-foreground"}`}>
+                            <p className={`mb-0.5 text-[10px] font-semibold ${fromStudent ? "text-muted-foreground" : "text-primary-foreground/70"}`}>
+                              {fromStudent ? active.studentLabel : "StudyHuman team"}
+                            </p>
+                            <p className="whitespace-pre-wrap">{m.text}</p>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+                <form onSubmit={send} className="border-t border-border p-3">
+                  <div className="flex gap-2">
+                    <Input value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Reply as the StudyHuman team..." />
+                    <Button type="submit" className="gradient-hero text-primary-foreground"><Send className="h-4 w-4" /></Button>
+                  </div>
+                  {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Admin() {
   const stats = [
@@ -135,8 +385,9 @@ function Admin() {
           <h1 className="mt-2 text-4xl">Operations overview</h1>
           <p className="mt-3 max-w-2xl rounded-xl border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
             Demo view: the figures, applications, and activity below are sample data shown for
-            layout purposes until the Supabase backend is connected. The Live Chats panel below
-            is functional — it reads chats started on this device.
+            layout purposes until the Supabase backend is connected. The Change requests and
+            Homepage support chats panels are the real backend sections; the Live Chats panel
+            below is a legacy device-local demo.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {user ? (
@@ -173,6 +424,9 @@ function Admin() {
             );
           })}
         </div>
+
+        <ChangeRequestsAdmin />
+        <SupportChatsAdmin />
 
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
           <div className="rounded-2xl border border-border bg-card p-6 shadow-card">

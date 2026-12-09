@@ -127,6 +127,134 @@ dashboard where writers claim it.
   view's figure is unavailable (older view, or a claimed job read
   back from `requests`), the cards fall back to 30% of the final
   price, else 30% of the estimate.
+- **Client orders + progress** (migration `010_job_completion.sql`):
+  clients see their own orders ("My orders" in both editions) with
+  a progress tracker derived only from real data — Request received
+  → Payment confirmed (their earliest verified payment; "Awaiting
+  payment" until then) → In progress (claimed) → Completed. Nothing
+  could set `completed` before: 010 adds a claim-only completion
+  policy plus a completion carve-out in the guard trigger, so the
+  claiming writer can move their own job `in_progress` →
+  `completed` (a "Mark as completed" action in My jobs) and nothing
+  else can move with it.
+- **Order files + contact redaction** (migration
+  `011_order_files.sql`): clients and writers exchange files on
+  each order (My orders / My jobs in both editions) through the
+  private `request-files` bucket (migration 005; signed-URL
+  downloads; the order's client, its claiming writer, and admins
+  only). 005 already let the claiming writer read/download; 011
+  adds the two INSERT permissions a writer needs to upload a
+  deliverable, each keyed on `claimed_by = current_helper_id()`.
+  Files are labelled by uploader relative to the order owner —
+  "From you" / "From your writer" / "From the client" — never by
+  name. One shared redactor (`src/lib/redact.ts`, mirrored in the
+  static edition, unit-tested) replaces emails, phone numbers and
+  wa.me/Telegram links with "[contact removed]" wherever text
+  crosses parties: job descriptions at display, file names at
+  display, and the STORED copy of readable uploads (txt/md/csv
+  are redacted before upload). Enforcement limits, honestly:
+  display redaction always runs; document redaction is
+  best-effort for text we can read — PDFs (no parser in the
+  codebase), docx and images cannot be scanned, and image-embedded
+  text is never checked; those uploads carry the standing notice
+  "Files are checked where we can read them: please don't include
+  contact details in files."
+- **Per-order chat** (no new migration — the schema already had
+  it): one conversation per order (`conversations.request_id`,
+  migration 001), between the order's client and the writer who
+  claimed it; migration 002's participant policies already
+  restrict reading/writing to exactly those two (plus support
+  admins), so a non-participant finds no conversation at all. The
+  client starts it (insert policy); the writer joins as the
+  conversation's helper. Chat lives on the order (My orders) and
+  on the claimed job (My jobs) in both editions; the earlier
+  Messages page keeps its general/support threads. Neither side
+  is ever named — "Your writer" / "The client". Messages are
+  contact-redacted BEFORE sending (never blocked; the sender is
+  told when a span was removed) and again at display, and the
+  general Messages send path redacts too. Pictures are chat
+  attachments via the order's file exchange: the image uploads
+  to the order's files, then a message points at it
+  (`messages.attachment_url` holds the storage path), so the
+  same access rules cover chat pictures.
+- **Picture checks + stern warning** (migration
+  `012_image_review_flag.sql`): before any picture uploads (file
+  exchange or chat, either party), it is checked with what the
+  browser honestly offers, in this order: (1) the file name is
+  scanned with the shared contact detector — a hit rejects the
+  picture; (2) where the browser provides text detection
+  (Chrome's `TextDetector`), the image is OCR-scanned and a
+  contact hit rejects it (an image cannot be span-redacted, so
+  rejection is the honest equivalent); (3) where no text
+  detection exists, the picture may upload but its
+  `request_files.needs_review` flag is set (migration 012) and it
+  is labelled "Under review" — no OCR check is claimed. Every
+  picture, checked or not, first shows the stern warning
+  ("pictures are checked… account suspended and payments
+  withheld") and proceeds ONLY on an explicit "I understand"
+  tick — no tick, no upload. Enforcement levels, exactly: file
+  names always scanned; OCR only where the platform provides
+  it; everything else is warning + review flag, never a claimed
+  scan.
+- **Scope freeze + change requests** (migration
+  `013_change_requests.sql`): once an order is PAID and work has
+  STARTED (claimed / in progress), the order's scope freezes.
+  The client's instructions show read-only ("Your instructions
+  (locked — work has started)"), the order's upload controls and
+  chat picture attachments close (chat TEXT stays open, downloads
+  never lock, writer uploads never lock), and the order states
+  plainly that chat messages do not change the instructions —
+  only a paid change request does. Before the lock point (unpaid,
+  or paid-but-unclaimed) everything works as before. The flow:
+  1. Client submits a change request on the locked order (note —
+     contact-redacted like all cross-party text — plus optional
+     files) and pays NOTHING. Status `pending_quote`.
+  2. The claiming writer sees it on the job (note only — the
+     files stay hidden) and quotes their price, or declines
+     (`declined_by_writer`).
+  3. Admin procedure (Control Panel → "Change requests", or the
+     src admin page): for a quoted change, the admin may first
+     REDUCE the writer's pay (the "Writer pay" box, prefilled
+     with the quote), then sets the "Final client price" =
+     writer pay + platform fee, and Approves — or Rejects
+     outright (`rejected_by_admin`). Example: quote $40 → writer
+     pay reduced to $30 → final price $45.
+  4. The client sees the approved change with the final price
+     only and pays it through the normal PayPal path (an
+     additional, server-verified payment on the same request).
+  5. On verification the change is DELIVERED: on the writer's job
+     it appears as a dated "Change delivered" entry BELOW the
+     original instructions (which stay untouched), its files
+     become visible in the job's file list, and the writer
+     proceeds. An approved-but-unpaid change is NOT delivered and
+     its files stay hidden; if a payment verifies after the
+     client has left, the next orders load delivers it
+     automatically (strict match: own verified payment, exact
+     final price, created after approval, not used by another
+     change). A guard trigger enforces every transition
+     server-side — the writer may only quote/decline, the client
+     may only cancel pre-approval or deliver with a verified
+     payment for the same request, and approval clamps writer
+     pay to at most the quote.
+  VISIBILITY of the three figures (enforced at the data layer):
+  `writer_quote` (what the writer asked), `writer_pay` (what the
+  writer earns — the quote, unless the admin reduced it),
+  `final_price` (what the client pays). Writers have NO select
+  policy on the table at all; they read the
+  `change_requests_writer` view, which has NO `final_price`
+  column (nor client id / payment id) and only returns rows for
+  jobs they claimed. So when the final price is at or above the
+  quote, the writer sees only their own figure — the fee and the
+  total exist nowhere in anything they can read. The only figure
+  that can differ from their quote in their view is `writer_pay`
+  after an admin reduction, which they DO see. Clients read their
+  own rows and the UI shows them `final_price` only; admins see
+  all three. Change payments are always later than the order
+  payment, and migration 009's job board takes the EARLIEST
+  verified payment as the order — so a change payment can never
+  become "the order" and helper pay for the original job never
+  moves (the writer's change pay lives on the change request
+  itself and shows in the job's change entry).
 
 **Remaining deploy steps, in order:**
 
@@ -134,7 +262,19 @@ dashboard where writers claim it.
    editor (after 007). **Then run migration
    `009_job_helper_pay.sql`** (after 008) — it replaces the
    `job_board` view to add the writer's pay (30% of the verified
-   payment; see "Helper pay" above).
+   payment; see "Helper pay" above). **Then run migration
+   `010_job_completion.sql`** (after 009) — it lets the claiming
+   writer mark a job completed (see "Client orders + progress"
+   above). **Then run migration `011_order_files.sql`** (after
+   010) — it lets the claiming writer upload deliverables to their
+   jobs (see "Order files + contact redaction" above). **Then run
+   migration `012_image_review_flag.sql`** (after 011) — it adds
+   the `needs_review` flag for pictures uploaded without an OCR
+   check (see "Picture checks + stern warning" above). **Then run
+   migration `013_change_requests.sql`** (after 012) — it adds the
+   change_requests table, its guard trigger and writer view, the
+   `change_request_id` file marker, and the delivery gate on
+   change files (see "Scope freeze + change requests" above).
 2. **Deploy the `notify-client` Edge Function** (dashboard → Edge
    Functions → Deploy, or `supabase functions deploy notify-client`).
 3. **Give notify-client its Zoho secrets** (dashboard → Edge
@@ -171,6 +311,34 @@ dashboard where writers claim it.
    (the helpers row), `claimed_at`, and `status` (`in_progress`
    once claimed). The Control Panel has no jobs UI yet; the table
    editor is the operations view for now.
+
+**Homepage support chat** (no migration — the schema already
+expresses it):
+
+- The homepage's **"Chat with us"** button opens the visitor's ONE
+  support conversation with the StudyHuman team. A support
+  conversation is a `conversations` row with **`request_id` NULL
+  and `helper_id` NULL** (student_id = the visitor); migration
+  002's insert policy explicitly permits `request_id IS NULL`,
+  and admins take part via the `is_admin()` participant policies.
+  Reopening resumes the same conversation — a second one is never
+  created. This is separate from per-order writer chats
+  (request_id set) in every surface.
+- **Accounts only**: signed-out visitors — including the anonymous
+  sessions form submissions create — are asked to log in or create
+  a free account first, "so we can reply to you". No conversation
+  is created for them, and there is no name/email/phone form.
+- **Admin side**: Control Panel → **"Support chats"** (and the app
+  admin's "Homepage support chats") lists them, labelled as
+  homepage support chats. Staff reply from there; the visitor
+  sees replies only as **"StudyHuman team"** — never a staff
+  member's name or email.
+- **Privacy**: the shared contact redactor applies to support
+  messages exactly as in order chats (sent redacted, sender told).
+  Support chat is **text only** — pictures need an order's file
+  exchange, which a support conversation doesn't have.
+- Deploying is just the site publish (docs) / app deploy — no
+  database step.
 
 ## 4. Deploying the full app
 
