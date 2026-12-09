@@ -1129,6 +1129,31 @@ export function notifyRequestReceived(requestId: string): void {
   }
 }
 
+/**
+ * Asks notify-client to email the StudyHuman team ONE alert that
+ * a homepage support chat has started (sent from
+ * hello@getstudyhuman.com to support@getstudyhuman.com), so a new
+ * chat doesn't sit unseen until someone opens the admin panel.
+ * Fire-and-forget, exactly like notifyRequestReceived: callers
+ * invoke it only for the first message of a support conversation,
+ * and the function de-duplicates server-side regardless — it
+ * sends only when the conversation holds exactly one message and
+ * the caller is that conversation's client. Never called for
+ * per-order chats or for team replies.
+ */
+export function notifySupportChatStarted(conversationId: string): void {
+  if (!isSupabaseConfigured || !supabase || !conversationId) return;
+  try {
+    void supabase.functions
+      .invoke("notify-client", {
+        body: { type: "support_first_message", conversation_id: conversationId },
+      })
+      .catch(() => undefined);
+  } catch {
+    // Fire-and-forget: even a synchronous failure is swallowed.
+  }
+}
+
 /* ------------------------------ payments ----------------------------- */
 
 export interface PaymentInput {

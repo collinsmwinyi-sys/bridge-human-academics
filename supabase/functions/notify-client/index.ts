@@ -12,6 +12,21 @@
  *      payment verified:
  *        POST { "kind": "payment_confirmed", "payment_id": "<uuid>" }
  *
+ * One more event, addressed to the team rather than the client:
+ *
+ *   3. "New support chat" — the site calls this fire-and-forget
+ *      right after a client sends the FIRST message of a homepage
+ *      support chat, so staff get one email alert per conversation
+ *      instead of having to watch the admin panel:
+ *        POST { "type": "support_first_message",
+ *               "conversation_id": "<uuid>" }
+ *      The caller must be the conversation's own client (their JWT
+ *      decides), the conversation must be a support conversation
+ *      (request_id and helper_id both NULL), and the alert is
+ *      de-duplicated here: it is sent only when the conversation
+ *      holds EXACTLY ONE message — the one just sent. Later
+ *      messages, repeat calls, and team replies never re-alert.
+ *
  * The caller supplies ONLY a reference. Everything the email says —
  * recipient, service, subject, dates — is loaded here, server-side,
  * from the stored submission, so no client can steer an email to
@@ -47,6 +62,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   buildPaymentConfirmedEmail,
   buildRequestReceivedEmail,
+  buildSupportChatAlertEmail,
   buildZohoSendPayload,
   FROM_ADDRESS,
   type BuiltEmail,
@@ -262,11 +278,16 @@ Deno.serve(async (req: Request) => {
   let kind = "";
   let requestId = "";
   let paymentId = "";
+  let conversationId = "";
   try {
     const body = await req.json();
-    kind = String(body?.kind ?? "").trim();
+    // The client emails name the event "kind"; the support-chat
+    // alert names it "type" (its callers were specified that way).
+    // Both spellings are accepted so neither caller can break.
+    kind = String(body?.kind ?? body?.type ?? "").trim();
     requestId = String(body?.request_id ?? "").trim();
     paymentId = String(body?.payment_id ?? "").trim();
+    conversationId = String(body?.conversation_id ?? "").trim();
   } catch {
     return fail("Invalid request body.", 400);
   }
@@ -364,6 +385,64 @@ Deno.serve(async (req: Request) => {
       amount: Number(pay.amount),
       currency: String(pay.currency ?? "USD"),
     });
+  } else if (kind === "support_first_message") {
+    if (!conversationId) {
+      return fail("conversation_id is required.", 400);
+    }
+    // The caller must be the conversation's own client: resolve
+    // who the JWT belongs to before trusting anything else. The
+    // admin client's getUser validates the token with the Auth
+    // server — a forged or expired token resolves to no user.
+    const token = authHeader.slice("Bearer ".length).trim();
+    const { data: callerData } = await admin.auth.getUser(token);
+    const caller = callerData?.user;
+    if (!caller) {
+      return fail("Sign-in required.", 401);
+    }
+    const { data: conversation } = await admin
+      .from("conversations")
+      .select("id, student_id, request_id, helper_id")
+      .eq("id", conversationId)
+      .maybeSingle();
+    if (!conversation) return fail("not_found", 404);
+    const conv = conversation as Row;
+    if (String(conv.student_id) !== caller.id) {
+      return fail("not_your_conversation", 403);
+    }
+    // Support conversations only: a per-order chat (request_id
+    // set) or a helper chat must never alert the whole team.
+    if (conv.request_id !== null || conv.helper_id !== null) {
+      return fail("not_a_support_conversation", 400);
+    }
+    // De-duplication, decided here and nowhere else: the alert
+    // goes out only when the conversation holds EXACTLY ONE
+    // message — the first one, which the caller has just sent.
+    // A second message, a repeat call, or a team reply arriving
+    // first all leave the count different from one, and the call
+    // simply answers without sending.
+    const { data: messages } = await admin
+      .from("messages")
+      .select("message_body, created_at")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: true });
+    const msgs = (messages ?? []) as Row[];
+    if (msgs.length !== 1) {
+      return fail("not_first_message");
+    }
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("full_name")
+      .eq("id", conv.student_id)
+      .maybeSingle();
+    email = buildSupportChatAlertEmail({
+      clientName: (profile as Row | null)?.full_name
+        ? String((profile as Row).full_name)
+        : null,
+      firstMessage: String(msgs[0].message_body ?? ""),
+    });
+    if (!email) {
+      return fail("no_message");
+    }
   } else {
     return fail("Unknown kind.", 400);
   }

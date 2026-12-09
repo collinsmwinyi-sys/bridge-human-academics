@@ -9,6 +9,7 @@ import {
   getOrCreateSupportConversation,
   listSupportMessages,
   sendSupportChatMessage,
+  notifySupportChatStarted,
   type SupportMessage,
 } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase";
@@ -29,6 +30,12 @@ import { isSupabaseConfigured } from "@/lib/supabase";
  *      (migrations 001/002), distinct from per-order writer chats.
  *      Reopening resumes the same conversation, and after a
  *      handoff the panel stays in human mode.
+ *
+ * The first message a client sends in their support conversation
+ * also triggers ONE email alert to the team (notify-client's
+ * "support_first_message" event, de-duplicated server-side), so a
+ * new chat doesn't wait unseen for someone to open the admin
+ * panel. Later messages never re-alert.
  *
  * Signed-out visitors (including anonymous sessions) can use the
  * guide freely; only the handoff asks them to log in or create a
@@ -210,11 +217,17 @@ export function LiveChatWidget() {
     const body = text.trim();
     if (!body || !convId) return;
     setSendError("");
+    /* The first message this conversation has ever held is the
+       one that alerts the team by email — judged from the loaded
+       message list; notify-client re-checks the count server-side,
+       so this can never produce a duplicate alert. */
+    const firstMessage = msgs.length === 0;
     const res = await sendSupportChatMessage(convId, body);
     if (!res.ok) {
       setSendError("That message could not be sent — please try again.");
       return;
     }
+    if (firstMessage) notifySupportChatStarted(convId);
     setNote(res.redactions > 0
       ? "Contact details were removed from your message — please keep the conversation here."
       : "");

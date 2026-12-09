@@ -447,6 +447,32 @@ expresses it):
 - Deploying is just the site publish (docs) / app deploy — no
   database step.
 
+**Support-chat email alert** (owner-approved; code complete on
+branch `feature/support-chat-alerts`):
+
+- When a client sends the **first message** of a homepage support
+  chat, the site fire-and-forget calls notify-client's
+  `support_first_message` event; the function emails the team
+  **one alert per conversation**: from **hello@getstudyhuman.com**
+  (display "StudyHuman") to **support@getstudyhuman.com**, subject
+  **"New support chat on StudyHuman"**, quoting the client's first
+  message (already contact-redacted at write time), naming the
+  client when their profile has a name, and linking
+  https://getstudyhuman.com/admin.html (Admin → Support chats) as
+  the place to reply.
+- **One alert only, enforced server-side**: the function sends
+  only when the conversation holds exactly one message and the
+  caller is that conversation's own client — second messages,
+  repeat calls, team replies, and per-order chats never alert.
+  The site-side call is best-effort and never affects the chat UI.
+- ⚠️ **DEPLOY STEP**: the site change alone is **inert** — after
+  merging, **redeploy the `notify-client` Edge Function**
+  (dashboard → Edge Functions → Deploy new version, or
+  `supabase functions deploy notify-client`) or the alert event
+  is unknown to the running function and nothing is sent. No new
+  secrets and no migration: it reuses the Zoho secrets already set
+  for the client emails (deploy step 3 above).
+
 ## 4. Deploying the full app
 
 The full application (`src/`, 14 routes) has never been publicly
