@@ -37,7 +37,7 @@ export function SiteHeader() {
   };
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-8 px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex items-center gap-2">
           <div className="grid h-9 w-9 place-items-center rounded-xl gradient-hero text-primary-foreground shadow-soft">
             <GraduationCap className="h-5 w-5" />
@@ -56,7 +56,7 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="ml-auto hidden items-center gap-2 md:flex">
           {user ? (
             <>
               <span className="max-w-[220px] truncate text-sm font-medium text-muted-foreground" title={user.email}>
@@ -78,7 +78,7 @@ export function SiteHeader() {
           )}
         </div>
         <button
-          className="rounded-md p-2 md:hidden"
+          className="ml-auto rounded-md p-2 md:hidden"
           onClick={() => setOpen((o) => !o)}
           aria-label="Toggle menu"
         >
