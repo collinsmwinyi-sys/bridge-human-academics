@@ -472,6 +472,9 @@ export interface OrderFileRecord {
   /** Set when the file belongs to a change request; writers see
    *  such files only once that change is delivered (013). */
   changeRequestId?: string;
+  /** Set when the file belongs to a revision request; the
+   *  claiming writer sees such files immediately (014). */
+  revisionRequestId?: string;
 }
 
 /**
@@ -483,7 +486,7 @@ export async function listOrderFiles(requestId: string): Promise<OrderFileRecord
   if (!isSupabaseConfigured || !supabase || !requestId) return [];
   const { data, error } = await supabase
     .from("request_files")
-    .select("id, request_id, user_id, file_name, file_url, file_type, file_size, uploaded_at, needs_review, change_request_id")
+    .select("id, request_id, user_id, file_name, file_url, file_type, file_size, uploaded_at, needs_review, change_request_id, revision_request_id")
     .eq("request_id", requestId)
     .order("uploaded_at", { ascending: true });
   if (error || !data) return [];
@@ -498,6 +501,7 @@ export async function listOrderFiles(requestId: string): Promise<OrderFileRecord
     uploadedAt: r.uploaded_at ?? undefined,
     needsReview: r.needs_review ?? undefined,
     changeRequestId: r.change_request_id ?? undefined,
+    revisionRequestId: r.revision_request_id ?? undefined,
   }));
 }
 
@@ -514,7 +518,7 @@ export async function uploadOrderFile(
   requestId: string,
   file: File,
   ownerUserId: string,
-  opts?: { needsReview?: boolean; changeRequestId?: string },
+  opts?: { needsReview?: boolean; changeRequestId?: string; revisionRequestId?: string },
 ): Promise<{ ok: boolean; error?: string; redactions?: number; path?: string }> {
   if (!isSupabaseConfigured || !supabase) {
     return { ok: false, error: "File uploads need the backend to be connected." };
@@ -538,6 +542,7 @@ export async function uploadOrderFile(
     file_size: body.size,
     needs_review: opts?.needsReview ?? false,
     change_request_id: opts?.changeRequestId ?? null,
+    revision_request_id: opts?.revisionRequestId ?? null,
   });
   if (insertError) {
     await supabase.storage.from(REQUEST_FILES_BUCKET).remove([path]).catch(() => undefined);
@@ -811,6 +816,291 @@ export async function deliverChangeIfPaid(requestId: string): Promise<ClientChan
     }
   }
   return listMyChanges(requestId);
+}
+
+/* ------------------------- revision requests -------------------------
+   Free revisions of delivered work (migration 014). A revision
+   is NOT a change: it fixes the delivered work so it meets the
+   client's ORIGINAL instructions, so revisions are free and
+   uncapped. Changing the instructions themselves stays on the
+   priced change-request path above. The client asks on a
+   COMPLETED order; inserting the row reopens the order
+   (completed -> in_progress, done by the database trigger), the
+   claiming writer uploads revised files through the job's
+   normal file area and delivers the revision, and the job
+   completes again. Revision attachments ride the revision form
+   (the exception to a completed order's closed uploads) and the
+   writer sees them immediately — they are the work. There are
+   no figures to hide here, so both parties read the same rows
+   (RLS: the order's client, its claiming writer, admins). */
+
+/** The owner's free-vs-paid line, shown wherever a client
+ *  chooses between a revision and a change request. */
+export const REVISION_LINE =
+  "Revisions fix work against your original instructions — free. Changing the instructions themselves is a change request.";
+
+export type RevisionStatus = "open" | "delivered";
+
+export interface RevisionRecord {
+  id: string;
+  requestId: string;
+  note: string;
+  status: RevisionStatus;
+  createdAt?: string;
+  deliveredAt?: string;
+}
+
+export async function listRevisions(requestId: string): Promise<RevisionRecord[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from("revision_requests")
+    .select("id, request_id, note, status, created_at, delivered_at")
+    .eq("request_id", requestId)
+    .order("created_at", { ascending: true });
+  if (error || !data) return [];
+  return data.map((r) => ({
+    id: r.id,
+    requestId: r.request_id,
+    note: r.note,
+    status: r.status as RevisionStatus,
+    createdAt: r.created_at ?? undefined,
+    deliveredAt: r.delivered_at ?? undefined,
+  }));
+}
+
+/** The note crosses to the writer, so it is contact-redacted
+ *  before it is stored — same rule as chat and change notes.
+ *  The insert alone is the request: the database reopens the
+ *  order (migration 014), and its insert policy refuses anyone
+ *  but the order's owner, and any order that is not completed. */
+export async function createRevisionRequest(
+  requestId: string,
+  note: string,
+): Promise<{ ok: boolean; id?: string; redactions?: number; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: "Revision requests need the backend to be connected." };
+  }
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return { ok: false, error: "Please sign in first." };
+  const red = redactContacts(note);
+  const { data, error } = await supabase
+    .from("revision_requests")
+    .insert({ request_id: requestId, user_id: user.id, note: red.text })
+    .select("id")
+    .single();
+  if (error || !data) return { ok: false, error: error?.message ?? "That revision couldn't be requested." };
+  return { ok: true, id: data.id, redactions: red.redactions };
+}
+
+/** The claiming writer delivers a revision: the revision row
+ *  moves open -> delivered (the guard trigger stamps
+ *  delivered_at and freezes everything else), then the job
+ *  completes again through completeJob — migration 010's
+ *  existing completion path, unchanged. */
+export async function deliverRevision(
+  revisionId: string,
+  requestId: string,
+  helperId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: false, error: "Not connected." };
+  const { data, error } = await supabase
+    .from("revision_requests")
+    .update({ status: "delivered" })
+    .eq("id", revisionId)
+    .eq("status", "open")
+    .select("id");
+  if (error) return { ok: false, error: error.message };
+  if (!data || data.length === 0) {
+    return { ok: false, error: "That revision has already been delivered." };
+  }
+  return completeJob(requestId, helperId);
+}
+
+/* ------------------------- cancellations -------------------------
+   Order cancellation (migration 015), the owner's rule: a
+   client cancels FREELY until work starts — work starts when a
+   writer claims the order. After that, cancellation is a
+   REQUEST the admin decides: the client files a
+   cancellation_requests row, an admin approves (the database
+   cancels the order) or rejects (the order continues). Paid
+   cancellations are refunded MANUALLY by the owner from
+   PayPal — there are no automated refunds, and nothing here
+   or in the UI promises a refund amount or timing. */
+
+export type CancellationStatus = "pending" | "approved" | "rejected";
+
+export interface CancellationRecord {
+  id: string;
+  requestId: string;
+  note?: string;
+  status: CancellationStatus;
+  createdAt?: string;
+  decidedAt?: string;
+}
+
+function mapCancellation(c: {
+  id: string;
+  request_id: string;
+  note?: string | null;
+  status: string;
+  created_at?: string | null;
+  decided_at?: string | null;
+}): CancellationRecord {
+  return {
+    id: c.id,
+    requestId: c.request_id,
+    note: c.note ?? undefined,
+    status: c.status as CancellationStatus,
+    createdAt: c.created_at ?? undefined,
+    decidedAt: c.decided_at ?? undefined,
+  };
+}
+
+/** Cancellation requests on one order. RLS returns the client's
+ *  own rows, the claiming writer's rows on their jobs, and all
+ *  rows to admins — one read serves every side. */
+export async function listCancellations(requestId: string): Promise<CancellationRecord[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from("cancellation_requests")
+    .select("id, request_id, note, status, created_at, decided_at")
+    .eq("request_id", requestId)
+    .order("created_at", { ascending: true });
+  if (error || !data) return [];
+  return data.map(mapCancellation);
+}
+
+/** The free, pre-claim cancel: one filtered update — the order's
+ *  own row, still unclaimed, not completed or already cancelled.
+ *  The database guard (migration 015) permits exactly this
+ *  transition and freezes every other field; if a writer claims
+ *  the order in the same moment, the update matches nothing. */
+export async function cancelOrder(
+  requestId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: "Cancellation needs the backend to be connected." };
+  }
+  const { data, error } = await supabase
+    .from("requests")
+    .update({ status: "cancelled" })
+    .eq("id", requestId)
+    .is("claimed_by", null)
+    .neq("status", "completed")
+    .neq("status", "cancelled")
+    .select("id");
+  if (error) return { ok: false, error: error.message };
+  if (!data || data.length === 0) {
+    return {
+      ok: false,
+      error: "That order couldn't be cancelled — a writer may have just started on it. Use “Request cancellation” instead.",
+    };
+  }
+  return { ok: true };
+}
+
+/** The post-claim path: the client asks, the team decides. The
+ *  note is optional; it crosses to the team, so it is
+ *  contact-redacted before it is stored. The insert policy is
+ *  the gate: own order, in progress only, a fresh pending row. */
+export async function createCancellationRequest(
+  requestId: string,
+  note: string,
+): Promise<{ ok: boolean; id?: string; redactions?: number; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: "Cancellation requests need the backend to be connected." };
+  }
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return { ok: false, error: "Please sign in first." };
+  const red = redactContacts(note);
+  const { data, error } = await supabase
+    .from("cancellation_requests")
+    .insert({ request_id: requestId, user_id: user.id, note: red.text || null })
+    .select("id")
+    .single();
+  if (error || !data) return { ok: false, error: error?.message ?? "That cancellation couldn't be requested." };
+  return { ok: true, id: data.id, redactions: red.redactions };
+}
+
+export interface AdminCancellationRecord extends CancellationRecord {
+  subject?: string;
+}
+
+/** Admin: the pending cancellation requests, oldest first, with
+ *  the order's subject. RLS restricts this to admins; anyone
+ *  else simply gets an empty list. */
+export async function listPendingCancellations(): Promise<AdminCancellationRecord[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from("cancellation_requests")
+    .select("id, request_id, note, status, created_at, decided_at, requests(subject)")
+    .eq("status", "pending")
+    .order("created_at", { ascending: true });
+  if (error || !data) return [];
+  return data.map((c) => {
+    const req = (c as { requests?: { subject?: string } | null }).requests;
+    return { ...mapCancellation(c), subject: req?.subject ?? undefined };
+  });
+}
+
+/** Admin decision on a cancellation request. Approving is this
+ *  one update only — the database cancels the order itself
+ *  (migration 015's AFTER UPDATE trigger). The guard trigger
+ *  stamps decided_at and refuses everyone but admins. */
+export async function adminDecideCancellation(
+  cancellationId: string,
+  approve: boolean,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: false, error: "Not connected." };
+  const { error } = await supabase
+    .from("cancellation_requests")
+    .update({ status: approve ? "approved" : "rejected" })
+    .eq("id", cancellationId)
+    .eq("status", "pending");
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+export interface CancelledPaidOrder {
+  id: string;
+  subject?: string;
+  /** The order's earliest verified payment — "the order" amount. */
+  paidAmount: number;
+  paidAt?: string;
+}
+
+/** Admin refund checklist (read-only): orders that were
+ *  cancelled after a verified payment, with the amount and date
+ *  paid — for the owner to check against PayPal and refund
+ *  manually where due. Nothing here moves money. */
+export async function listCancelledPaidOrders(): Promise<CancelledPaidOrder[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data: reqs, error } = await supabase
+    .from("requests")
+    .select("id, subject")
+    .eq("status", "cancelled")
+    .order("created_at", { ascending: false });
+  if (error || !reqs) return [];
+  const { data: pays } = await supabase
+    .from("payments")
+    .select("request_id, amount, created_at")
+    .eq("status", "verified")
+    .order("created_at", { ascending: true });
+  const firstPay = new Map<string, { amount: number; created_at?: string | null }>();
+  for (const p of pays ?? []) {
+    if (p.request_id && !firstPay.has(p.request_id)) {
+      firstPay.set(p.request_id, { amount: Number(p.amount), created_at: p.created_at });
+    }
+  }
+  return reqs
+    .filter((r) => firstPay.has(r.id))
+    .map((r) => ({
+      id: r.id,
+      subject: r.subject ?? undefined,
+      paidAmount: firstPay.get(r.id)!.amount,
+      paidAt: firstPay.get(r.id)!.created_at ?? undefined,
+    }));
 }
 
 /* --------------------------- notifications --------------------------- */
