@@ -1533,9 +1533,20 @@ window.StudyHumanTheme = { apply: applyTheme, current: currentTheme, list: THEME
    (#access_token=...&refresh_token=...&type=recovery). That
    fragment is not a route — stash the tokens where the main script
    can pick them up (window.__shRecovery) and land on the
-   set-password view instead, BEFORE the first showView runs. */
+   set-password view instead, BEFORE the first showView runs.
+   A link that is expired or already used comes back with an
+   error in the fragment instead (#error=...&error_code=
+   otp_expired&...): stash that too (window.__shRecoveryError),
+   so the set-password view can say so plainly instead of the
+   visitor silently landing on Home. */
 (function(){
   var h = (location.hash || "").replace(/^#/, "");
+  if (h.indexOf("access_token=") < 0 &&
+      (h.indexOf("error_code=") >= 0 || h.indexOf("error=") >= 0)) {
+    window.__shRecoveryError = true;
+    location.hash = "#set-password";
+    return;
+  }
   if (h.indexOf("type=recovery") < 0 || h.indexOf("access_token=") < 0) return;
   var params = {};
   h.split("&").forEach(function(pair){
@@ -4923,7 +4934,14 @@ function init(C){
   });
   /* ---------- password reset (self-service) + forced change ----------
      "Forgot your password?" asks Supabase Auth to email a recovery
-     link (POST /auth/v1/recover). The link returns the visitor to
+     link (POST /auth/v1/recover). The return address travels as
+     the redirect_to QUERY parameter — that (or a header) is the
+     only place the Auth server reads it from; a redirect_to field
+     in the JSON body is silently ignored, and the emailed link
+     then falls back to the project's Auth Site URL. (That is how
+     this flow was broken live: the body field looked right, the
+     server never saw it, and the link pointed at the Site URL,
+     still http://localhost:3000.) The link returns the visitor to
      the site root with the recovery session in the URL fragment;
      the router script above spots "type=recovery" before routing,
      stashes the tokens on window.__shRecovery and lands on the
@@ -4948,12 +4966,16 @@ function init(C){
     var btn = resetForm.querySelector('button[type="submit"]');
     var label = btn ? btn.textContent : "";
     if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
-    fetch(SB.url + "/auth/v1/recover", { method: "POST",
+    fetch(SB.url + "/auth/v1/recover?redirect_to=" + encodeURIComponent("https://getstudyhuman.com/"),
+      { method: "POST",
         headers: { "apikey": SB.anonKey, "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email, redirect_to: "https://getstudyhuman.com/" }) })
-      .then(function(){
-        /* Neutral on purpose: the reply must not reveal whether
-           the address has an account. */
+        body: JSON.stringify({ email: email }) })
+      .then(function(r){
+        /* A non-OK reply (rate limit, server trouble) means no
+           email was sent — say so instead of promising one. An
+           OK reply stays neutral on purpose: it must not reveal
+           whether the address has an account. */
+        if (!r.ok) throw new Error("recover failed (" + r.status + ")");
         $("rs-done").textContent = "If an account exists for that email, a reset link is on its way — check your inbox.";
       })
       .catch(function(){
@@ -4961,6 +4983,14 @@ function init(C){
       })
       .then(function(){ if (btn) { btn.disabled = false; btn.textContent = label; } });
   });
+  /* A recovery link that arrived dead (expired or already used)
+     was stashed by the router script: say so on this form, in the
+     same words the form itself uses when it has no token — never
+     a silent landing on Home. */
+  if (window.__shRecoveryError) {
+    window.__shRecoveryError = null;
+    showErr("sp-err", "This reset link has expired or already been used — request a new one from the log-in page.");
+  }
   var setPasswordForm = $("setPasswordForm");
   if (setPasswordForm) setPasswordForm.addEventListener("submit", function(e){
     e.preventDefault(); hideErr("sp-err");
@@ -5007,9 +5037,20 @@ function init(C){
         }
         /* The recovery tokens ARE the session: store them like a
            normal log-in, with the user the Auth API just returned. */
-        sbSaveSession({ access_token: recovery.accessToken,
+        var saved = sbSaveSession({ access_token: recovery.accessToken,
           refresh_token: recovery.refreshToken || "",
           expires_in: 3600, user: user });
+        /* A team account created with a temporary password may
+           still carry must_change_password: this recovery WAS a
+           password change, so clear the flag the same way the
+           forced-change path above does — otherwise the member
+           is sent straight back to this form at the next step.
+           Best-effort, like there: the password itself is
+           already saved either way. */
+        if (saved) {
+          fetch(SB.url + "/rest/v1/rpc/clear_my_password_change_flag", { method: "POST",
+              headers: sbHeaders(saved), body: "{}" }).catch(function(){});
+        }
         var meta = (user && user.user_metadata) || {};
         shSetAccount({ name: meta.full_name || "", email: (user && user.email) || "" });
         window.__shRecovery = null;
