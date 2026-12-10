@@ -231,6 +231,18 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
       <div id="writerThread" style="margin-top:12px"></div>
     </div>
 
+    <div class="card" id="clientsCard" hidden>
+      <h2>Clients</h2>
+      <p class="sub">Client accounts — the people who place orders. The owner or the manager can pause a client here: a paused client can't sign in, and their orders and payments stay exactly as they are. Resuming restores the account in full. Nothing is ever deleted.</p>
+      <div style="margin-top:4px">
+        <label class="flabel" for="clientsSearch">Find a client</label>
+        <input id="clientsSearch" type="search" placeholder="Search by name or email" autocomplete="off">
+      </div>
+      <div id="clientsList" style="margin-top:8px"><p class="sub">Loading…</p></div>
+      <div style="margin-top:12px"><button class="btn btn-outline" id="btnClientsRefresh" type="button">Refresh</button></div>
+      <p class="gate-note" id="clientsMsg" role="status"></p>
+    </div>
+
     <div class="card" id="changeRequestsCard">
       <h2>Change requests</h2>
       <p class="sub">Priced scope changes on orders where work has started. The expert quotes their price; you may reduce the expert's pay, then add the platform fee on top — the client pays the final price, the expert only ever sees their own pay. Approving shows the price to the client; the change is delivered to the expert when their payment verifies.</p>
@@ -699,7 +711,7 @@ var ADMIN_BACKEND_KEY = "studyhuman_admin_backend_v1";
    so these literals must match index.html exactly. */
 var SITE_SESSION_KEY = "studyhuman_supabase_session_v1";
 var SITE_ACCOUNT_KEY = "studyhuman_account_v1";
-var GATE = { config: null, contentData: null, session: null, role: null, isOwner: false, isManager: false, mustChange: false };
+var GATE = { config: null, contentData: null, session: null, role: null, isOwner: false, isManager: false, mustChange: false, paused: false };
 
 function gateErr(msg){
   var e = $("gateErr");
@@ -785,6 +797,7 @@ function lockPanel(){
   GATE.isOwner = false;
   GATE.isManager = false;
   GATE.mustChange = false;
+  GATE.paused = false;
   /* The blocked card's wording is swapped for the
      temporary-password state in unlockPanel; restore the
      standard team-only wording for the next sign-in. */
@@ -817,11 +830,14 @@ function lockPanel(){
    the operations sections only. A member whose account was
    created with a temporary password (must_change_password)
    is stopped here too: they set their own password on the
-   website first. Any other role gets the team-only blocked
-   state, no data. */
+   website first. A PAUSED team account (migration 026) is
+   stopped the same way, with its own wording — and the
+   database backs that up, since is_staff() / is_manager()
+   return false while the flag stands. Any other role gets
+   the team-only blocked state, no data. */
 function loadOwnRole(){
   if (!GATE.session || !GATE.config || !GATE.session.userId) return Promise.resolve(null);
-  return adminRest("profiles?select=id,role,is_owner,must_change_password&id=eq." + encodeURIComponent(GATE.session.userId))
+  return adminRest("profiles?select=id,role,is_owner,must_change_password,paused&id=eq." + encodeURIComponent(GATE.session.userId))
     .then(function(rows){ return (rows && rows[0]) || null; })
     .catch(function(){ return null; });
 }
@@ -830,6 +846,7 @@ function gateCanManage(){ return !!(GATE.isOwner || GATE.isManager); }
 function applyRoleVisibility(){
   var manage = gateCanManage();
   $("teamCard").hidden = !manage;
+  $("clientsCard").hidden = !manage;
   $("publishingCard").hidden = !manage;
   $("contentLayout").hidden = !manage;
   if (!manage) { $("dock").hidden = true; $("btnDownload").disabled = true; }
@@ -857,7 +874,7 @@ function applyRoleVisibility(){
 /* ---------- panel tabs ----------
    The editor's cards are grouped under a tab bar (Thomas,
    2026-12-10: "organise the backend better, you can have
-   pages/tabs"): People (Team + Experts), Work (Change
+   pages/tabs"): People (Team + Experts + Clients), Work (Change
    requests, Cancellations — including the cancelled-paid
    refund checklist — and Payouts), Support (support chats +
    expert chats) and Website (the publishing steps and the
@@ -876,7 +893,7 @@ function applyRoleVisibility(){
    full-panel states, exactly as before. */
 var ADMIN_TAB_KEY = "studyhuman_admin_tab_v1";
 var SH_TABS = [
-  { id: "people", sections: ["teamCard", "writersCard"] },
+  { id: "people", sections: ["teamCard", "writersCard", "clientsCard"] },
   { id: "work", sections: ["changeRequestsCard", "cancellationsCard", "payoutsCard"] },
   { id: "support", sections: ["supportChatsCard"] },
   { id: "website", sections: ["publishingCard", "contentLayout"], manageOnly: true }
@@ -941,6 +958,7 @@ function unlockPanel(session){
   GATE.isOwner = false;
   GATE.isManager = false;
   GATE.mustChange = false;
+  GATE.paused = false;
   $("gateCard").hidden = true;
   $("blockedCard").hidden = true;
   $("authBar").hidden = false;
@@ -955,6 +973,21 @@ function unlockPanel(session){
     GATE.isOwner = !!(profile && profile.is_owner);
     GATE.isManager = role === "manager";
     GATE.mustChange = !!(profile && profile.must_change_password);
+    GATE.paused = !!(profile && profile.paused);
+    if (GATE.paused) {
+      /* Paused team account (migration 026): the panel stays
+         closed, exactly like the website's paused notice —
+         and the database agrees, since is_staff() /
+         is_manager() return false for a paused caller, so a
+         stored session that reaches this point can load no
+         team data at all. The owner or the manager resumes
+         the account from the Team card. */
+      $("blockedTitle").textContent = "Your account is paused";
+      $("blockedText").textContent = "This team account is paused, so the control panel stays closed and no data is shown. Ask the owner or the manager to resume your account, then sign in again. Otherwise, please sign out.";
+      $("blockedPwLink").hidden = true;
+      showTeamBlocked();
+      return;
+    }
     if (role !== "admin" && role !== "staff" && role !== "manager") { showTeamBlocked(); return; }
     if (GATE.mustChange) {
       /* Created with a temporary password: setting their OWN
@@ -981,6 +1014,7 @@ function unlockPanel(session){
       else if (GATE.contentData) { startEditing(GATE.contentData, "content.json from the website"); }
       else { $("loaderCard").hidden = false; }
       loadAdminTeam();
+      loadAdminClients();
     } else {
       /* Admins and staff who are not the manager: the
          operations cards live in #editor — show it directly,
@@ -1015,6 +1049,18 @@ function adminRest(path, opts){
   return fetch(GATE.config.url + "/rest/v1/" + path, { method: opts.method || "GET",
       headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined })
     .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json().catch(function(){ return []; }); });
+}
+/* Pause / resume (migration 026): the one write path is the
+   set_account_paused RPC — the database carries the touch
+   rules (owner or manager only; the owner's account can
+   never be paused; nobody pauses their own account; a
+   manager cannot pause or resume a manager). The buttons in
+   the Team, Experts and Clients cards all ride this call;
+   the client-side checks beside them only keep the panel's
+   messages plain — the RPC refuses on its own. */
+function adminSetPaused(profileId, paused){
+  return adminRest("rpc/set_account_paused", { method: "POST",
+    body: { p_profile_id: profileId, p_paused: paused } });
 }
 /* Asks notify-client to send one of the expert-event emails
    (migration 019's family in the function): the cancellation
@@ -1474,7 +1520,7 @@ function adminFunction(name, body){
 function loadAdminTeam(){
   var list = $("teamList");
   if (!list || !GATE.session || !GATE.config || !gateCanManage()) return;
-  adminRest("profiles?select=id,email,full_name,role,is_owner&role=in.(admin,staff,manager)&order=role.asc")
+  adminRest("profiles?select=id,email,full_name,role,is_owner,paused&role=in.(admin,staff,manager)&order=role.asc")
     .then(function(rows){
       TEAM.members = Array.isArray(rows) ? rows : [];
       if (!TEAM.members.length) { list.innerHTML = '<p class="sub">No team members yet.</p>'; return; }
@@ -1484,7 +1530,7 @@ function loadAdminTeam(){
         box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between";
         var left = document.createElement("div");
         left.appendChild(el("b", null, m.full_name || m.email || "Team member"));
-        left.appendChild(document.createTextNode(" — " + (m.email || "") + " · " + m.role + (m.is_owner ? " · Owner" : "")));
+        left.appendChild(document.createTextNode(" — " + (m.email || "") + " · " + m.role + (m.is_owner ? " · Owner" : "") + (m.paused ? " · Paused" : "")));
         box.appendChild(left);
         /* Controls: never on the owner's row; on a manager's
            row only when the viewer is the owner (appointing
@@ -1515,6 +1561,18 @@ function loadAdminTeam(){
           rm.setAttribute("data-team-remove", m.id);
           rm.addEventListener("click", function(){ teamSetRole(m, "student"); });
           controls.appendChild(rm);
+          /* Pause / resume (migration 026): rides the same
+             controls rule as the buttons around it, plus one
+             more — never on the viewer's own row, since
+             nobody can pause their own account (the RPC
+             refuses that too). */
+          if (GATE.session && m.id !== GATE.session.userId) {
+            var pz = el("button", "btn btn-outline", m.paused ? "Resume" : "Pause");
+            pz.type = "button";
+            pz.setAttribute("data-team-pause", m.id);
+            pz.addEventListener("click", function(){ teamPause(m); });
+            controls.appendChild(pz);
+          }
           box.appendChild(controls);
         }
         list.appendChild(box);
@@ -1537,6 +1595,20 @@ function teamSetRole(m, role){
       loadAdminTeam();
     })
     .catch(function(ex){ teamMsg(ex.message || "That didn't save — please try again."); });
+}
+function teamPause(m){
+  if (m.is_owner) { teamMsg("That's the owner's account — it can't be paused."); return; }
+  if (GATE.session && m.id === GATE.session.userId) { teamMsg("You can't pause your own account."); return; }
+  if (!GATE.isOwner && m.role === "manager") { teamMsg("Only the owner can pause or resume a manager."); return; }
+  var target = !m.paused;
+  adminSetPaused(m.id, target)
+    .then(function(){
+      teamMsg(target
+        ? (m.email || "That person") + " is paused — they can't sign in or work until resumed."
+        : (m.email || "That person") + " is resumed — their account works in full again.");
+      loadAdminTeam();
+    })
+    .catch(function(){ teamMsg("That didn't save — please try again."); });
 }
 function teamAdd(){
   var email = $("teamEmail").value.trim().toLowerCase();
@@ -1596,7 +1668,7 @@ function loadAdminWriters(){
       var ids = [];
       rows.forEach(function(h){ if (h.profile_id && ids.indexOf(h.profile_id) < 0) ids.push(h.profile_id); });
       var profilesP = ids.length
-        ? adminRest("profiles?select=id,full_name,email,role&id=in.(" + ids.map(encodeURIComponent).join(",") + ")")
+        ? adminRest("profiles?select=id,full_name,email,role,paused&id=in.(" + ids.map(encodeURIComponent).join(",") + ")")
         : Promise.resolve([]);
       return profilesP.then(function(profs){
         var byId = {};
@@ -1672,19 +1744,50 @@ function renderAdminWriters(){
     left.appendChild(el("b", null, writerName(h, p)));
     if (p && p.email) left.appendChild(document.createTextNode(" — " + p.email));
     else if (!p) left.appendChild(document.createTextNode(" — account missing"));
+    if (p && p.paused) left.appendChild(document.createTextNode(" · Paused"));
     head.appendChild(left);
     if (p) {
+      var btns = document.createElement("div");
+      btns.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center";
       /* Team ↔ writer messaging: one private thread per writer,
          opened (or created) from here — see the WC block below. */
       var msgBtn = el("button", "btn btn-outline", "Message");
       msgBtn.type = "button";
       msgBtn.setAttribute("data-writer-message", h.id);
       msgBtn.addEventListener("click", function(){ wcOpen(h, p); });
-      head.appendChild(msgBtn);
+      btns.appendChild(msgBtn);
+      /* Pause / resume (migration 026): owner or manager
+         only — the same level that owns prices and payout
+         release. A paused expert can't sign in, see the jobs
+         board or claim; jobs already theirs stay theirs, and
+         pay already earned stays payable. */
+      if (gateCanManage()) {
+        var pzBtn = el("button", "btn btn-outline", p.paused ? "Resume" : "Pause");
+        pzBtn.type = "button";
+        pzBtn.setAttribute("data-writer-pause", h.id);
+        pzBtn.addEventListener("click", function(){ writerPause(h, p, pzBtn); });
+        btns.appendChild(pzBtn);
+      }
+      head.appendChild(btns);
     }
     row.appendChild(head);
     appr.appendChild(row);
   });
+}
+function writerPause(h, p, btn){
+  var target = !p.paused;
+  if (btn) btn.disabled = true;
+  adminSetPaused(p.id, target)
+    .then(function(){
+      writersMsg(target
+        ? writerName(h, p) + " is paused — they can't sign in or claim jobs until resumed. Jobs already theirs stay theirs."
+        : writerName(h, p) + " is resumed — they can sign in and claim jobs again.");
+      loadAdminWriters();
+    })
+    .catch(function(){
+      if (btn) btn.disabled = false;
+      writersMsg("That didn't save — please try again.");
+    });
 }
 function writerApprove(h, p, btn, note){
   btn.disabled = true;
@@ -1712,6 +1815,83 @@ $("btnWritersRefresh").addEventListener("click", function(){
   loadAdminWriters();
   loadAdminExpertApps();
 });
+
+/* ---------- clients (owner + manager, migration 026) ----------
+   A minimal account surface in the People tab: clients were
+   previously reachable in this panel only through their
+   orders and support chats, which is no way to suspend an
+   account. The card lists client accounts (profile role
+   'student'), newest first, with a name/email search; it is
+   shown to the owner and the manager only, like the Team
+   card, and its Pause / Resume buttons ride the same
+   set_account_paused RPC — the database refuses anyone below
+   that level. Pausing never touches the client's orders or
+   payments; it only stops the account signing in. */
+var CLIENTS = { rows: [] };
+function clientsMsg(t){ var m = $("clientsMsg"); if (m) m.textContent = t || ""; }
+function loadAdminClients(){
+  var list = $("clientsList");
+  if (!list || !GATE.session || !GATE.config || !gateCanManage()) return;
+  adminRest("profiles?select=id,full_name,email,paused,created_at&role=eq.student&order=created_at.desc&limit=200")
+    .then(function(rows){
+      CLIENTS.rows = Array.isArray(rows) ? rows : [];
+      renderAdminClients();
+    })
+    .catch(function(){
+      list.innerHTML = '<p class="sub">The client list couldn\'t load.</p>';
+    });
+}
+function renderAdminClients(){
+  var list = $("clientsList");
+  if (!list) return;
+  var q = ($("clientsSearch") ? $("clientsSearch").value : "").trim().toLowerCase();
+  var rows = CLIENTS.rows.filter(function(c){
+    if (!q) return true;
+    return String(c.full_name || "").toLowerCase().indexOf(q) >= 0 ||
+           String(c.email || "").toLowerCase().indexOf(q) >= 0;
+  });
+  list.innerHTML = "";
+  if (!rows.length) {
+    list.innerHTML = '<p class="sub">' + (CLIENTS.rows.length
+      ? "No clients match that search."
+      : "No client accounts yet.") + "</p>";
+    return;
+  }
+  rows.forEach(function(c){
+    var box = document.createElement("div");
+    box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between";
+    var left = document.createElement("div");
+    left.appendChild(el("b", null, c.full_name || c.email || "Client"));
+    left.appendChild(document.createTextNode(" — " + (c.email || "") + (c.paused ? " · Paused" : "")));
+    box.appendChild(left);
+    var btn = el("button", "btn btn-outline", c.paused ? "Resume" : "Pause");
+    btn.type = "button";
+    btn.setAttribute("data-client-pause", c.id);
+    btn.addEventListener("click", function(){ clientPause(c, btn); });
+    box.appendChild(btn);
+    list.appendChild(box);
+  });
+  if (CLIENTS.rows.length >= 200) {
+    list.appendChild(el("p", "sub", "Showing the newest 200 client accounts — use the search to find anyone older."));
+  }
+}
+function clientPause(c, btn){
+  var target = !c.paused;
+  if (btn) btn.disabled = true;
+  adminSetPaused(c.id, target)
+    .then(function(){
+      clientsMsg(target
+        ? (c.email || "That client") + " is paused — they can't sign in until resumed. Their orders and payments are untouched."
+        : (c.email || "That client") + " is resumed — their account works in full again.");
+      loadAdminClients();
+    })
+    .catch(function(){
+      if (btn) btn.disabled = false;
+      clientsMsg("That didn't save — please try again.");
+    });
+}
+$("btnClientsRefresh").addEventListener("click", loadAdminClients);
+$("clientsSearch").addEventListener("input", renderAdminClients);
 
 /* ---------- expert applications (migration 022) ----------
    Rows from the website's Become an Expert form. Approving is
