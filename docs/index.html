@@ -13,7 +13,9 @@
     #home      hero, trust+stats, how it works, featured services,
                why-human + integrity promise, testimonials, FAQ, CTA
     #services  price calculator v2, all services (prices on the cards)
-    #helpers   helper cards, survey recruitment band, join-as-helper form
+    #helpers   Become an Expert: the expert application form only
+               (clients never see this page; experts have their own
+               platform — the jobs dashboard)
     #writing   AI Check & Humanizing (steps, checks, tiers, submit form)
     #request   ONE unified request form (survey fields appear in place;
                AI Check & Humanizing routes to #writing)
@@ -613,8 +615,8 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
   <div class="wrap header-in">
     <a class="logo" href="#home"><span class="logo-badge" aria-hidden="true">🎓</span>StudyHuman</a>
     <nav class="main" aria-label="Main navigation">
-      <a href="#home" data-nav="home">Home</a>
-      <a href="#helpers" data-nav="helpers">Experts</a>
+      <a href="#home" data-nav="home" class="client-link">Home</a>
+      <a href="#helpers" data-nav="helpers" class="experts-link">Become an Expert</a>
       <a href="#writing" data-nav="writing">AI Check &amp; Humanizing</a>
       <a href="#jobs" data-nav="jobs" class="auth-in jobs-link" hidden>Jobs</a>
     </nav>
@@ -623,16 +625,16 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <a class="btn btn-outline auth-out" href="#register">Sign up</a>
       <span class="hdr-user auth-in auth-user-label" hidden></span>
       <button class="btn btn-ghost auth-in auth-signout" type="button" hidden>Sign out</button>
-      <a class="btn btn-grad" href="#request" id="hdrRequestBtn">Request Help</a>
+      <a class="btn btn-grad client-link" href="#request" id="hdrRequestBtn">Request Help</a>
     </div>
     <button id="navToggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
   </div>
   <nav id="mobileNav" aria-label="Mobile navigation">
-    <a href="#home" data-nav="home">Home</a>
-    <a href="#helpers" data-nav="helpers">Experts</a>
+    <a href="#home" data-nav="home" class="client-link">Home</a>
+    <a href="#helpers" data-nav="helpers" class="experts-link">Become an Expert</a>
     <a href="#writing" data-nav="writing">AI Check &amp; Humanizing</a>
     <a href="#jobs" data-nav="jobs" class="auth-in jobs-link" hidden>Jobs</a>
-    <a href="#request" data-nav="request">Request Help</a>
+    <a href="#request" data-nav="request" class="client-link">Request Help</a>
     <div class="mobile-auth auth-out">
       <a class="btn btn-outline" href="#login">Log in</a>
       <a class="btn btn-grad" href="#register">Sign up</a>
@@ -655,9 +657,10 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 <!-- ================= VIEW: HOME ================= -->
 <div class="view" id="view-home" data-view="home">
   <!-- Signed-in client home: replaces the sales homepage for a
-       signed-in client (see chApply). Signed-out visitors and
-       signed-in experts, admins and staff never see this block —
-       they keep the sales homepage / their own routes. -->
+       signed-in client (see chApply). Signed-out visitors never
+       see this block — they keep the sales homepage. Signed-in
+       experts never see it either: their platform is the jobs
+       dashboard, and both home blocks stay hidden for them. -->
   <div id="clientHome" hidden>
     <section><div class="wrap">
       <div class="sec-head">
@@ -885,33 +888,16 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
   </div></section>
 </div>
 
-<!-- ================= VIEW: HELPERS ================= -->
+<!-- ================= VIEW: HELPERS (Become an Expert) =================
+     The expert application page, and nothing else (Thomas,
+     2026-12-10: the platforms are fully separate — the client
+     showcase of example experts and the repeated survey band that
+     used to sit here are gone). Clients never reach this view:
+     signed-in clients are sent home and experts to their jobs
+     (see shPlatformRedirect). -->
 <div class="view" id="view-helpers" data-view="helpers">
-  <section><div class="wrap">
-    <div class="sec-head"><p class="eyebrow" id="helpEyebrow"></p><h2 id="helpHeading"></h2></div>
-    <div class="wide-shot"><img src="assets/students/library-team.jpg" alt="A group of students studying together around a library table with laptops" loading="lazy" width="900" height="600"></div>
-    <div class="grid grid-3" id="helperGrid"></div>
-  </div></section>
-
-  <!-- SURVEY RECRUITMENT -->
-  <section style="padding-top:0"><div class="wrap">
-    <div class="band"><div class="grid grid-2" style="align-items:center;position:relative;z-index:1">
-      <div>
-        <p style="font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.82)" id="svBandEyebrow"></p>
-        <h2 style="margin-top:10px" id="svBandHeading"></h2>
-        <p id="svBandText"></p>
-        <p style="color:rgba(255,255,255,.88);font-size:14.5px" id="svIntro2"></p>
-        <div style="display:flex;gap:11px;flex-wrap:wrap;margin-top:24px">
-          <a class="btn btn-light" href="#request" data-preset="survey">Find Survey Participants</a>
-          <a class="btn" href="#services" style="border-color:rgba(255,255,255,.55);color:#fff">See recruitment pricing</a>
-        </div>
-      </div>
-      <div id="surveyStats"></div>
-    </div></div>
-  </div></section>
-
   <!-- JOIN AS A HELPER -->
-  <section style="padding-top:0" id="helperApply"><div class="wrap">
+  <section id="helperApply"><div class="wrap">
     <div class="sec-head"><p class="eyebrow" id="hpEyebrow"></p><h2 id="hpHeading"></h2>
     <p id="hpText"></p></div>
     <div class="card">
@@ -1128,7 +1114,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 
     <div class="card" id="jobsNotice">
       <h3 style="font-size:24px">Experts only</h3>
-      <p class="note" style="margin-top:8px" id="jobsNoticeText">This area is for StudyHuman experts. If you work with us, log in with your expert account and this page will show your jobs. Not an expert yet? You can apply on the <a href="#helpers" style="font-weight:600">Experts page</a>.</p>
+      <p class="note" style="margin-top:8px" id="jobsNoticeText">This area is for StudyHuman experts. If you work with us, log in with your expert account and this page will show your jobs. Not an expert yet? You can apply on the <a href="#helpers" style="font-weight:600">Become an Expert page</a>.</p>
     </div>
 
     <div id="jobsMain" hidden>
@@ -1415,7 +1401,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <p class="foot-blurb" id="footBlurb"></p>
     </div>
     <div><h4>Platform</h4><ul>
-      <li><a href="#home">About StudyHuman</a></li><li><a href="#services">Pricing</a></li><li><a href="#helpers">Become an Expert</a></li>
+      <li><a href="#home">About StudyHuman</a></li><li><a href="#services">Pricing</a></li><li><a href="#helpers" class="experts-link">Become an Expert</a></li>
     </ul></div>
     <div><h4>For Students</h4><ul>
       <li><a href="#services">Services</a></li><li><a href="#request" data-preset="survey">Find survey participants</a></li><li><a href="#writing">AI Check &amp; Humanizing</a></li>
@@ -1431,10 +1417,10 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 
 <!-- mobile bottom tab bar -->
 <nav class="tabbar" aria-label="Quick navigation">
-  <a href="#home" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</a>
-  <a href="#helpers" data-nav="helpers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.6M17.8 15.4c2 .6 3.2 2 3.7 4.6"/></svg>Experts</a>
+  <a href="#home" data-nav="home" class="client-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</a>
+  <a href="#helpers" data-nav="helpers" class="experts-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.6M17.8 15.4c2 .6 3.2 2 3.7 4.6"/></svg>Become an Expert</a>
   <a href="#writing" data-nav="writing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>AI Check</a>
-  <a href="#request" data-nav="request"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg>Request</a>
+  <a href="#request" data-nav="request" class="client-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg>Request</a>
 </nav>
 
 <button id="toTop" aria-label="Back to top" title="Back to top">↑</button>
@@ -1457,7 +1443,7 @@ var ALIAS = { "": "home", "home": "home", "services": "services", "pricing": "se
   "reset": "reset", "set-password": "set-password",
   "privacy": "privacy", "terms": "terms" };
 var TITLES = { home: "StudyHuman — Human Academic Support for Every Level of Learning",
-  services: "Services & Pricing — StudyHuman", helpers: "Experts — StudyHuman",
+  services: "Services & Pricing — StudyHuman", helpers: "Become an Expert — StudyHuman",
   writing: "AI Check & Humanizing — StudyHuman", request: "Request Help — StudyHuman",
   jobs: "Jobs for Experts — StudyHuman",
   login: "Log in — StudyHuman", register: "Sign up — StudyHuman",
@@ -1479,8 +1465,11 @@ function showView(name, skipScroll){
   document.title = TITLES[name] || TITLES.home;
   /* The header's Request Help button leads to the request form —
      on that page itself it is a button to where you already are,
-     so it steps aside (Thomas, 2026-12-10). */
-  var hrb = $("hdrRequestBtn"); if (hrb) hrb.hidden = name === "request";
+     so it steps aside (Thomas, 2026-12-10). It also steps aside
+     for experts: their platform is the jobs dashboard, not the
+     client request form (window.__shExpertMode is maintained by
+     shApplyExpertChrome in the main script). */
+  var hrb = $("hdrRequestBtn"); if (hrb) hrb.hidden = name === "request" || !!window.__shExpertMode;
   if (!skipScroll) window.scrollTo(0, 0);
   var mn = $("mobileNav");
   if (mn) { mn.classList.remove("open"); var t = $("navToggle"); if (t) { t.setAttribute("aria-expanded", "false"); t.textContent = "☰"; } }
@@ -1693,7 +1682,10 @@ function init(C){
      one quiet line of text links under the button. */
   setHTML("heroLinks", "or " + (C.hero.altLinks || []).map(function(a){
     var extra = a.href === "#survey" ? ' data-preset="survey"' : "";
-    return '<a href="' + esc(a.href) + '"' + extra + ">" + esc(a.label) + "</a>";
+    /* The Become-an-Expert door is an .experts-link: hidden for
+       signed-in clients and experts (see shApplyExpertsLink). */
+    var cls = a.href === "#helpers" ? ' class="experts-link"' : "";
+    return '<a href="' + esc(a.href) + '"' + extra + cls + ">" + esc(a.label) + "</a>";
   }).join(" · "));
   setHTML("heroPoints", C.hero.points.map(function(p){ return "<span>" + esc(p) + "</span>"; }).join(""));
   setHTML("trustList", "<span>Support for every stage</span>" + C.trust.map(function(t){ return "<b>" + esc(t) + "</b>"; }).join(""));
@@ -1726,24 +1718,6 @@ function init(C){
   setHTML("featSvcGrid", C.services.slice(0, 4).map(svcCard).join(""));
   setText("svcEyebrow2", C.servicesSection.eyebrow); setText("svcHeading2", C.servicesSection.heading);
   setHTML("svcGrid", C.services.map(svcCard).join(""));
-  setText("helpEyebrow", C.helpersSection.eyebrow); setText("helpHeading", C.helpersSection.heading);
-  setHTML("helperGrid", C.helpers.map(function(h){
-    // Ratings/session counts and the Online pill render only when the
-    // data actually carries them — example profiles must not invent them.
-    var pill = h.online
-      ? '<span class="pill online" style="margin-left:auto">● Online</span>'
-      : '<span class="pill" style="margin-left:auto">Example profile</span>';
-    var meta = (typeof h.rating === "number")
-      ? '<div class="meta"><span>★ ' + h.rating + '</span><span style="color:var(--muted-fg)">' + (h.sessions || 0) + '+ sessions</span></div>'
-      : '<div class="meta"><span style="color:var(--muted-fg)">Matched to your subject and level</span></div>';
-    return '<div class="card helper"><div style="display:flex;gap:12px;align-items:center">' +
-      '<span class="avatar" aria-hidden="true">🎓</span>' +
-      '<div><p style="font-weight:700">' + esc(h.name) + '</p><p style="font-size:12.5px;color:var(--muted-fg)">' + esc(h.role) + "</p></div>" +
-      pill + "</div>" +
-      '<div class="tags">' + h.tags.map(function(t){ return '<span class="tag">' + esc(t) + "</span>"; }).join("") + "</div>" +
-      meta +
-      '<a class="btn btn-grad btn-block" style="margin-top:16px" href="#request" data-helper="' + esc(h.name) + '">Request this expert</a></div>';
-  }).join(""));
   setText("whyEyebrow", C.whyHuman.eyebrow); setText("whyHeading", C.whyHuman.heading);
   setHTML("whyGrid", C.whyHuman.points.map(function(r){
     return '<div class="card" style="display:flex;gap:14px"><span style="color:var(--success);font-weight:800" aria-hidden="true">✓</span><div><h3 style="font-size:21px">' + esc(r.t) + '</h3><p style="color:var(--muted-fg);font-size:14.5px;margin-top:4px">' + esc(r.d) + "</p></div></div>";
@@ -1751,11 +1725,6 @@ function init(C){
   setText("intEyebrow", C.integrity.eyebrow); setText("intHeading", C.integrity.heading); setText("intText", C.integrity.text);
   setHTML("integrityList", C.integrity.items.map(function(x){
     return '<li><span aria-hidden="true">🛡️</span>' + esc(x) + "</li>";
-  }).join(""));
-  setText("svBandEyebrow", C.surveyBand.eyebrow); setText("svBandHeading", C.surveyBand.heading); setText("svBandText", C.surveyBand.text);
-  setText("svIntro2", C.surveySection.intro);
-  setHTML("surveyStats", C.surveyStats.map(function(s){
-    return '<div class="statrow"><span style="color:rgba(255,255,255,.85)">' + esc(s.k) + "</span><b>" + esc(s.v) + "</b></div>";
   }).join(""));
   setText("prEyebrow", C.pricingSection.eyebrow); setText("prHeading", C.pricingSection.heading); setText("prText", C.pricingSection.text);
   setText("teEyebrow", C.testimonialsSection.eyebrow); setText("teHeading", C.testimonialsSection.heading);
@@ -2737,13 +2706,17 @@ function init(C){
     return "";
   }
   function chIsClientHome(){
-    /* Any signed-in account gets the personal home, whatever its
-       role — that is where your orders live (Thomas, 2026-12-10:
-       "Home should be different once you login. That's where you
-       see your orders."). The sales homepage is for visitors who
-       have not signed in. A remembered account with no live session
-       behind it (CH.blocked) still counts as signed out. */
+    /* The personal home belongs to clients (and the team): that
+       is where your orders live (Thomas, 2026-12-10: "Home should
+       be different once you login. That's where you see your
+       orders."). Experts are NOT clients here — once their role
+       is known they never get this home; their platform is the
+       jobs dashboard (see shPlatformRedirect). The sales homepage
+       is for visitors who have not signed in. A remembered
+       account with no live session behind it (CH.blocked) still
+       counts as signed out. */
     if (!shAccount() || CH.blocked) return false;
+    if (CH.roleLoaded && CH.role === "helper") return false;
     return true;
   }
   function chApply(){
@@ -2751,8 +2724,13 @@ function init(C){
     if (!home || !sales) return;
     var show = chIsClientHome();
     home.hidden = !show;
-    sales.hidden = show;
+    /* For a signed-in expert BOTH home blocks stay hidden: the
+       client home is not theirs and neither is the sales page —
+       they are on their way to the jobs dashboard instead. */
+    sales.hidden = show || (typeof shIsExpert === "function" && shIsExpert());
     if (typeof shApplyJobsLink === "function") shApplyJobsLink();
+    if (typeof shApplyExpertsLink === "function") shApplyExpertsLink();
+    if (typeof shApplyExpertChrome === "function") shApplyExpertChrome();
     if (show) {
       var first = chFirstName(shAccount());
       var g = $("ch-greeting");
@@ -2760,6 +2738,7 @@ function init(C){
       chRenderActions();
       chRenderStats();
     }
+    if (typeof shPlatformRedirect === "function") shPlatformRedirect();
   }
   function chLoadRole(){
     var session = SB ? sbStoredSession() : null;
@@ -4653,6 +4632,63 @@ function init(C){
     }
     Array.prototype.forEach.call(document.querySelectorAll(".jobs-link"), function(el){ el.hidden = !show; });
   }
+  /* Fully separate platforms (Thomas, 2026-12-10): the
+     Become-an-Expert door (.experts-link — nav, tab bar, hero
+     link, footer) is a public recruitment door and a team door,
+     never a client or expert one. Signed-in clients and experts
+     don't see it; signed-out visitors do (the application page is
+     where newcomers apply); the team keeps it for oversight. A
+     remembered account with no live session (CH.blocked) counts
+     as a visitor here, like everywhere else. The no-backend
+     local edition has no roles: signed-in hides the door. */
+  function shApplyExpertsLink(){
+    var show;
+    if (!SB) show = !shAccount();
+    else if (!shAccount() || CH.blocked) show = true;
+    else if (!CH.roleLoaded) show = false;
+    else show = (CH.role === "admin" || CH.role === "staff");
+    Array.prototype.forEach.call(document.querySelectorAll(".experts-link"), function(el){ el.hidden = !show; });
+  }
+  /* Is the signed-in account a working expert? Needs the live
+     session and the loaded profile role, like the jobs link. */
+  function shIsExpert(){
+    if (!SB || CH.blocked || !CH.roleLoaded || CH.role !== "helper") return false;
+    return !!(shAccount() && sbStoredSession());
+  }
+  /* Expert chrome: while an expert is signed in, the client
+     doors (.client-link — Home links, Request Help) step aside
+     and Jobs is their home link. window.__shExpertMode lets the
+     router's showView keep the header Request Help button hidden
+     across navigations too. */
+  function shApplyExpertChrome(){
+    var expert = shIsExpert();
+    window.__shExpertMode = expert;
+    Array.prototype.forEach.call(document.querySelectorAll(".client-link"), function(el){ el.hidden = expert; });
+    var hrb = $("hdrRequestBtn");
+    if (hrb) hrb.hidden = expert || (window.StudyHumanRouter && window.StudyHumanRouter.current() === "request");
+  }
+  /* Platform routing: experts live on the jobs dashboard —
+     any visit to #home (or the bare hash) or to the application
+     page sends them there; clients are sent home from the
+     application page (they never see expert pages). The targets
+     are routes the rules don't fire on, so this cannot loop:
+     experts land on #jobs (no rule), clients on #home (no rule).
+     The team is never redirected. In the no-backend edition a
+     signed-in account is simply sent home from #helpers. */
+  function shPlatformRedirect(){
+    var cur = window.StudyHumanRouter ? window.StudyHumanRouter.current() : "home";
+    if (!SB) {
+      if (shAccount() && cur === "helpers") location.hash = "#home";
+      return;
+    }
+    if (!shAccount() || CH.blocked || !CH.roleLoaded) return;
+    if (CH.role === "helper") {
+      if (cur === "home" || cur === "helpers") location.hash = "#jobs";
+    } else if (CH.role === "student") {
+      if (cur === "helpers") location.hash = "#home";
+    }
+  }
+  window.addEventListener("hashchange", function(){ shPlatformRedirect(); });
   function shRenderAuth(){
     var acct = shAccount();
     Array.prototype.forEach.call(document.querySelectorAll(".auth-out"), function(el){ el.hidden = !!acct; });
@@ -4662,6 +4698,8 @@ function init(C){
       Array.prototype.forEach.call(document.querySelectorAll(".auth-user-label"), function(el){ el.textContent = label; });
     }
     shApplyJobsLink();
+    shApplyExpertsLink();
+    shApplyExpertChrome();
     /* The signed-in client home follows the account: a fresh
        sign-in (or sign-out) re-decides it, and the role fetch
        refines it once the profile is read. */
@@ -4730,7 +4768,17 @@ function init(C){
     if (!pw) { showErr("li-err", "Enter your password."); return; }
     shSignIn(email, pw).then(function(){
       $("li-done").textContent = "Welcome back — you are logged in.";
-      location.hash = "#request";
+      /* Experts land on their own platform (the jobs dashboard);
+         everyone else goes to the request form as before. The
+         role is read fresh here so the landing is decided in one
+         step, not by a later redirect. */
+      var session = SB ? sbStoredSession() : null;
+      if (!session) { location.hash = "#request"; return; }
+      jbFetch("profiles?select=role&id=eq." + encodeURIComponent(session.userId), session)
+        .then(function(rows){
+          location.hash = (rows && rows[0] && rows[0].role === "helper") ? "#jobs" : "#request";
+        })
+        .catch(function(){ location.hash = "#request"; });
     }).catch(function(ex){ showErr("li-err", ex.message || "Could not log you in — please try again."); });
   });
   var registerForm = $("registerForm");
@@ -4822,7 +4870,51 @@ function init(C){
       })
       .then(function(){ if (btn) { btn.disabled = false; btn.textContent = label; } });
   });
-  shRenderAuth();
+  /* ---------- session bootstrap ----------
+     The header and the personal home key off the stored account
+     record, which outlives the short-lived Supabase access token:
+     left alone, an expired token leaves a signed-in-looking header
+     (name + Sign out) over the signed-out sales home, because
+     chLoadRole blocks the personal home when no live session
+     backs the account. Settle what the stored account is really
+     worth BEFORE the first auth render: a live session proceeds
+     exactly as before; an expired one gets ONE refresh attempt
+     (the refresh token is the long-lived half of the session
+     record); a session that cannot be renewed — no refresh
+     token, a refused refresh, or a session that turns out to
+     belong to an anonymous visitor — clears BOTH stored records,
+     so the header honestly offers Log in / Sign up and Home is
+     the sales page. While a renewal is in flight neither home is
+     shown, so a renewable session never flashes the sales page.
+     The recovery landing is exempt: its tokens were stashed by
+     the router script and the set-password flow stores a fresh
+     session itself. */
+  function shRawSession(){
+    try { return JSON.parse(localStorage.getItem(SB_SESSION_KEY) || "null"); } catch (e) { return null; }
+  }
+  function shClearStoredIdentity(){
+    try { localStorage.removeItem(SB_SESSION_KEY); } catch (e) {}
+    shSetAccount(null);
+  }
+  function shBootstrapSession(){
+    if (!SB || window.__shRecovery || !shAccount()) { shRenderAuth(); return; }
+    var live = sbStoredSession();
+    if (live && !live.anonymous) { shRenderAuth(); return; }
+    var raw = shRawSession();
+    if (!raw || !raw.refreshToken || raw.anonymous) {
+      shClearStoredIdentity();
+      shRenderAuth();
+      return;
+    }
+    var sales = $("homeSales"); if (sales) sales.hidden = true;
+    sbAuthRequest("/auth/v1/token?grant_type=refresh_token", { refresh_token: raw.refreshToken })
+      .then(function(session){
+        if (!session || session.anonymous) shClearStoredIdentity();
+      })
+      .catch(function(){ shClearStoredIdentity(); })
+      .then(function(){ shRenderAuth(); });
+  }
+  shBootstrapSession();
 
   function rqRenderPaypal(amount){
     var wrap = $("rq-pay");
