@@ -1139,7 +1139,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
         <div id="jobsList"></div>
         <p class="note" id="jobsEmpty">No paid jobs are waiting right now — check back soon.</p>
       </div>
-      <div class="card" style="margin-top:26px">
+      <div class="card" id="myJobsCard" style="margin-top:26px">
         <h3 style="font-size:24px">My jobs</h3>
         <div id="myJobsList"></div>
         <p class="note" id="myJobsEmpty">Jobs you claim will appear here.</p>
@@ -3909,7 +3909,7 @@ function init(C){
      update: still-unclaimed rows only, so two writers racing get
      exactly one winner. With no backend, or for anyone who is not
      an approved writer, the view keeps its "Writers only" notice. */
-  var JB = { helperId: null, helperName: "", mine: [] };
+  var JB = { helperId: null, helperName: "", mine: [], staffView: false };
   function jbFetch(path, session, opts){
     return fetch(SB.url + "/rest/v1/" + path, Object.assign({ headers: sbHeaders(session) }, opts || {}))
       .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
@@ -3946,7 +3946,7 @@ function init(C){
   function jbCard(job){
     var meta = [ordNo(job) ? "Order " + ordNo(job) : "", job.service, job.academic_level, jbQtyLine(job), job.deadline ? "Deadline: " + job.deadline : ""]
       .filter(Boolean).join(" · ");
-    var pay = jbPayLine(job);
+    var pay = JB.staffView ? "" : jbPayLine(job);
     return '<div style="padding:14px 0;border-top:1px solid var(--border)">' +
       '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">' +
       '<div style="min-width:220px;flex:1"><b>' + esc(job.subject || job.service || "Request") + "</b>" +
@@ -3955,7 +3955,7 @@ function init(C){
       "</div>" +
       '<div style="text-align:right"><div><b>' + esc(jbEstimate(job)) + '</b></div>' +
       (pay ? '<div class="note" style="margin-top:4px;font-weight:600">' + esc(pay) + "</div>" : "") +
-      '<button class="btn btn-grad" type="button" data-claim="' + esc(job.request_id) + '" style="margin-top:8px">Claim this job</button></div>' +
+      (JB.staffView ? "" : '<button class="btn btn-grad" type="button" data-claim="' + esc(job.request_id) + '" style="margin-top:8px">Claim this job</button>') + '</div>' +
       "</div></div>";
   }
   function jbMineRow(row){
@@ -4112,12 +4112,15 @@ function init(C){
     $("jobsNotice").hidden = show;
     $("jobsMain").hidden = !show;
   }
-  function jbLoadLists(session){
+  function jbLoadBoard(session){
     jbFetch("job_board?select=*&order=created_at.desc", session).then(function(rows){
       var list = Array.isArray(rows) ? rows : [];
       $("jobsList").innerHTML = list.map(jbCard).join("");
       $("jobsEmpty").style.display = list.length ? "none" : "";
     }).catch(function(){ /* leave the last render in place */ });
+  }
+  function jbLoadLists(session){
+    jbLoadBoard(session);
     jbFetch("requests?select=id,order_no,user_id,subject,academic_level,deadline,status,claimed_at,final_price,estimated_min_price,estimated_max_price,description,delivered_at,accepted_at,service_categories(name)" +
         "&claimed_by=eq." + encodeURIComponent(JB.helperId) + "&order=claimed_at.desc", session)
       .then(function(rows){
@@ -4357,17 +4360,28 @@ function init(C){
       jbFetch("helpers?select=id,display_name,is_verified&profile_id=eq." + encodeURIComponent(session.userId), session).catch(function(){ return []; })
     ]).then(function(res){
       var profile = res[0] && res[0][0], helper = res[1] && res[1][0];
-      if (profile && profile.role !== "helper") {
-        /* Signed in but not an expert: this area is experts-only, so
-           a client (or a team account, whose place is the admin
-           panel) is sent home instead of landing on the notice
-           (Thomas, 2026-12-10: "clients should not see this"). */
-        JB.helperId = null; jbShowMain(false);
+      if (profile && profile.role === "student") {
+        /* A client never sees the jobs area: sent home instead of
+           landing on the notice (Thomas, 2026-12-10: "clients
+           should not see this"). */
+        JB.helperId = null; JB.staffView = false; jbShowMain(false);
         if (window.StudyHumanRouter && window.StudyHumanRouter.current() === "jobs") location.hash = "#home";
         return;
       }
-      if (!profile || !helper || !helper.is_verified) { JB.helperId = null; jbShowMain(false); return; }
-      JB.helperId = helper.id; JB.helperName = helper.display_name || "";
+      if (profile && (profile.role === "admin" || profile.role === "staff") && !(helper && helper.is_verified)) {
+        /* The team (admin and support) see the jobs board too
+           (Thomas, 2026-12-10) — as oversight: the waiting jobs,
+           without an expert's personal cards or claim buttons. */
+        JB.helperId = null; JB.staffView = true;
+        jbShowMain(true);
+        $("myJobsCard").hidden = true;
+        $("jobsMsg").textContent = "Team view — paid jobs waiting for an expert.";
+        jbLoadBoard(session);
+        return;
+      }
+      if (!profile || profile.role !== "helper" || !helper || !helper.is_verified) { JB.helperId = null; JB.staffView = false; jbShowMain(false); return; }
+      JB.helperId = helper.id; JB.helperName = helper.display_name || ""; JB.staffView = false;
+      $("myJobsCard").hidden = false;
       jbShowMain(true);
       jbLoadLists(session);
     });
@@ -4545,18 +4559,19 @@ function init(C){
     try { var a = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null"); if (a && a.email) return a; } catch (e) {}
     return null;
   }
-  /* The Jobs link belongs to experts only (Thomas, 2026-12-10:
-     clients should not see the jobs area at all). With a backend
-     configured it follows the account's profile role — visible once
-     the role reads "helper"; the no-backend local edition keeps the
-     signed-in behaviour. Called again from chApply once the role
-     fetch lands. */
+  /* The Jobs link is for the people who work the jobs — experts,
+     plus the team (admin and support) who oversee them; clients
+     never see it (Thomas, 2026-12-10). With a backend configured it
+     follows the account's profile role; the no-backend local
+     edition keeps the signed-in behaviour. Called again from
+     chApply once the role fetch lands. */
   function shApplyJobsLink(){
     var show;
     if (!SB) show = !!shAccount();
     else {
       var session = sbStoredSession();
-      show = !!(shAccount() && session && CH.roleLoaded && CH.role === "helper");
+      show = !!(shAccount() && session && CH.roleLoaded &&
+        (CH.role === "helper" || CH.role === "admin" || CH.role === "staff"));
     }
     Array.prototype.forEach.call(document.querySelectorAll(".jobs-link"), function(el){ el.hidden = !show; });
   }
