@@ -4073,19 +4073,41 @@ function init(C){
     if (job.participant_count) return job.participant_count + " participants";
     return (job.quantity || 1) + " " + (job.quantity_type || "pages");
   }
+  /* Compact-list pattern (2026-12-10, Thomas's ruling for both
+     websites): every list shows ONE compact row per record —
+     the same .order-row accordion the client orders use — and
+     the details open on click, one at a time per list. */
+  function jbWireToggle(listEl){
+    if (!listEl || listEl.getAttribute("data-jb-toggle-wired")) return;
+    listEl.setAttribute("data-jb-toggle-wired", "1");
+    listEl.addEventListener("click", function(e){
+      var t = e.target.closest ? e.target.closest("[data-jb-toggle]") : null;
+      if (!t) return;
+      var id = t.getAttribute("data-jb-toggle");
+      var detail = listEl.querySelector('[data-jb-detail="' + id + '"]');
+      if (!detail) return;
+      var opening = detail.hidden;
+      Array.prototype.forEach.call(listEl.querySelectorAll("[data-jb-detail]"), function(d){ d.hidden = true; });
+      Array.prototype.forEach.call(listEl.querySelectorAll("[data-jb-toggle]"), function(b){ b.setAttribute("aria-expanded", "false"); });
+      if (opening) { detail.hidden = false; t.setAttribute("aria-expanded", "true"); }
+    });
+  }
   function jbCard(job){
-    var meta = [ordNo(job) ? "Order " + ordNo(job) : "", job.service, job.academic_level, jbQtyLine(job), job.deadline ? "Deadline: " + job.deadline : ""]
+    var meta = [job.service, job.academic_level, jbQtyLine(job), job.deadline ? "Deadline: " + job.deadline : ""]
       .filter(Boolean).join(" · ");
     var pay = JB.staffView ? "" : jbPayLine(job);
-    return '<div style="padding:14px 0;border-top:1px solid var(--border)">' +
-      '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">' +
-      '<div style="min-width:220px;flex:1"><b>' + esc(job.subject || job.service || "Request") + "</b>" +
-      '<div class="note">' + esc(meta) + "</div>" +
+    var id = String(job.request_id || "");
+    return '<div data-jb-card="' + esc(id) + '">' +
+      '<button class="order-row" type="button" data-jb-toggle="' + esc(id) + '" aria-expanded="false">' +
+      '<span class="or-no">' + esc(ordNo(job) ? "Order " + ordNo(job) : "Job") + '</span>' +
+      '<span class="or-main"><span class="or-subj">' + esc(job.subject || job.service || "Request") + '</span>' +
+      '<span class="or-meta" style="display:block">' + esc(meta) + '</span></span>' +
+      '<span class="or-amt">' + esc(jbEstimate(job)) + '</span>' +
+      '<span class="or-chev" aria-hidden="true">›</span></button>' +
+      '<div data-jb-detail="' + esc(id) + '" hidden style="padding:2px 0 14px">' +
+      (pay ? '<div class="note" style="font-weight:600">' + esc(pay) + "</div>" : "") +
       (job.description ? '<p class="note" style="margin-top:6px;white-space:pre-line">' + esc(redactContacts(job.description).text) + "</p>" : "") +
-      "</div>" +
-      '<div style="text-align:right"><div><b>' + esc(jbEstimate(job)) + '</b></div>' +
-      (pay ? '<div class="note" style="margin-top:4px;font-weight:600">' + esc(pay) + "</div>" : "") +
-      (JB.staffView ? "" : '<button class="btn btn-grad" type="button" data-claim="' + esc(job.request_id) + '" style="margin-top:8px">Claim this job</button>') + '</div>' +
+      (JB.staffView ? "" : '<button class="btn btn-grad" type="button" data-claim="' + esc(id) + '" style="margin-top:8px">Claim this job</button>') +
       "</div></div>";
   }
   function jbMineRow(row){
@@ -4132,10 +4154,18 @@ function init(C){
       '<div data-job-revisions="' + esc(row.id) + '"></div>' +
       '<div data-job-changes="' + esc(row.id) + '"></div>' +
       chatBlockHtml("writer", row.id, null, false, cancelled);
-    return '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)">' +
-      '<div style="flex:1;min-width:240px"><b>' + esc(row.subject || cat || "Request") + '</b><div class="note">' + esc(meta) + "</div>" +
-      (pay ? '<div class="note" style="font-weight:600">' + esc(pay) + "</div>" : "") + instructions + files + "</div>" +
-      right + "</div>";
+    var statusLabel = cancelled ? "Cancelled" : done ? "Completed" : delivered ? "Delivered" : "In progress";
+    return '<div data-jb-mine="' + esc(row.id) + '">' +
+      '<button class="order-row" type="button" data-jb-toggle="' + esc(row.id) + '" aria-expanded="false">' +
+      '<span class="or-no">' + esc(ordNo(row) || "Job") + '</span>' +
+      '<span class="or-main"><span class="or-subj">' + esc(row.subject || cat || "Request") + '</span>' +
+      '<span class="or-meta" style="display:block">' + esc(meta) + '</span></span>' +
+      '<span class="or-status">' + esc(statusLabel) + '</span>' +
+      '<span class="or-chev" aria-hidden="true">›</span></button>' +
+      '<div data-jb-detail="' + esc(row.id) + '" hidden style="padding:2px 0 14px">' +
+      (pay ? '<div class="note" style="font-weight:600">' + esc(pay) + "</div>" : "") +
+      '<div style="margin-top:6px">' + right + "</div>" +
+      instructions + files + "</div></div>";
   }
   /* The writer's change-request view (migration 013): rows come
      from change_requests_writer, which has NO final_price column
@@ -4529,6 +4559,8 @@ function init(C){
       jbLoadLists(session);
     });
   }
+  jbWireToggle($("jobsList"));
+  jbWireToggle($("myJobsList"));
   $("jobsList").addEventListener("click", function(e){
     var btn = e.target.closest ? e.target.closest("[data-claim]") : null;
     if (!btn || !JB.helperId) return;

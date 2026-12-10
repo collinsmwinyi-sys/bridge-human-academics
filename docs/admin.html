@@ -54,6 +54,12 @@ textarea{min-height:0;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px rgba(74,125,212,.22)}
 .fgrid{display:grid;gap:16px}
 .row-item{border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px;background:#fdfdff}
+.cl-row{border-top:1px solid #e5e7eb;padding:10px 0}
+.cl-head{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;width:100%;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:2px 0}
+.cl-head:hover{background:#f6f7fb}
+.cl-chev{color:var(--muted-fg);transition:transform .2s ease;flex:none}
+.cl-head[aria-expanded="true"] .cl-chev{transform:rotate(90deg)}
+.cl-detail{padding:4px 0 6px}
 .row-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .row-head b{font-size:14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;border-radius:999px;padding:11px 22px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;text-decoration:none;min-height:46px;transition:transform .15s,box-shadow .15s}
@@ -418,6 +424,34 @@ function status(msg, ok){
   var s = $("status"); s.textContent = msg; s.className = "status show " + (ok ? "ok" : "bad");
 }
 function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+/* Compact-list pattern (2026-12-10, Thomas's ruling for both
+   websites): list sections show ONE compact row per record —
+   a summary head — and the record's details open on click,
+   one at a time within the list (the same accordion the site
+   uses for client orders). clRow builds the row: pass the
+   list element, the head's summary element, and the detail
+   elements; actions live in the details, never in the head. */
+function clRow(list, headLeft, detailNodes){
+  var box = el("div", "cl-row");
+  var head = el("button", "cl-head");
+  head.type = "button";
+  head.setAttribute("aria-expanded", "false");
+  head.appendChild(headLeft);
+  head.appendChild(el("span", "cl-chev", "›"));
+  var detail = el("div", "cl-detail");
+  detail.hidden = true;
+  (detailNodes || []).forEach(function(n){ if (n) detail.appendChild(n); });
+  head.addEventListener("click", function(){
+    var opening = detail.hidden;
+    Array.prototype.forEach.call(list.querySelectorAll(".cl-detail"), function(d){ d.hidden = true; });
+    Array.prototype.forEach.call(list.querySelectorAll(".cl-head"), function(b){ b.setAttribute("aria-expanded", "false"); });
+    if (opening) { detail.hidden = false; head.setAttribute("aria-expanded", "true"); }
+  });
+  box.appendChild(head);
+  box.appendChild(detail);
+  list.appendChild(box);
+  return { box: box, head: head, detail: detail };
+}
 var fieldSeq = 0;
 function field(labelText, input){
   var wrap = el("div"), lab = el("label", "flabel", labelText);
@@ -1092,18 +1126,14 @@ function loadAdminChanges(){
       if (!rows.length) { list.innerHTML = '<p class="sub">No change requests yet.</p>'; return; }
       list.innerHTML = "";
       rows.forEach(function(c){
-        var box = document.createElement("div");
-        box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
         var title = document.createElement("div");
-        title.innerHTML = "";
         title.appendChild(el("b", null, (c.requests && c.requests.order_no ? "SH-" + c.requests.order_no + " — " : "") + ((c.requests && c.requests.subject) || "Order")));
         title.appendChild(document.createTextNode(" — " + c.status.replace(/_/g, " ")));
         var note = el("p", null, c.note || "");
         note.style.cssText = "white-space:pre-line;margin-top:4px";
-        box.appendChild(title); box.appendChild(note);
         var figures = el("p", "sub", "Expert quoted: " + chgMoney(c.writer_quote) +
           " · Expert pay: " + chgMoney(c.writer_pay) + " · Client price: " + chgMoney(c.final_price));
-        box.appendChild(figures);
+        var formRow = null;
         if (c.status === "quoted") {
           var row = document.createElement("div");
           row.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:6px";
@@ -1138,9 +1168,9 @@ function loadAdminChanges(){
           });
           row.appendChild(payF.wrap); row.appendChild(finF.wrap);
           row.appendChild(approve); row.appendChild(reject);
-          box.appendChild(row);
+          formRow = row;
         }
-        list.appendChild(box);
+        clRow(list, title, [note, figures, formRow]);
       });
     })
     .catch(function(){
@@ -1172,19 +1202,17 @@ function loadAdminCancellations(){
       if (!rows.length) { list.innerHTML = '<p class="sub">No cancellation requests waiting.</p>'; return; }
       list.innerHTML = "";
       rows.forEach(function(c){
-        var box = document.createElement("div");
-        box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
         var title = document.createElement("div");
         title.appendChild(el("b", null, (c.requests && c.requests.order_no ? "SH-" + c.requests.order_no + " — " : "") + ((c.requests && c.requests.subject) || "Order")));
         title.appendChild(document.createTextNode(" — cancellation requested"));
-        box.appendChild(title);
+        var detailNodes = [];
         var ref = el("p", "sub", "Order reference: " + c.request_id +
           (c.created_at ? " · Requested " + new Date(c.created_at).toLocaleDateString() : ""));
-        box.appendChild(ref);
+        detailNodes.push(ref);
         if (c.note) {
           var note = el("p", null, c.note);
           note.style.cssText = "white-space:pre-line;margin-top:4px";
-          box.appendChild(note);
+          detailNodes.push(note);
         }
         var row = document.createElement("div");
         row.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;margin-top:6px";
@@ -1211,8 +1239,8 @@ function loadAdminCancellations(){
             .catch(function(){ $("cancellationsMsg").textContent = "That didn't save — please try again."; });
         });
         row.appendChild(approve); row.appendChild(reject);
-        box.appendChild(row);
-        list.appendChild(box);
+        detailNodes.push(row);
+        clRow(list, title, detailNodes);
       });
     })
     .catch(function(){
@@ -1279,8 +1307,9 @@ function loadAdminPayouts(){
     };
     var byHelper = {};
     rows.forEach(function(r){
-      if (!byHelper[r.helper_id]) byHelper[r.helper_id] = { total: 0, jobs: 0, changes: 0 };
+      if (!byHelper[r.helper_id]) byHelper[r.helper_id] = { total: 0, jobs: 0, changes: 0, items: [] };
       byHelper[r.helper_id].total += Number(r.amount || 0);
+      byHelper[r.helper_id].items.push(r);
       if (r.kind === "change") byHelper[r.helper_id].changes++; else byHelper[r.helper_id].jobs++;
     });
     var ids = Object.keys(byHelper);
@@ -1290,16 +1319,19 @@ function loadAdminPayouts(){
     }
     ids.forEach(function(hid){
       var agg = byHelper[hid];
-      var box = document.createElement("div");
-      box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
       var title = document.createElement("div");
       title.appendChild(el("b", null, nameOf(hid)));
       title.appendChild(document.createTextNode(" — " + chgMoney(agg.total) + " waiting"));
-      box.appendChild(title);
+      var detailNodes = [];
       var parts = [];
       if (agg.jobs) parts.push(agg.jobs + (agg.jobs === 1 ? " accepted job" : " accepted jobs"));
       if (agg.changes) parts.push(agg.changes + (agg.changes === 1 ? " delivered change" : " delivered changes"));
-      box.appendChild(el("p", "sub", parts.join(" · ")));
+      detailNodes.push(el("p", "sub", parts.join(" · ")));
+      agg.items.forEach(function(r){
+        detailNodes.push(el("p", "sub", (r.subject || "Order") +
+          (r.kind === "change" ? " — delivered change" : " — accepted job") +
+          " · " + chgMoney(r.amount)));
+      });
       if (canRelease) {
         var btn = el("button", "btn btn-grad", "Release payout");
         btn.type = "button";
@@ -1324,9 +1356,9 @@ function loadAdminPayouts(){
               btn.textContent = "Release payout";
             });
         });
-        box.appendChild(btn);
+        detailNodes.push(btn);
       }
-      list.appendChild(box);
+      clRow(list, title, detailNodes);
     });
     if (!canRelease) {
       list.appendChild(el("p", "sub", "Only the owner or the manager can release payouts."));
@@ -1479,16 +1511,22 @@ $("btnScRefresh").addEventListener("click", function(){
    never a direct profile write from this panel. The function
    re-checks the caller server-side (owner: any role, including
    appointing a manager; manager: staff/admin only, and never
-   a manager's or the owner's row), then either assigns the
-   role to an existing account or CREATES the account (email +
-   role picked here) and emails the member their instructions
-   with a temporary password. Only when that email cannot be
-   sent does the function return the password here, shown once
-   as the manual hand-over fallback; the member must replace
-   it at first sign-in either way (must_change_password,
-   migration 024). Role changes and removal ride the same
-   function's set-role action (removal = role back to
-   'student'). The owner's row carries no controls for anyone;
+   a manager's or the owner's row). Adding by email treats an
+   EXISTING account exactly like a new one (owner's ruling,
+   2026-12-10): whether the account is created here or was
+   already on file, it ends up with the picked role, a NEW
+   temporary password (replacing whatever password it had)
+   and the welcome email with the sign-in instructions. Only
+   when that email cannot be sent does the function return
+   the password here, shown once as the manual hand-over
+   fallback; the member must replace it at first sign-in
+   either way (must_change_password, migration 024). Role
+   changes and removal ride the same function's set-role
+   action (removal = role back to 'student') and are gentler:
+   the member's password and flag are untouched, and the
+   member is sent an information-only email about the change
+   (no password in it) — the panel says whether that email
+   went out. The owner's row carries no controls for anyone;
    a manager's row carries controls only for the owner. */
 var TEAM = { members: [] };
 function teamMsg(t){ var m = $("teamMsg"); if (m) m.textContent = t || ""; }
@@ -1588,10 +1626,22 @@ function teamSetRole(m, role){
   if (!GATE.isOwner && role === "manager") { teamMsg("Only the owner can appoint a manager."); return; }
   teamTempPwHide();
   adminFunction("create-staff", { action: "set-role", user_id: m.id, role: role })
-    .then(function(){
-      teamMsg(role === "student"
+    .then(function(d){
+      var msg = role === "student"
         ? (m.email || "That person") + " is no longer on the team."
-        : (m.email || "That person") + " is now " + role + ".");
+        : (m.email || "That person") + " is now " + role + ".";
+      /* A real change is announced to the member by an
+         information-only email (no password involved — their
+         sign-in is unaffected). The panel says whether they
+         were told; a failed email leaves the change standing,
+         with no fallback to show, because there is no password
+         to hand over. */
+      if (d && d.role_changed) {
+        msg += d.email_sent
+          ? " They've been emailed about the change."
+          : " The change saved, but the email telling them couldn't be sent.";
+      }
+      teamMsg(msg);
       loadAdminTeam();
     })
     .catch(function(ex){ teamMsg(ex.message || "That didn't save — please try again."); });
@@ -1618,22 +1668,26 @@ function teamAdd(){
   teamMsg("Working…");
   adminFunction("create-staff", { action: "add", email: email, role: role })
     .then(function(d){
-      if (d && d.result === "created") {
-        if (d.email_sent) {
-          /* The main path: the instructions went to the member
-             by email — the password travelled only in that
-             email, so there is nothing to show here. */
-          teamMsg(email + " is now " + role + " — their account was created, and the sign-in instructions were emailed to them.");
-        } else {
-          /* Fallback: the account exists but the instructions
-             email could not be sent — the function returned
-             the temporary password this once, to hand over
-             manually. */
-          teamMsg(email + " is now " + role + " — their account was created, but the instructions email could not be sent. Hand them the temporary password below yourself.");
-          if (d.temporary_password) teamTempPwShow(email, d.temporary_password);
-        }
+      /* New and existing accounts land in the same place: the
+         role, a NEW temporary password and the welcome email.
+         Only the lead-in differs — a created account vs one
+         that was already on file (its old password no longer
+         works; the temporary one in the email replaces it). */
+      var lead = (d && d.result === "created")
+        ? email + " is now " + role + " — their account was created"
+        : email + " is now " + role + " — they already had an account, so a new temporary password was created for it";
+      if (d && d.email_sent) {
+        /* The main path: the instructions went to the member
+           by email — the password travelled only in that
+           email, so there is nothing to show here. */
+        teamMsg(lead + ", and the sign-in instructions were emailed to them.");
       } else {
-        teamMsg(email + " is now " + role + " — they already had an account, so the role was assigned to it. No new password was created.");
+        /* Fallback: the account is set up but the instructions
+           email could not be sent — the function returned
+           the temporary password this once, to hand over
+           manually. */
+        teamMsg(lead + ", but the instructions email could not be sent. Hand them the temporary password below yourself.");
+        if (d && d.temporary_password) teamTempPwShow(email, d.temporary_password);
       }
       $("teamEmail").value = "";
       loadAdminTeam();
@@ -1693,24 +1747,13 @@ function renderAdminWriters(){
   }
   WRITERS.pending.forEach(function(h){
     var p = h.profile_id ? byId[h.profile_id] : null;
-    var box = document.createElement("div");
-    box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
-    var head = document.createElement("div");
-    head.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between";
     var left = document.createElement("div");
     left.appendChild(el("b", null, writerName(h, p)));
     if (p && p.email) left.appendChild(document.createTextNode(" — " + p.email));
-    head.appendChild(left);
+    if (h.title) left.appendChild(document.createTextNode(" · " + h.title));
     var note = el("p", "gate-note", "");
     note.setAttribute("data-writer-note", h.id);
-    if (p) {
-      var btn = el("button", "btn btn-grad", "Approve expert");
-      btn.type = "button";
-      btn.setAttribute("data-writer-approve", h.id);
-      btn.addEventListener("click", function(){ writerApprove(h, p, btn, note); });
-      head.appendChild(btn);
-    }
-    box.appendChild(head);
+    var detailNodes = [];
     var bits = [];
     if (h.title) bits.push(h.title);
     if (h.specialties && h.specialties.length) bits.push("Specialties: " + h.specialties.join(", "));
@@ -1718,17 +1761,24 @@ function renderAdminWriters(){
     if (h.hourly_rate != null) bits.push("Rate: $" + Number(h.hourly_rate).toFixed(2) + "/hr");
     if (h.response_time) bits.push("Responds: " + h.response_time);
     if (h.created_at) bits.push("Applied: " + String(h.created_at).slice(0, 10));
-    if (bits.length) box.appendChild(el("p", "sub", bits.join(" · ")));
+    if (bits.length) detailNodes.push(el("p", "sub", bits.join(" · ")));
     if (h.bio) {
       var bio = el("p", null, h.bio);
       bio.style.cssText = "white-space:pre-line;margin-top:4px";
-      box.appendChild(bio);
+      detailNodes.push(bio);
     }
     if (!p) {
-      box.appendChild(el("p", "sub", "Account missing — this application has no StudyHuman account attached, so it can't be approved here."));
+      detailNodes.push(el("p", "sub", "Account missing — this application has no StudyHuman account attached, so it can't be approved here."));
     }
-    box.appendChild(note);
-    pend.appendChild(box);
+    if (p) {
+      var btn = el("button", "btn btn-grad", "Approve expert");
+      btn.type = "button";
+      btn.setAttribute("data-writer-approve", h.id);
+      btn.addEventListener("click", function(){ writerApprove(h, p, btn, note); });
+      detailNodes.push(btn);
+    }
+    detailNodes.push(note);
+    clRow(pend, left, detailNodes);
   });
   appr.innerHTML = "";
   if (!WRITERS.approved.length) {
@@ -1924,18 +1974,27 @@ function renderAdminExpertApps(){
     return;
   }
   EXPERT_APPS.pending.forEach(function(a){
-    var box = document.createElement("div");
-    box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
     var note = el("p", "gate-note", "");
     note.setAttribute("data-app-note", a.id);
-    var head = document.createElement("div");
-    head.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between";
     var left = document.createElement("div");
     left.appendChild(el("b", null, a.name || "Applicant"));
     if (a.email) left.appendChild(document.createTextNode(" — " + a.email));
-    head.appendChild(left);
+    if (a.level) left.appendChild(document.createTextNode(" · " + a.level));
+    var detailNodes = [];
+    var bits = [];
+    if (a.level) bits.push(a.level);
+    if (a.country) bits.push(a.country);
+    if (a.subjects) bits.push("Subjects: " + a.subjects);
+    if (a.preferred_services) bits.push("Services: " + a.preferred_services);
+    if (a.created_at) bits.push("Applied: " + String(a.created_at).slice(0, 10));
+    if (bits.length) detailNodes.push(el("p", "sub", bits.join(" · ")));
+    if (a.experience) {
+      var exp = el("p", null, a.experience);
+      exp.style.cssText = "white-space:pre-line;margin-top:4px";
+      detailNodes.push(exp);
+    }
     var actions = document.createElement("div");
-    actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+    actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:6px";
     var approve = el("button", "btn btn-grad", "Approve");
     approve.type = "button";
     approve.setAttribute("data-app-approve", a.id);
@@ -1945,22 +2004,9 @@ function renderAdminExpertApps(){
     reject.setAttribute("data-app-reject", a.id);
     reject.addEventListener("click", function(){ expertAppReject(a, reject, note); });
     actions.appendChild(approve); actions.appendChild(reject);
-    head.appendChild(actions);
-    box.appendChild(head);
-    var bits = [];
-    if (a.level) bits.push(a.level);
-    if (a.country) bits.push(a.country);
-    if (a.subjects) bits.push("Subjects: " + a.subjects);
-    if (a.preferred_services) bits.push("Services: " + a.preferred_services);
-    if (a.created_at) bits.push("Applied: " + String(a.created_at).slice(0, 10));
-    if (bits.length) box.appendChild(el("p", "sub", bits.join(" · ")));
-    if (a.experience) {
-      var exp = el("p", null, a.experience);
-      exp.style.cssText = "white-space:pre-line;margin-top:4px";
-      box.appendChild(exp);
-    }
-    box.appendChild(note);
-    list.appendChild(box);
+    detailNodes.push(actions);
+    detailNodes.push(note);
+    clRow(list, left, detailNodes);
   });
 }
 function expertAppApprove(a, btn, note){
