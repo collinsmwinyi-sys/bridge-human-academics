@@ -1465,7 +1465,7 @@ var EXPERT_APPS = { pending: [] };
 function loadAdminExpertApps(){
   var list = $("expertAppsList");
   if (!list || !GATE.session || !GATE.config) return;
-  adminRest("expert_applications?select=id,name,email,level,subjects,experience,country,hourly_rate,project_rate,preferred_services,status,profile_id,created_at&status=eq.pending&order=created_at.asc")
+  adminRest("expert_applications?select=id,name,email,level,subjects,experience,country,preferred_services,status,profile_id,created_at&status=eq.pending&order=created_at.asc")
     .then(function(rows){
       EXPERT_APPS.pending = Array.isArray(rows) ? rows : [];
       renderAdminExpertApps();
@@ -1509,8 +1509,6 @@ function renderAdminExpertApps(){
     var bits = [];
     if (a.level) bits.push(a.level);
     if (a.country) bits.push(a.country);
-    if (a.hourly_rate != null) bits.push("Hourly: $" + Number(a.hourly_rate));
-    if (a.project_rate != null) bits.push("Project: $" + Number(a.project_rate));
     if (a.subjects) bits.push("Subjects: " + a.subjects);
     if (a.preferred_services) bits.push("Services: " + a.preferred_services);
     if (a.created_at) bits.push("Applied: " + String(a.created_at).slice(0, 10));

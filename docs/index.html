@@ -892,9 +892,9 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
      The expert application page, and nothing else (Thomas,
      2026-12-10: the platforms are fully separate — the client
      showcase of example experts and the repeated survey band that
-     used to sit here are gone). Clients never reach this view:
-     signed-in clients are sent home and experts to their jobs
-     (see shPlatformRedirect). -->
+     used to sit here are gone). Only signed-out visitors reach
+     this view: signed-in clients and the team are sent home and
+     experts to their jobs (see shPlatformRedirect). -->
 <div class="view" id="view-helpers" data-view="helpers">
   <!-- JOIN AS A HELPER -->
   <section id="helperApply"><div class="wrap">
@@ -908,8 +908,6 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
           <div><label class="flabel" for="hp-email">Email</label><input id="hp-email" type="email" required autocomplete="email"></div>
           <div><label class="flabel" for="hp-country">Country</label><input id="hp-country" required autocomplete="country-name"></div>
           <div><label class="flabel" for="hp-edu">Highest education level</label><select id="hp-edu"></select></div>
-          <div><label class="flabel" for="hp-hourly">Hourly rate (USD)</label><input id="hp-hourly" type="number" min="0" placeholder="e.g. 25"></div>
-          <div><label class="flabel" for="hp-project">Project rate (optional)</label><input id="hp-project" type="number" min="0" placeholder="e.g. 150"></div>
         </div>
         <div style="margin-top:18px"><label class="flabel" for="hp-areas">Areas of expertise</label><input id="hp-areas" spellcheck="true" placeholder="e.g. Statistics, English Literature, Public Health"></div>
         <div style="margin-top:18px"><label class="flabel" for="hp-exp">Experience</label><textarea id="hp-exp" rows="4" spellcheck="true" placeholder="Briefly describe your writing, editing, analysis, or research experience."></textarea></div>
@@ -2066,7 +2064,10 @@ function init(C){
      expert_applications with the anon key — the database only
      accepts a fresh 'pending' row with no account attached; the
      team links it to the applicant's account and approves it from
-     the admin panel. */
+     the admin panel. No rates are collected (Thomas, 2026-12-10):
+     the platform sets expert pay per task, so the form never asks
+     and this insert never sends hourly/project rates — the
+     migration-023 columns stay in the table, unused. */
   function sbSubmitApplication(input){
     return fetch(SB.url + "/rest/v1/expert_applications", { method: "POST",
         headers: { "apikey": SB.anonKey, "Authorization": "Bearer " + SB.anonKey,
@@ -2075,8 +2076,6 @@ function init(C){
           level: input.level || null, subjects: input.subjects || null,
           experience: input.experience || null,
           country: input.country || null,
-          hourly_rate: input.hourlyRate != null ? input.hourlyRate : null,
-          project_rate: input.projectRate != null ? input.projectRate : null,
           preferred_services: input.preferredServices || null }) })
       .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return null; });
   }
@@ -4637,7 +4636,9 @@ function init(C){
      link, footer) is a public recruitment door and a team door,
      never a client or expert one. Signed-in clients and experts
      don't see it; signed-out visitors do (the application page is
-     where newcomers apply); the team keeps it for oversight. A
+     where newcomers apply); the team still sees the door, though
+     following it while signed in lands on their home — the form
+     itself is signed-out only (see shPlatformRedirect). A
      remembered account with no live session (CH.blocked) counts
      as a visitor here, like everywhere else. The no-backend
      local edition has no roles: signed-in hides the door. */
@@ -4669,12 +4670,15 @@ function init(C){
   }
   /* Platform routing: experts live on the jobs dashboard —
      any visit to #home (or the bare hash) or to the application
-     page sends them there; clients are sent home from the
-     application page (they never see expert pages). The targets
+     page sends them there. The application page is for
+     signed-out visitors ONLY (Thomas, 2026-12-10): every other
+     signed-in account — client, and now the team too — is sent
+     to its own home from #helpers; applications are reviewed
+     in the admin panel, not on the public page. The targets
      are routes the rules don't fire on, so this cannot loop:
-     experts land on #jobs (no rule), clients on #home (no rule).
-     The team is never redirected. In the no-backend edition a
-     signed-in account is simply sent home from #helpers. */
+     experts land on #jobs (no rule), everyone else on #home
+     (no rule). In the no-backend edition a signed-in account
+     is simply sent home from #helpers. */
   function shPlatformRedirect(){
     var cur = window.StudyHumanRouter ? window.StudyHumanRouter.current() : "home";
     if (!SB) {
@@ -4684,8 +4688,8 @@ function init(C){
     if (!shAccount() || CH.blocked || !CH.roleLoaded) return;
     if (CH.role === "helper") {
       if (cur === "home" || cur === "helpers") location.hash = "#jobs";
-    } else if (CH.role === "student") {
-      if (cur === "helpers") location.hash = "#home";
+    } else if (cur === "helpers") {
+      location.hash = "#home";
     }
   }
   window.addEventListener("hashchange", function(){ shPlatformRedirect(); });
@@ -5318,13 +5322,9 @@ function init(C){
      Submissions are on-site only; there is no email path. Without
      a backend configured the form keeps the not-open-yet message
      rather than pretending an application was stored somewhere. */
-  (function(){
-    var acct = shAccount();
-    if (acct) {
-      if (acct.name && !$("hp-name").value) $("hp-name").value = acct.name;
-      if (acct.email && !$("hp-email").value) $("hp-email").value = acct.email;
-    }
-  })();
+  /* No account prefill: the application page is for signed-out
+     visitors only — every signed-in account is redirected to its
+     own home before it can use this form (shPlatformRedirect). */
   $("hpForm").addEventListener("submit", function(e){
     e.preventDefault(); hideErr("hp-err");
     if (!$("hp-name").value.trim() || !validEmail($("hp-email").value) || !$("hp-country").value.trim())
@@ -5343,8 +5343,6 @@ function init(C){
       subjects: $("hp-areas").value.trim() || null,
       experience: $("hp-exp").value.trim() || null,
       country: $("hp-country").value.trim() || null,
-      hourlyRate: $("hp-hourly").value === "" ? null : Number($("hp-hourly").value),
-      projectRate: $("hp-project").value === "" ? null : Number($("hp-project").value),
       preferredServices: $("hp-services").value.trim() || null
     }).then(function(){
       $("hp-done").textContent = "✅ Application received — if you don't have a StudyHuman account yet, create one with this same email; once the team approves you, your account becomes an expert account.";
