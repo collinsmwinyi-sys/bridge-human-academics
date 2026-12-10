@@ -150,7 +150,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
   <div class="card" id="blockedCard" hidden>
     <h2 id="blockedTitle">This panel is for the StudyHuman team</h2>
     <p class="sub" id="blockedText">You're signed in, but this account isn't the owner, the manager or a staff member, so the control panel stays closed and no data is shown. If you help run StudyHuman, ask the owner to add you to the team (Team section of this panel). Otherwise, please sign out.</p>
-    <div style="margin-top:14px"><button class="btn btn-outline" id="btnBlockedSignOut" type="button">Sign out</button></div>
+    <div style="margin-top:14px"><a class="btn btn-grad" id="blockedPwLink" href="index.html#login" hidden>Go to the website sign-in</a> <button class="btn btn-outline" id="btnBlockedSignOut" type="button">Sign out</button></div>
   </div>
 
   <div class="card" id="loaderCard" hidden>
@@ -757,6 +757,7 @@ function lockPanel(){
      standard team-only wording for the next sign-in. */
   $("blockedTitle").textContent = "This panel is for the StudyHuman team";
   $("blockedText").textContent = "You're signed in, but this account isn't the owner, the manager or a staff member, so the control panel stays closed and no data is shown. If you help run StudyHuman, ask the owner to add you to the team (Team section of this panel). Otherwise, please sign out.";
+  $("blockedPwLink").hidden = true;
   $("gateCard").hidden = false;
   $("blockedCard").hidden = true;
   $("loaderCard").hidden = true;
@@ -847,12 +848,19 @@ function unlockPanel(session){
     GATE.mustChange = !!(profile && profile.must_change_password);
     if (role !== "admin" && role !== "staff" && role !== "manager") { showTeamBlocked(); return; }
     if (GATE.mustChange) {
-      /* Created with a temporary password: the
-         member sets their OWN password on the website first
-         (the site forces it before anything else) — until
-         then this panel stays closed, like for non-team. */
+      /* Created with a temporary password: setting their OWN
+         password is the first step of the backend sign-in
+         (the website's set-password screen owns that step —
+         the panel keeps its own session slot, so the member
+         signs in there with the temporary password, is forced
+         to set their own, and the site then sends team
+         accounts back to this panel). Until then this panel
+         stays closed, like for non-team. The notice links
+         straight to the website sign-in so the path is one
+         click, not a dead end. */
       $("blockedTitle").textContent = "Set your own password first";
-      $("blockedText").textContent = "Your account was created for you with a temporary password. Sign in on the StudyHuman website — you'll be asked to set your own password before anything else — then come back to this panel.";
+      $("blockedText").textContent = "Your account was created for you with a temporary password. As part of your backend sign-in, set your own password first: sign in on the StudyHuman website with the temporary password — you'll be asked to set your own password before anything else — then come back to this panel and sign in with your new password.";
+      $("blockedPwLink").hidden = false;
       showTeamBlocked();
       return;
     }
