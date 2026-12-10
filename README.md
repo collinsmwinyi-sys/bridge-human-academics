@@ -128,3 +128,4 @@ affiliations. Homepage helper cards are labelled example profiles, and
 the "What you can expect" section states service commitments instead of
 quotes. Real numbers and testimonials may be published only once they
 are collected from real users (see FOLLOW_UP.md).
+
