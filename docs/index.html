@@ -1902,6 +1902,13 @@ function init(C){
     ? { url: String(C.supabase.url).replace(/\/+$/, ""), anonKey: String(C.supabase.anonKey) }
     : null;
   var SB_SESSION_KEY = "studyhuman_supabase_session_v1";
+  /* The Control Panel's own session slot (admin.html's
+     ADMIN_SESSION_KEY): the panel and this site keep separate
+     slots for the same account, and signing out here clears
+     the panel's slot too (see shSignOut), so an account is
+     never left signed in to the backend. Must match
+     admin.html exactly. */
+  var ADMIN_SESSION_KEY = "studyhuman_admin_session_v1";
   /* Form service labels → service_categories names (migrations 001
      and 006) — the same map as src/lib/data.ts. The static form's
      labels already are the category names, so unmapped labels pass
@@ -4819,6 +4826,12 @@ function init(C){
       fetch(SB.url + "/auth/v1/logout", { method: "POST", headers: sbHeaders(stored) }).catch(function(){});
       try { localStorage.removeItem(SB_SESSION_KEY); } catch (e) {}
     }
+    /* The Control Panel keeps its OWN session slot for the
+       same account (ADMIN_SESSION_KEY above). Signing out
+       anywhere signs the account out of the backend too
+       (Thomas, 2026-12-10) — otherwise the panel would stay
+       signed in after a website sign-out. */
+    try { localStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) {}
     shSetAccount(null);
     /* Signing out returns to the homepage view. showView lives in the
        router script above — go through the exposed router (a bare
