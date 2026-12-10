@@ -100,6 +100,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
 /* admin sign-in gate */
 .authbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:18px}
 .authbar[hidden]{display:none!important}
+#panelHeader[hidden]{display:none!important}
 .authbar .who{color:#dbe2f2;font-size:14px}
 .authbar .who b{color:#fff}
 .gate-err{display:none;background:var(--danger-bg);border:1px solid rgba(179,38,30,.3);color:#7a1710;border-radius:14px;padding:12px 14px;font-size:14px;margin-bottom:16px}
@@ -121,7 +122,14 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
 </head>
 <body>
 
-<header class="top"><div class="wrap">
+<!-- The header — what this panel is, the content.json
+     explainer, the signed-in identity — is panel content: it
+     stays hidden until a team session exists, so a signed-out
+     visitor sees ONLY the sign-in card below (Thomas,
+     2026-12-10: "you are seeing content and you are not
+     logged in"). lockPanel / showTeamBlocked / unlockPanel own
+     its visibility, like the other panel states. -->
+<header class="top" id="panelHeader" hidden><div class="wrap">
   <span class="badge">StudyHuman Control Panel</span>
   <h1 style="margin-top:14px">Edit your website — no code needed</h1>
   <p>Everything on the StudyHuman homepage — text, prices, services, experts, FAQs — comes from one file: <b style="color:#fff">content.json</b>. Edit it here in plain forms, preview your changes, then publish in three steps.</p>
@@ -683,6 +691,13 @@ $("filePick").addEventListener("change", function(){
    never the password. */
 var ADMIN_SESSION_KEY = "studyhuman_admin_session_v1";
 var ADMIN_BACKEND_KEY = "studyhuman_admin_backend_v1";
+/* The website's own storage keys (index.html's SB_SESSION_KEY
+   and ACCOUNT_KEY). The panel and the website keep SEPARATE
+   session slots for the same account; the panel's sign-out
+   clears the website's slot too (see the sign-out handler),
+   so these literals must match index.html exactly. */
+var SITE_SESSION_KEY = "studyhuman_supabase_session_v1";
+var SITE_ACCOUNT_KEY = "studyhuman_account_v1";
 var GATE = { config: null, contentData: null, session: null, role: null, isOwner: false, isManager: false, mustChange: false };
 
 function gateErr(msg){
@@ -781,6 +796,7 @@ function lockPanel(){
   $("editor").hidden = true;
   $("dock").hidden = true;
   $("authBar").hidden = true;
+  $("panelHeader").hidden = true;
   $("btnDownload").disabled = true;
   gateErr("");
   var pw = $("gatePassword"); if (pw) pw.value = "";
@@ -915,6 +931,7 @@ function showTeamBlocked(){
   $("editor").hidden = true;
   $("dock").hidden = true;
   $("authBar").hidden = false;
+  $("panelHeader").hidden = false;
   $("blockedCard").hidden = false;
 }
 function unlockPanel(session){
@@ -926,6 +943,7 @@ function unlockPanel(session){
   $("gateCard").hidden = true;
   $("blockedCard").hidden = true;
   $("authBar").hidden = false;
+  $("panelHeader").hidden = false;
   var who = $("authIdentity");
   who.textContent = "";
   who.appendChild(document.createTextNode("Signed in as "));
@@ -2010,9 +2028,29 @@ $("btnSignOut").addEventListener("click", function(){
       headers: { "apikey": GATE.config.anonKey, "Authorization": "Bearer " + s.accessToken, "Content-Type": "application/json" }
     }).catch(function(){});
   }
+  /* The panel and the website keep SEPARATE session slots for
+     the same account, so signing out must end BOTH. If the
+     website session survives, the website's team redirect
+     sends the still-signed-in account straight back to this
+     panel's sign-in form — sign-out lands right back here
+     (Thomas, 2026-12-10: "Signout should not take you here").
+     Revoke the website session's token too when one is
+     stored, then clear its slot and its account record,
+     mirroring the website's own sign-out. */
+  var site = null;
+  try { site = JSON.parse(localStorage.getItem(SITE_SESSION_KEY) || "null"); } catch (e) {}
+  if (site && site.accessToken && GATE.config) {
+    fetch(GATE.config.url + "/auth/v1/logout", { method: "POST",
+      headers: { "apikey": GATE.config.anonKey, "Authorization": "Bearer " + site.accessToken, "Content-Type": "application/json" }
+    }).catch(function(){});
+  }
+  try { localStorage.removeItem(SITE_SESSION_KEY); } catch (e) {}
+  try { localStorage.removeItem(SITE_ACCOUNT_KEY); } catch (e) {}
   clearAdminSession();
   lockPanel();
-  /* Signing out of the Control Panel returns to the site homepage. */
+  /* Signing out of the Control Panel returns to the site
+     homepage — now genuinely signed out, so the homepage is
+     the signed-out sales page, not another sign-in form. */
   window.location.href = "index.html";
 });
 /* Init: fail closed — the gate shows first, and the panel unlocks
