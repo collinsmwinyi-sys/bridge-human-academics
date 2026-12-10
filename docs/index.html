@@ -2704,18 +2704,26 @@ function init(C){
     if (name) return name.split(/\s+/)[0];
     return "";
   }
+  function chIsTeamRole(){
+    return CH.role === "manager" || CH.role === "admin" || CH.role === "staff";
+  }
   function chIsClientHome(){
-    /* The personal home belongs to clients (and the team): that
-       is where your orders live (Thomas, 2026-12-10: "Home should
-       be different once you login. That's where you see your
-       orders."). Experts are NOT clients here — once their role
-       is known they never get this home; their platform is the
-       jobs dashboard (see shPlatformRedirect). The sales homepage
-       is for visitors who have not signed in. A remembered
-       account with no live session behind it (CH.blocked) still
-       counts as signed out. */
+    /* The personal home belongs to clients: that is where
+       your orders live (Thomas, 2026-12-10: "Home should be
+       different once you login. That's where you see your
+       orders."). Experts are NOT clients here — once their
+       role is known they never get this home; their platform
+       is the jobs dashboard (see shPlatformRedirect). The
+       TEAM is not here either: employees log in to the
+       BACKEND (Thomas, 2026-12-10), so once a manager, admin
+       or staff role is known the account is sent to the admin
+       panel instead (see shTeamBackendRedirect) and never
+       gets this home. The sales homepage is for visitors who
+       have not signed in. A remembered account with no live
+       session behind it (CH.blocked) still counts as signed
+       out. */
     if (!shAccount() || CH.blocked) return false;
-    if (CH.roleLoaded && CH.role === "helper") return false;
+    if (CH.roleLoaded && (CH.role === "helper" || chIsTeamRole())) return false;
     return true;
   }
   function chApply(){
@@ -2725,8 +2733,12 @@ function init(C){
     home.hidden = !show;
     /* For a signed-in expert BOTH home blocks stay hidden: the
        client home is not theirs and neither is the sales page —
-       they are on their way to the jobs dashboard instead. */
-    sales.hidden = show || (typeof shIsExpert === "function" && shIsExpert());
+       they are on their way to the jobs dashboard instead. The
+       same goes for a signed-in team account once its role is
+       known: it is on its way to the admin panel, so neither
+       home shows while the redirect lands. */
+    sales.hidden = show || (typeof shIsExpert === "function" && shIsExpert()) ||
+      (CH.roleLoaded && chIsTeamRole() && !!shAccount() && !CH.blocked);
     if (typeof shApplyJobsLink === "function") shApplyJobsLink();
     if (typeof shApplyExpertsLink === "function") shApplyExpertsLink();
     if (typeof shApplyExpertChrome === "function") shApplyExpertChrome();
@@ -2739,6 +2751,7 @@ function init(C){
     }
     if (typeof shPlatformRedirect === "function") shPlatformRedirect();
     if (typeof shEnforcePasswordChange === "function") shEnforcePasswordChange();
+    if (typeof shTeamBackendRedirect === "function") shTeamBackendRedirect();
   }
   function chLoadRole(){
     var session = SB ? sbStoredSession() : null;
@@ -4722,7 +4735,30 @@ function init(C){
       location.hash = "#set-password";
     }
   }
-  window.addEventListener("hashchange", function(){ shPlatformRedirect(); shEnforcePasswordChange(); });
+  /* Team members log in to the BACKEND (Thomas, 2026-12-10:
+     "employees should login to the backend"): a signed-in
+     manager, admin or staff account never stays on the public
+     site — the moment its role is known it is sent straight
+     to the admin panel, which is the team's sign-in home. The
+     forced password change still comes FIRST: while the
+     must_change_password flag stands, shEnforcePasswordChange
+     owns the account (the set-password screen is part of the
+     backend sign-in), and only once the member has set their
+     own password does this redirect take them to the panel.
+     Experts and clients are untouched, and admin.html is a
+     separate page, so the redirect cannot loop. The path is
+     relative, matching the footer Admin link. */
+  function shIsTeamAccount(){
+    return !!(SB && !window.__shRecovery && !CH.blocked && CH.roleLoaded &&
+      (CH.role === "manager" || CH.role === "admin" || CH.role === "staff") &&
+      shAccount() && sbStoredSession());
+  }
+  function shTeamBackendRedirect(){
+    if (!shIsTeamAccount()) return;
+    if (shPasswordChangeRequired()) return; /* the password gate stays first */
+    location.replace("admin.html");
+  }
+  window.addEventListener("hashchange", function(){ shPlatformRedirect(); shEnforcePasswordChange(); shTeamBackendRedirect(); });
   function shRenderAuth(){
     var acct = shAccount();
     Array.prototype.forEach.call(document.querySelectorAll(".auth-out"), function(el){ el.hidden = !!acct; });
@@ -4803,20 +4839,30 @@ function init(C){
     shSignIn(email, pw).then(function(){
       $("li-done").textContent = "Welcome back — you are logged in.";
       /* Experts land on their own platform (the jobs dashboard);
-         everyone else goes to the request form as before. The
-         role is read fresh here so the landing is decided in one
-         step, not by a later redirect. An owner-created account
-         still carrying its temporary password (migration 024)
-         lands on the set-password screen before anything else. */
+         team members land on the BACKEND — the admin panel is
+         their sign-in home (Thomas, 2026-12-10); everyone else
+         goes to the request form as before. The role is read
+         fresh here so the landing is decided in one step, not
+         by a later redirect. An owner-created account still
+         carrying its temporary password (migration 024) lands
+         on the set-password screen before anything else —
+         including before the backend redirect. */
       var session = SB ? sbStoredSession() : null;
       if (!session) { location.hash = "#request"; return; }
       jbFetch("profiles?select=role,must_change_password&id=eq." + encodeURIComponent(session.userId), session)
         .then(function(rows){
+          var lr = rows && rows[0] && rows[0].role;
+          CH.role = (lr === "helper" || lr === "admin" || lr === "staff" || lr === "manager" || lr === "student") ? lr : null;
           if (rows && rows[0] && rows[0].must_change_password) {
             CH.mustChange = true; CH.roleLoaded = true; CH.roleUser = session.userId;
             var intro = $("sp-intro");
             if (intro) intro.textContent = "Your account was created for you with a temporary password. Set your own password to continue.";
             location.hash = "#set-password";
+            return;
+          }
+          if (CH.role === "manager" || CH.role === "admin" || CH.role === "staff") {
+            CH.roleLoaded = true; CH.roleUser = session.userId;
+            location.replace("admin.html");
             return;
           }
           location.hash = (rows && rows[0] && rows[0].role === "helper") ? "#jobs" : "#request";
