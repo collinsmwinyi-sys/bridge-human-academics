@@ -2104,7 +2104,11 @@ function init(C){
           "Content-Type": "application/json", "Prefer": "return=minimal" },
         body: JSON.stringify({ name: input.name, email: input.email,
           level: input.level || null, subjects: input.subjects || null,
-          experience: input.experience || null }) })
+          experience: input.experience || null,
+          country: input.country || null,
+          hourly_rate: input.hourlyRate != null ? input.hourlyRate : null,
+          project_rate: input.projectRate != null ? input.projectRate : null,
+          preferred_services: input.preferredServices || null }) })
       .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return null; });
   }
 
@@ -5245,7 +5249,11 @@ function init(C){
       name: $("hp-name").value.trim(), email: $("hp-email").value.trim(),
       level: $("hp-edu").value || null,
       subjects: $("hp-areas").value.trim() || null,
-      experience: $("hp-exp").value.trim() || null
+      experience: $("hp-exp").value.trim() || null,
+      country: $("hp-country").value.trim() || null,
+      hourlyRate: $("hp-hourly").value === "" ? null : Number($("hp-hourly").value),
+      projectRate: $("hp-project").value === "" ? null : Number($("hp-project").value),
+      preferredServices: $("hp-services").value.trim() || null
     }).then(function(){
       $("hp-done").textContent = "✅ Application received — if you don't have a StudyHuman account yet, create one with this same email; once the team approves you, your account becomes an expert account.";
     }).catch(function(){
