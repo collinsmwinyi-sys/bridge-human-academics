@@ -1295,7 +1295,7 @@ function MyRequests() {
       return `Paid $${r.paidAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     if (r.finalPrice != null) return `$${r.finalPrice.toLocaleString("en-US")}`;
     if (r.estimatedMin != null) return `$${r.estimatedMin.toLocaleString("en-US")}`;
-    return "Confirmed before work begins";
+    return "Price to be confirmed";
   };
 
   /* "Needs your action": orders awaiting the client — delivered
@@ -1722,7 +1722,7 @@ function JobsPanel() {
   const estimate = (j: JobRecord) => {
     if (j.finalPrice != null) return `$${j.finalPrice.toLocaleString("en-US")}`;
     if (j.estimatedMin != null) return `$${j.estimatedMin.toLocaleString("en-US")}`;
-    return "Confirmed before work begins";
+    return "Price to be confirmed";
   };
   /* The writer's pay: 30% of the order — the amount the client
      actually paid. The job_board view (migration 009) provides
