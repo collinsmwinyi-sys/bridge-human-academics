@@ -2333,7 +2333,7 @@ function init(C){
     if (paid != null) return "Paid $" + Number(paid).toFixed(2);
     if (row.final_price != null) return money(Number(row.final_price));
     if (row.estimated_min_price != null) return money(Number(row.estimated_min_price));
-    return "Confirmed before work begins";
+    return "Price to be confirmed";
   }
   function moRowHtml(row, paid){
     var cat = row.service_categories && row.service_categories.name;
@@ -3910,7 +3910,7 @@ function init(C){
   function jbEstimate(job){
     if (job.final_price != null) return money(Number(job.final_price));
     if (job.estimated_min_price != null) return money(Number(job.estimated_min_price));
-    return "Confirmed before work begins";
+    return "Price to be confirmed";
   }
   /* The writer's pay: 30% of the order — the amount the client
      actually paid. The job_board view (migration 009) provides
