@@ -616,7 +616,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
       <a href="#home" data-nav="home">Home</a>
       <a href="#helpers" data-nav="helpers">Experts</a>
       <a href="#writing" data-nav="writing">AI Check &amp; Humanizing</a>
-      <a href="#jobs" data-nav="jobs" class="auth-in" hidden>Jobs</a>
+      <a href="#jobs" data-nav="jobs" class="auth-in jobs-link" hidden>Jobs</a>
     </nav>
     <div class="header-cta">
       <a class="btn btn-ghost auth-out" href="#login">Log in</a>
@@ -631,7 +631,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
     <a href="#home" data-nav="home">Home</a>
     <a href="#helpers" data-nav="helpers">Experts</a>
     <a href="#writing" data-nav="writing">AI Check &amp; Humanizing</a>
-    <a href="#jobs" data-nav="jobs" class="auth-in" hidden>Jobs</a>
+    <a href="#jobs" data-nav="jobs" class="auth-in jobs-link" hidden>Jobs</a>
     <a href="#request" data-nav="request">Request Help</a>
     <div class="mobile-auth auth-out">
       <a class="btn btn-outline" href="#login">Log in</a>
@@ -2659,8 +2659,14 @@ function init(C){
     return "";
   }
   function chIsClientHome(){
+    /* Any signed-in account gets the personal home, whatever its
+       role — that is where your orders live (Thomas, 2026-12-10:
+       "Home should be different once you login. That's where you
+       see your orders."). The sales homepage is for visitors who
+       have not signed in. A remembered account with no live session
+       behind it (CH.blocked) still counts as signed out. */
     if (!shAccount() || CH.blocked) return false;
-    return CH.role !== "helper" && CH.role !== "admin" && CH.role !== "staff";
+    return true;
   }
   function chApply(){
     var home = $("clientHome"), sales = $("homeSales");
@@ -2668,6 +2674,7 @@ function init(C){
     var show = chIsClientHome();
     home.hidden = !show;
     sales.hidden = show;
+    if (typeof shApplyJobsLink === "function") shApplyJobsLink();
     if (show) {
       var first = chFirstName(shAccount());
       var g = $("ch-greeting");
@@ -4350,7 +4357,16 @@ function init(C){
       jbFetch("helpers?select=id,display_name,is_verified&profile_id=eq." + encodeURIComponent(session.userId), session).catch(function(){ return []; })
     ]).then(function(res){
       var profile = res[0] && res[0][0], helper = res[1] && res[1][0];
-      if (!profile || profile.role !== "helper" || !helper || !helper.is_verified) { JB.helperId = null; jbShowMain(false); return; }
+      if (profile && profile.role !== "helper") {
+        /* Signed in but not an expert: this area is experts-only, so
+           a client (or a team account, whose place is the admin
+           panel) is sent home instead of landing on the notice
+           (Thomas, 2026-12-10: "clients should not see this"). */
+        JB.helperId = null; jbShowMain(false);
+        if (window.StudyHumanRouter && window.StudyHumanRouter.current() === "jobs") location.hash = "#home";
+        return;
+      }
+      if (!profile || !helper || !helper.is_verified) { JB.helperId = null; jbShowMain(false); return; }
       JB.helperId = helper.id; JB.helperName = helper.display_name || "";
       jbShowMain(true);
       jbLoadLists(session);
@@ -4529,6 +4545,21 @@ function init(C){
     try { var a = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null"); if (a && a.email) return a; } catch (e) {}
     return null;
   }
+  /* The Jobs link belongs to experts only (Thomas, 2026-12-10:
+     clients should not see the jobs area at all). With a backend
+     configured it follows the account's profile role — visible once
+     the role reads "helper"; the no-backend local edition keeps the
+     signed-in behaviour. Called again from chApply once the role
+     fetch lands. */
+  function shApplyJobsLink(){
+    var show;
+    if (!SB) show = !!shAccount();
+    else {
+      var session = sbStoredSession();
+      show = !!(shAccount() && session && CH.roleLoaded && CH.role === "helper");
+    }
+    Array.prototype.forEach.call(document.querySelectorAll(".jobs-link"), function(el){ el.hidden = !show; });
+  }
   function shRenderAuth(){
     var acct = shAccount();
     Array.prototype.forEach.call(document.querySelectorAll(".auth-out"), function(el){ el.hidden = !!acct; });
@@ -4537,6 +4568,7 @@ function init(C){
       var label = acct.name || acct.email;
       Array.prototype.forEach.call(document.querySelectorAll(".auth-user-label"), function(el){ el.textContent = label; });
     }
+    shApplyJobsLink();
     /* The signed-in client home follows the account: a fresh
        sign-in (or sign-out) re-decides it, and the role fetch
        refines it once the profile is read. */
