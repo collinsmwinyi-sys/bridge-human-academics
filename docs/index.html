@@ -1203,7 +1203,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
     <div class="sec-head" style="margin-left:auto;margin-right:auto;text-align:center">
       <p class="eyebrow">Almost done</p>
       <h2>Set a new password</h2>
-      <p>Choose a new password for your StudyHuman account.</p>
+      <p id="sp-intro">Choose a new password for your StudyHuman account.</p>
     </div>
     <div class="card">
       <div class="err" id="sp-err" role="alert"></div>
@@ -2698,7 +2698,7 @@ function init(C){
      signed-out admin see the client home. They keep the sales
      homepage until they sign in again; a client in the same
      state loses nothing, for the same reason. */
-  var CH = { role: null, roleLoaded: false, roleUser: null, blocked: false };
+  var CH = { role: null, roleLoaded: false, roleUser: null, blocked: false, mustChange: false };
   function chFirstName(acct){
     var name = acct && acct.name ? String(acct.name).trim() : "";
     if (name) return name.split(/\s+/)[0];
@@ -2738,6 +2738,7 @@ function init(C){
       chRenderStats();
     }
     if (typeof shPlatformRedirect === "function") shPlatformRedirect();
+    if (typeof shEnforcePasswordChange === "function") shEnforcePasswordChange();
   }
   function chLoadRole(){
     var session = SB ? sbStoredSession() : null;
@@ -2747,19 +2748,24 @@ function init(C){
          section comment). The no-backend local edition has no
          sessions at all, so its accounts are never blocked. */
       CH.blocked = !!SB;
-      CH.role = null; CH.roleLoaded = true; CH.roleUser = null;
+      CH.role = null; CH.roleLoaded = true; CH.roleUser = null; CH.mustChange = false;
       chApply(); return;
     }
     if (CH.roleLoaded && CH.roleUser === session.userId) { chApply(); return; }
-    jbFetch("profiles?select=role&id=eq." + encodeURIComponent(session.userId), session)
+    jbFetch("profiles?select=role,must_change_password&id=eq." + encodeURIComponent(session.userId), session)
       .then(function(rows){
         var r = rows && rows[0] && rows[0].role;
         CH.blocked = false;
-        CH.role = (r === "helper" || r === "admin" || r === "staff" || r === "student") ? r : null;
+        CH.role = (r === "helper" || r === "admin" || r === "staff" || r === "manager" || r === "student") ? r : null;
+        /* Owner-created team accounts (migration 024) carry a
+           temporary password the owner handed over: the flag
+           forces a password change before anything else (see
+           shEnforcePasswordChange). */
+        CH.mustChange = !!(rows && rows[0] && rows[0].must_change_password);
         CH.roleLoaded = true; CH.roleUser = session.userId;
         chApply();
       })
-      .catch(function(){ CH.blocked = false; CH.role = null; CH.roleLoaded = true; CH.roleUser = session.userId; chApply(); });
+      .catch(function(){ CH.blocked = false; CH.role = null; CH.mustChange = false; CH.roleLoaded = true; CH.roleUser = session.userId; chApply(); });
   }
   /* The "Needs your action" strip: orders awaiting the client.
      Delivered work waiting for review (effective status
@@ -4424,10 +4430,11 @@ function init(C){
         if (window.StudyHumanRouter && window.StudyHumanRouter.current() === "jobs") location.hash = "#home";
         return;
       }
-      if (profile && (profile.role === "admin" || profile.role === "staff") && !(helper && helper.is_verified)) {
-        /* The team (admin and support) see the jobs board too
-           (Thomas, 2026-12-10) — as oversight: the waiting jobs,
-           without an expert's personal cards or claim buttons. */
+      if (profile && (profile.role === "admin" || profile.role === "staff" || profile.role === "manager") && !(helper && helper.is_verified)) {
+        /* The team (admin, manager and support) see the jobs
+           board too (Thomas, 2026-12-10) — as oversight: the
+           waiting jobs, without an expert's personal cards or
+           claim buttons. */
         JB.helperId = null; JB.staffView = true;
         jbShowMain(true);
         $("myJobsCard").hidden = true;
@@ -4627,7 +4634,7 @@ function init(C){
     else {
       var session = sbStoredSession();
       show = !!(shAccount() && session && CH.roleLoaded &&
-        (CH.role === "helper" || CH.role === "admin" || CH.role === "staff"));
+        (CH.role === "helper" || CH.role === "admin" || CH.role === "staff" || CH.role === "manager"));
     }
     Array.prototype.forEach.call(document.querySelectorAll(".jobs-link"), function(el){ el.hidden = !show; });
   }
@@ -4647,7 +4654,7 @@ function init(C){
     if (!SB) show = !shAccount();
     else if (!shAccount() || CH.blocked) show = true;
     else if (!CH.roleLoaded) show = false;
-    else show = (CH.role === "admin" || CH.role === "staff");
+    else show = (CH.role === "admin" || CH.role === "staff" || CH.role === "manager");
     Array.prototype.forEach.call(document.querySelectorAll(".experts-link"), function(el){ el.hidden = !show; });
   }
   /* Is the signed-in account a working expert? Needs the live
@@ -4692,7 +4699,30 @@ function init(C){
       location.hash = "#home";
     }
   }
-  window.addEventListener("hashchange", function(){ shPlatformRedirect(); });
+  /* Forced first-sign-in password change (migration 024): an
+     account the owner created carries a temporary password and
+     the must_change_password flag. Until the flag clears, the
+     ONLY page is the set-password screen — every other route
+     bounces back here, and the set-password form (which also
+     serves the email-recovery flow) clears the flag through
+     the clear_my_password_change_flag RPC once the Auth API
+     accepts the new password. The recovery landing is exempt:
+     those visitors are setting a password already, and they
+     have no account record or profile flag in play. */
+  function shPasswordChangeRequired(){
+    return !!(SB && !window.__shRecovery && CH.mustChange &&
+      shAccount() && sbStoredSession());
+  }
+  function shEnforcePasswordChange(){
+    if (!shPasswordChangeRequired()) return;
+    var cur = window.StudyHumanRouter ? window.StudyHumanRouter.current() : "home";
+    if (cur !== "set-password") {
+      var intro = $("sp-intro");
+      if (intro) intro.textContent = "Your account was created for you with a temporary password. Set your own password to continue.";
+      location.hash = "#set-password";
+    }
+  }
+  window.addEventListener("hashchange", function(){ shPlatformRedirect(); shEnforcePasswordChange(); });
   function shRenderAuth(){
     var acct = shAccount();
     Array.prototype.forEach.call(document.querySelectorAll(".auth-out"), function(el){ el.hidden = !!acct; });
@@ -4775,11 +4805,20 @@ function init(C){
       /* Experts land on their own platform (the jobs dashboard);
          everyone else goes to the request form as before. The
          role is read fresh here so the landing is decided in one
-         step, not by a later redirect. */
+         step, not by a later redirect. An owner-created account
+         still carrying its temporary password (migration 024)
+         lands on the set-password screen before anything else. */
       var session = SB ? sbStoredSession() : null;
       if (!session) { location.hash = "#request"; return; }
-      jbFetch("profiles?select=role&id=eq." + encodeURIComponent(session.userId), session)
+      jbFetch("profiles?select=role,must_change_password&id=eq." + encodeURIComponent(session.userId), session)
         .then(function(rows){
+          if (rows && rows[0] && rows[0].must_change_password) {
+            CH.mustChange = true; CH.roleLoaded = true; CH.roleUser = session.userId;
+            var intro = $("sp-intro");
+            if (intro) intro.textContent = "Your account was created for you with a temporary password. Set your own password to continue.";
+            location.hash = "#set-password";
+            return;
+          }
           location.hash = (rows && rows[0] && rows[0].role === "helper") ? "#jobs" : "#request";
         })
         .catch(function(){ location.hash = "#request"; });
@@ -4802,7 +4841,7 @@ function init(C){
       }
     }).catch(function(ex){ showErr("rg-err", ex.message || "Could not create your account — please try again."); });
   });
-  /* ---------- password reset (self-service) ----------
+  /* ---------- password reset (self-service) + forced change ----------
      "Forgot your password?" asks Supabase Auth to email a recovery
      link (POST /auth/v1/recover). The link returns the visitor to
      the site root with the recovery session in the URL fragment;
@@ -4810,7 +4849,16 @@ function init(C){
      stashes the tokens on window.__shRecovery and lands on the
      set-password view. Saving PUTs the new password to
      /auth/v1/user with the recovery token, then stores the session
-     exactly like a normal log-in. */
+     exactly like a normal log-in.
+     The same form serves the FORCED change (migration 024): an
+     owner-created team account signs in with its temporary
+     password and is routed here by shEnforcePasswordChange. Then
+     there is no recovery stash — the live session's own token
+     authorises the PUT — and once the password is saved the
+     must_change_password flag is cleared through the
+     clear_my_password_change_flag RPC (the only path the
+     database accepts for moving that flag) before the member
+     continues to their normal home. */
   var resetForm = $("resetForm");
   if (resetForm) resetForm.addEventListener("submit", function(e){
     e.preventDefault(); hideErr("rs-err");
@@ -4837,7 +4885,9 @@ function init(C){
   if (setPasswordForm) setPasswordForm.addEventListener("submit", function(e){
     e.preventDefault(); hideErr("sp-err");
     var recovery = window.__shRecovery || null;
-    if (!SB || !recovery || !recovery.accessToken) {
+    var session = (!recovery && SB) ? sbStoredSession() : null;
+    var token = recovery ? recovery.accessToken : (session ? session.accessToken : null);
+    if (!SB || !token) {
       showErr("sp-err", "This reset link has expired or already been used — request a new one from the log-in page.");
       return;
     }
@@ -4849,7 +4899,7 @@ function init(C){
     if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
     fetch(SB.url + "/auth/v1/user", { method: "PUT",
         headers: { "apikey": SB.anonKey, "Content-Type": "application/json",
-          "Authorization": "Bearer " + recovery.accessToken },
+          "Authorization": "Bearer " + token },
         body: JSON.stringify({ password: pw }) })
       .then(function(r){
         return r.json().catch(function(){ return {}; }).then(function(d){
@@ -4858,6 +4908,23 @@ function init(C){
         });
       })
       .then(function(user){
+        if (!recovery) {
+          /* Forced change on a live session: the password is
+             saved; now clear the flag so the member can proceed.
+             The clear is best-effort HERE because the password
+             itself already changed — if the RPC somehow failed,
+             the flag simply asks again at the next sign-in,
+             where the same form completes it. Locally the
+             member is through either way. */
+          return fetch(SB.url + "/rest/v1/rpc/clear_my_password_change_flag", { method: "POST",
+              headers: sbHeaders(session), body: "{}" })
+            .catch(function(){})
+            .then(function(){
+              CH.mustChange = false;
+              $("sp-done").textContent = "Your password has been updated — you are logged in.";
+              location.hash = "#home";
+            });
+        }
         /* The recovery tokens ARE the session: store them like a
            normal log-in, with the user the Auth API just returned. */
         sbSaveSession({ access_token: recovery.accessToken,
