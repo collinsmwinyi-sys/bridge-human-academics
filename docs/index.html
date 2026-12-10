@@ -1189,8 +1189,47 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
         <button class="btn btn-grad btn-block" type="submit" style="margin-top:22px">Log in</button>
         <p class="note" id="li-done" style="margin-top:10px" aria-live="polite"></p>
       </form>
+      <p class="note" style="margin-top:12px"><a href="#reset" style="font-weight:600">Forgot your password?</a></p>
     </div>
     <p class="auth-alt">New to StudyHuman? <a href="#register" style="font-weight:600">Create an account</a></p>
+  </div></section>
+</div>
+<!-- ================= VIEW: RESET PASSWORD ================= -->
+<div class="view" id="view-reset" data-view="reset">
+  <section><div class="wrap" style="max-width:520px">
+    <div class="sec-head" style="margin-left:auto;margin-right:auto;text-align:center">
+      <p class="eyebrow">Password help</p>
+      <h2>Reset your password</h2>
+      <p>Enter the email address you signed up with and we'll send you a link to set a new password.</p>
+    </div>
+    <div class="card">
+      <div class="err" id="rs-err" role="alert"></div>
+      <form id="resetForm" novalidate>
+        <div><label class="flabel" for="rs-email">Email address</label><input id="rs-email" type="email" required autocomplete="email"></div>
+        <button class="btn btn-grad btn-block" type="submit" style="margin-top:22px">Send reset link</button>
+        <p class="note" id="rs-done" style="margin-top:10px" aria-live="polite"></p>
+      </form>
+    </div>
+    <p class="auth-alt">Remembered it after all? <a href="#login" style="font-weight:600">Log in</a></p>
+  </div></section>
+</div>
+<!-- ================= VIEW: SET NEW PASSWORD ================= -->
+<div class="view" id="view-set-password" data-view="set-password">
+  <section><div class="wrap" style="max-width:520px">
+    <div class="sec-head" style="margin-left:auto;margin-right:auto;text-align:center">
+      <p class="eyebrow">Almost done</p>
+      <h2>Set a new password</h2>
+      <p>Choose a new password for your StudyHuman account.</p>
+    </div>
+    <div class="card">
+      <div class="err" id="sp-err" role="alert"></div>
+      <form id="setPasswordForm" novalidate>
+        <div><label class="flabel" for="sp-password">New password</label><input id="sp-password" type="password" required autocomplete="new-password"></div>
+        <div style="margin-top:18px"><label class="flabel" for="sp-confirm">Confirm new password</label><input id="sp-confirm" type="password" required autocomplete="new-password"></div>
+        <button class="btn btn-grad btn-block" type="submit" style="margin-top:22px">Save new password</button>
+        <p class="note" id="sp-done" style="margin-top:10px" aria-live="polite"></p>
+      </form>
+    </div>
   </div></section>
 </div>
 <!-- ================= VIEW: SIGN UP ================= -->
@@ -1415,12 +1454,14 @@ var ALIAS = { "": "home", "home": "home", "services": "services", "pricing": "se
   "calculator": "services", "helpers": "helpers", "become-helper": "helpers",
   "writing": "writing", "writing-check": "writing", "request": "request",
   "survey": "request", "jobs": "jobs", "faq": "home", "login": "login", "register": "register",
+  "reset": "reset", "set-password": "set-password",
   "privacy": "privacy", "terms": "terms" };
 var TITLES = { home: "StudyHuman — Human Academic Support for Every Level of Learning",
   services: "Services & Pricing — StudyHuman", helpers: "Experts — StudyHuman",
   writing: "AI Check & Humanizing — StudyHuman", request: "Request Help — StudyHuman",
   jobs: "Jobs for Experts — StudyHuman",
   login: "Log in — StudyHuman", register: "Sign up — StudyHuman",
+  reset: "Reset your password — StudyHuman", "set-password": "Set a new password — StudyHuman",
   privacy: "Privacy Policy — StudyHuman", terms: "Terms of Service — StudyHuman" };
 function routeName(){
   var h = (location.hash || "").replace(/^#/, "");
@@ -1501,6 +1542,24 @@ function applyTheme(id){
 }
 window.StudyHumanTheme = { apply: applyTheme, current: currentTheme, list: THEMES };
 
+/* Password recovery lands here: Supabase Auth returns the visitor
+   to the site root with the recovery session in the fragment
+   (#access_token=...&refresh_token=...&type=recovery). That
+   fragment is not a route — stash the tokens where the main script
+   can pick them up (window.__shRecovery) and land on the
+   set-password view instead, BEFORE the first showView runs. */
+(function(){
+  var h = (location.hash || "").replace(/^#/, "");
+  if (h.indexOf("type=recovery") < 0 || h.indexOf("access_token=") < 0) return;
+  var params = {};
+  h.split("&").forEach(function(pair){
+    var i = pair.indexOf("=");
+    if (i > 0) params[decodeURIComponent(pair.slice(0, i))] = decodeURIComponent(pair.slice(i + 1));
+  });
+  if (!params.access_token) return;
+  window.__shRecovery = { accessToken: params.access_token, refreshToken: params.refresh_token || "" };
+  location.hash = "#set-password";
+})();
 showView(routeName(), true);
 scrollAlias((location.hash || "").replace(/^#/, ""));
 if ((location.hash || "") === "#survey") window.__pendingPreset = "survey";
@@ -2032,6 +2091,21 @@ function init(C){
         });
       });
     });
+  }
+
+  /* Expert applications (migration 022): a public insert into
+     expert_applications with the anon key — the database only
+     accepts a fresh 'pending' row with no account attached; the
+     team links it to the applicant's account and approves it from
+     the admin panel. */
+  function sbSubmitApplication(input){
+    return fetch(SB.url + "/rest/v1/expert_applications", { method: "POST",
+        headers: { "apikey": SB.anonKey, "Authorization": "Bearer " + SB.anonKey,
+          "Content-Type": "application/json", "Prefer": "return=minimal" },
+        body: JSON.stringify({ name: input.name, email: input.email,
+          level: input.level || null, subjects: input.subjects || null,
+          experience: input.experience || null }) })
+      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return null; });
   }
 
   /* ---------- PayPal Checkout for the request form (optional) ----------
@@ -4672,6 +4746,78 @@ function init(C){
       }
     }).catch(function(ex){ showErr("rg-err", ex.message || "Could not create your account — please try again."); });
   });
+  /* ---------- password reset (self-service) ----------
+     "Forgot your password?" asks Supabase Auth to email a recovery
+     link (POST /auth/v1/recover). The link returns the visitor to
+     the site root with the recovery session in the URL fragment;
+     the router script above spots "type=recovery" before routing,
+     stashes the tokens on window.__shRecovery and lands on the
+     set-password view. Saving PUTs the new password to
+     /auth/v1/user with the recovery token, then stores the session
+     exactly like a normal log-in. */
+  var resetForm = $("resetForm");
+  if (resetForm) resetForm.addEventListener("submit", function(e){
+    e.preventDefault(); hideErr("rs-err");
+    var email = $("rs-email").value.trim();
+    if (!validEmail(email)) { showErr("rs-err", "Enter a valid email address."); return; }
+    if (!SB) { showErr("rs-err", "Password reset isn't available in this edition — please contact the StudyHuman team."); return; }
+    var btn = resetForm.querySelector('button[type="submit"]');
+    var label = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+    fetch(SB.url + "/auth/v1/recover", { method: "POST",
+        headers: { "apikey": SB.anonKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, redirect_to: "https://getstudyhuman.com/" }) })
+      .then(function(){
+        /* Neutral on purpose: the reply must not reveal whether
+           the address has an account. */
+        $("rs-done").textContent = "If an account exists for that email, a reset link is on its way — check your inbox.";
+      })
+      .catch(function(){
+        showErr("rs-err", "We couldn't send the reset link just now — please try again.");
+      })
+      .then(function(){ if (btn) { btn.disabled = false; btn.textContent = label; } });
+  });
+  var setPasswordForm = $("setPasswordForm");
+  if (setPasswordForm) setPasswordForm.addEventListener("submit", function(e){
+    e.preventDefault(); hideErr("sp-err");
+    var recovery = window.__shRecovery || null;
+    if (!SB || !recovery || !recovery.accessToken) {
+      showErr("sp-err", "This reset link has expired or already been used — request a new one from the log-in page.");
+      return;
+    }
+    var pw = $("sp-password").value, pw2 = $("sp-confirm").value;
+    if (!pw || pw.length < 8) { showErr("sp-err", "Choose a password of at least 8 characters."); return; }
+    if (pw !== pw2) { showErr("sp-err", "The two passwords don't match."); return; }
+    var btn = setPasswordForm.querySelector('button[type="submit"]');
+    var label = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+    fetch(SB.url + "/auth/v1/user", { method: "PUT",
+        headers: { "apikey": SB.anonKey, "Content-Type": "application/json",
+          "Authorization": "Bearer " + recovery.accessToken },
+        body: JSON.stringify({ password: pw }) })
+      .then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(d){
+          if (!r.ok) throw new Error(d.msg || d.error_description || d.error || ("Request failed (" + r.status + ")"));
+          return d;
+        });
+      })
+      .then(function(user){
+        /* The recovery tokens ARE the session: store them like a
+           normal log-in, with the user the Auth API just returned. */
+        sbSaveSession({ access_token: recovery.accessToken,
+          refresh_token: recovery.refreshToken || "",
+          expires_in: 3600, user: user });
+        var meta = (user && user.user_metadata) || {};
+        shSetAccount({ name: meta.full_name || "", email: (user && user.email) || "" });
+        window.__shRecovery = null;
+        $("sp-done").textContent = "Your password has been updated — you are logged in.";
+        location.hash = "#home";
+      })
+      .catch(function(ex){
+        showErr("sp-err", ex.message || "We couldn't update your password — please try again.");
+      })
+      .then(function(){ if (btn) { btn.disabled = false; btn.textContent = label; } });
+  });
   shRenderAuth();
 
   function rqRenderPaypal(amount){
@@ -5067,18 +5213,44 @@ function init(C){
     }).then(function(){ if (btn) { btn.disabled = false; btn.textContent = label; } });
   });
 
-  /* ---------- become-a-helper form ---------- */
+  /* ---------- become-an-expert form ---------- */
   fillSelect($("hp-edu"), C.helperLevels, true);
-  /* Helper applications have no backend table in this edition, and
-     submissions are on-site only — so the form validates and then
-     explains that applications are not open online yet (in both
-     modes). There is no email path. */
+  /* Expert applications go to the expert_applications table
+     (migration 022): a public insert — the row lands 'pending'
+     with no account attached, and the team links it to the
+     applicant's account when they approve it in the admin panel.
+     Submissions are on-site only; there is no email path. Without
+     a backend configured the form keeps the not-open-yet message
+     rather than pretending an application was stored somewhere. */
+  (function(){
+    var acct = shAccount();
+    if (acct) {
+      if (acct.name && !$("hp-name").value) $("hp-name").value = acct.name;
+      if (acct.email && !$("hp-email").value) $("hp-email").value = acct.email;
+    }
+  })();
   $("hpForm").addEventListener("submit", function(e){
     e.preventDefault(); hideErr("hp-err");
     if (!$("hp-name").value.trim() || !validEmail($("hp-email").value) || !$("hp-country").value.trim())
       return showErr("hp-err", "Please add your full name, a valid email, and your country.");
     if (!$("hp-ok").checked) return showErr("hp-err", "Please accept the expert policy.");
-    $("hp-done").textContent = "Expert applications open very soon — we're finishing our setup. Please check back shortly.";
+    if (!SB) {
+      $("hp-done").textContent = "Expert applications open very soon — we're finishing our setup. Please check back shortly.";
+      return;
+    }
+    var btn = $("hpForm").querySelector('button[type="submit"]');
+    var label = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+    sbSubmitApplication({
+      name: $("hp-name").value.trim(), email: $("hp-email").value.trim(),
+      level: $("hp-edu").value || null,
+      subjects: $("hp-areas").value.trim() || null,
+      experience: $("hp-exp").value.trim() || null
+    }).then(function(){
+      $("hp-done").textContent = "✅ Application received — if you don't have a StudyHuman account yet, create one with this same email; once the team approves you, your account becomes an expert account.";
+    }).catch(function(){
+      showErr("hp-err", "We couldn't send your application just now — please try again.");
+    }).then(function(){ if (btn) { btn.disabled = false; btn.textContent = label; } });
   });
 
   reveal(document);

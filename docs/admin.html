@@ -188,6 +188,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
       <div id="writersApprovedList"><p class="sub">Loading…</p></div>
       <div style="margin-top:12px"><button class="btn btn-outline" id="btnWritersRefresh" type="button">Refresh</button></div>
       <p class="gate-note" id="writersMsg" role="status"></p>
+      <h3 style="margin-top:16px">Applications from the website</h3>
+      <p class="sub">Submitted on the website's Become an Expert form (migration 022). Approving needs the applicant's StudyHuman account, found by the email on the application: it creates their verified expert profile and gives the account the expert role. No account with that email — they must sign up first.</p>
+      <div id="expertAppsList"><p class="sub">Loading…</p></div>
       <div id="writerThread" style="margin-top:12px"></div>
     </div>
 
@@ -810,6 +813,7 @@ function unlockPanel(session){
     loadAdminSupportChats();
     loadAdminWriterChats();
     loadAdminWriters();
+    loadAdminExpertApps();
   });
 }
 
@@ -1443,7 +1447,131 @@ function writerApprove(h, p, btn, note){
       if (note) note.textContent = "That approval didn't save — please try again.";
     });
 }
-$("btnWritersRefresh").addEventListener("click", loadAdminWriters);
+$("btnWritersRefresh").addEventListener("click", function(){
+  loadAdminWriters();
+  loadAdminExpertApps();
+});
+
+/* ---------- expert applications (migration 022) ----------
+   Rows from the website's Become an Expert form. Approving is
+   the account-linked path into the same two halves writerApprove
+   performs, except the helpers row is CREATED here (verified from
+   the start) instead of flipped: find the profile by the email on
+   the application, create the helpers row, set the profile role,
+   then mark the application approved with the profile linked.
+   No account with that email → no approval: the applicant has to
+   sign up first, exactly like teamAdd above. */
+var EXPERT_APPS = { pending: [] };
+function loadAdminExpertApps(){
+  var list = $("expertAppsList");
+  if (!list || !GATE.session || !GATE.config) return;
+  adminRest("expert_applications?select=id,name,email,level,subjects,experience,status,profile_id,created_at&status=eq.pending&order=created_at.asc")
+    .then(function(rows){
+      EXPERT_APPS.pending = Array.isArray(rows) ? rows : [];
+      renderAdminExpertApps();
+    })
+    .catch(function(){
+      list.innerHTML = '<p class="sub">Expert applications couldn\'t load — this account may not be on the StudyHuman team.</p>';
+    });
+}
+function renderAdminExpertApps(){
+  var list = $("expertAppsList");
+  if (!list) return;
+  list.innerHTML = "";
+  if (!EXPERT_APPS.pending.length) {
+    list.innerHTML = '<p class="sub">No website applications waiting.</p>';
+    return;
+  }
+  EXPERT_APPS.pending.forEach(function(a){
+    var box = document.createElement("div");
+    box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
+    var note = el("p", "gate-note", "");
+    note.setAttribute("data-app-note", a.id);
+    var head = document.createElement("div");
+    head.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between";
+    var left = document.createElement("div");
+    left.appendChild(el("b", null, a.name || "Applicant"));
+    if (a.email) left.appendChild(document.createTextNode(" — " + a.email));
+    head.appendChild(left);
+    var actions = document.createElement("div");
+    actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+    var approve = el("button", "btn btn-grad", "Approve");
+    approve.type = "button";
+    approve.setAttribute("data-app-approve", a.id);
+    approve.addEventListener("click", function(){ expertAppApprove(a, approve, note); });
+    var reject = el("button", "btn btn-outline", "Reject");
+    reject.type = "button";
+    reject.setAttribute("data-app-reject", a.id);
+    reject.addEventListener("click", function(){ expertAppReject(a, reject, note); });
+    actions.appendChild(approve); actions.appendChild(reject);
+    head.appendChild(actions);
+    box.appendChild(head);
+    var bits = [];
+    if (a.level) bits.push(a.level);
+    if (a.subjects) bits.push("Subjects: " + a.subjects);
+    if (a.created_at) bits.push("Applied: " + String(a.created_at).slice(0, 10));
+    if (bits.length) box.appendChild(el("p", "sub", bits.join(" · ")));
+    if (a.experience) {
+      var exp = el("p", null, a.experience);
+      exp.style.cssText = "white-space:pre-line;margin-top:4px";
+      box.appendChild(exp);
+    }
+    box.appendChild(note);
+    list.appendChild(box);
+  });
+}
+function expertAppApprove(a, btn, note){
+  btn.disabled = true;
+  if (note) note.textContent = "Approving…";
+  var email = String(a.email || "").trim().toLowerCase();
+  adminRest("profiles?select=id,email,full_name,role&email=eq." + encodeURIComponent(email))
+    .then(function(rows){
+      var p = rows && rows[0];
+      if (!p) {
+        if (note) note.textContent = "No account with this email yet — the applicant must sign up first.";
+        btn.disabled = false;
+        return undefined;
+      }
+      var specialties = String(a.subjects || "").split(",")
+        .map(function(x){ return x.trim(); }).filter(Boolean);
+      return adminRest("helpers", { method: "POST", body: {
+          profile_id: p.id, display_name: a.name, title: a.level || null,
+          specialties: specialties, is_verified: true } })
+        .then(function(){
+          if (p.role !== "helper") {
+            return adminRest("profiles?id=eq." + encodeURIComponent(p.id), { method: "PATCH", body: { role: "helper" } });
+          }
+          return undefined;
+        })
+        .then(function(){
+          return adminRest("expert_applications?id=eq." + encodeURIComponent(a.id),
+            { method: "PATCH", body: { status: "approved", profile_id: p.id } });
+        })
+        .then(function(){
+          writersMsg((a.name || "The applicant") + " is now an approved expert — they can see and claim paid jobs.");
+          loadAdminExpertApps();
+          loadAdminWriters();
+        });
+    })
+    .catch(function(){
+      btn.disabled = false;
+      if (note) note.textContent = "That approval didn't save — please try again.";
+    });
+}
+function expertAppReject(a, btn, note){
+  btn.disabled = true;
+  if (note) note.textContent = "Rejecting…";
+  adminRest("expert_applications?id=eq." + encodeURIComponent(a.id),
+    { method: "PATCH", body: { status: "rejected" } })
+    .then(function(){
+      writersMsg((a.name || "The application") + " — application rejected.");
+      loadAdminExpertApps();
+    })
+    .catch(function(){
+      btn.disabled = false;
+      if (note) note.textContent = "That didn't save — please try again.";
+    });
+}
 
 /* ---------- team ↔ writer chats ----------
    One private thread per writer, on the SAME conversations /
