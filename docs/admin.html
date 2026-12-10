@@ -126,7 +126,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
 
   <div class="card" id="gateCard" hidden>
     <h2>Admin sign in</h2>
-    <p class="sub">This control panel is restricted to the StudyHuman team — the owner and staff. Sign in with your StudyHuman account to continue. There is no separate admin sign-up — use the account you registered with on the StudyHuman website.</p>
+    <p class="sub">This control panel is restricted to the StudyHuman team — the owner, the manager and staff. Sign in with your StudyHuman account to continue. There is no separate admin sign-up — use the account you registered with on the StudyHuman website.</p>
     <div id="gateNoConfig" hidden>
       <div class="gate-err show">Backend not configured in this panel — set the Connections values first, so the panel knows which StudyHuman backend to sign you in against.</div>
       <div class="fgrid">
@@ -148,8 +148,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
   </div>
 
   <div class="card" id="blockedCard" hidden>
-    <h2>This panel is for the StudyHuman team</h2>
-    <p class="sub">You're signed in, but this account isn't the owner or a staff member, so the control panel stays closed and no data is shown. If you help run StudyHuman, ask the owner to add you as staff (Team section of this panel). Otherwise, please sign out.</p>
+    <h2 id="blockedTitle">This panel is for the StudyHuman team</h2>
+    <p class="sub" id="blockedText">You're signed in, but this account isn't the owner, the manager or a staff member, so the control panel stays closed and no data is shown. If you help run StudyHuman, ask the owner to add you to the team (Team section of this panel). Otherwise, please sign out.</p>
     <div style="margin-top:14px"><button class="btn btn-outline" id="btnBlockedSignOut" type="button">Sign out</button></div>
   </div>
 
@@ -166,17 +166,28 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
   <div id="editor" hidden>
     <div class="card" id="teamCard" hidden>
       <h2>Team</h2>
-      <p class="sub">Owner only. Staff can do everything in this panel except team management, site prices and payment settings — those stay with you. A staff member must already have a StudyHuman account: ask them to sign up on the website first, then add them by the email they used.</p>
+      <p class="sub">The owner and the manager run the team from here. The manager runs everything on the owner's behalf — including adding staff and admins — but only the owner can appoint or remove a manager, and nobody can change the owner's own role. Add a team member by email: they do <b>not</b> need an account first. If the email has no account, one is created here and the member is <b>emailed</b> their sign-in instructions with a temporary password — they set their own password when they first sign in. If the email can't be sent, the temporary password is shown here once instead, for you to hand over yourself. If they already have an account, the role is simply assigned to it.</p>
       <div id="teamList"><p class="sub">Loading…</p></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px">
         <div>
-          <label class="flabel" for="teamEmail">Add staff by email</label>
+          <label class="flabel" for="teamEmail">Add a team member by email</label>
           <input id="teamEmail" type="email" placeholder="teammate@example.com" autocomplete="off">
         </div>
-        <button class="btn btn-grad" id="btnTeamAdd" type="button">Add staff</button>
+        <div>
+          <label class="flabel" for="teamRole">Role</label>
+          <select id="teamRole">
+            <option value="staff">Staff</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <button class="btn btn-grad" id="btnTeamAdd" type="button">Add to team</button>
         <button class="btn btn-outline" id="btnTeamRefresh" type="button">Refresh</button>
       </div>
       <p class="gate-note" id="teamMsg" role="status"></p>
+      <div id="teamTempPw" hidden style="border:1px solid var(--border);border-radius:11px;padding:12px 14px;margin-top:10px;background:#fff">
+        <p style="margin:0">Give this temporary password to <b id="teamTempPwWho"></b> — they will be asked to change it when they first sign in, and it is shown only this once:</p>
+        <p style="margin:8px 0 0"><code id="teamTempPwValue" style="font-size:17px;font-weight:700;letter-spacing:.5px"></code></p>
+      </div>
     </div>
 
     <div class="card" id="writersCard">
@@ -215,7 +226,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ring);bo
 
     <div class="card" id="payoutsCard">
       <h2>Payouts</h2>
-      <p class="sub">Expert pay is released every two weeks, for work the client has accepted (their 30% of each order, plus their pay for delivered changes). The whole team can see the run; only the owner can release a payout. Releasing records the payout here — the money itself is sent by the owner through the usual payment route, like refunds.</p>
+      <p class="sub">Expert pay is released every two weeks, for work the client has accepted (their 30% of each order, plus their pay for delivered changes). The whole team can see the run; only the owner or the manager can release a payout. Releasing records the payout here — the money itself is sent through the usual payment route, like refunds.</p>
       <div id="payoutsList"><p class="sub">Loading…</p></div>
       <h3 style="margin-top:16px">Payout history</h3>
       <div id="payoutsHistory"><p class="sub">Loading…</p></div>
@@ -655,7 +666,7 @@ $("filePick").addEventListener("change", function(){
    never the password. */
 var ADMIN_SESSION_KEY = "studyhuman_admin_session_v1";
 var ADMIN_BACKEND_KEY = "studyhuman_admin_backend_v1";
-var GATE = { config: null, contentData: null, session: null, role: null };
+var GATE = { config: null, contentData: null, session: null, role: null, isOwner: false, isManager: false, mustChange: false };
 
 function gateErr(msg){
   var e = $("gateErr");
@@ -738,6 +749,14 @@ function renderGateConfig(){
 function lockPanel(){
   GATE.session = null;
   GATE.role = null;
+  GATE.isOwner = false;
+  GATE.isManager = false;
+  GATE.mustChange = false;
+  /* The blocked card's wording is swapped for the
+     temporary-password state in unlockPanel; restore the
+     standard team-only wording for the next sign-in. */
+  $("blockedTitle").textContent = "This panel is for the StudyHuman team";
+  $("blockedText").textContent = "You're signed in, but this account isn't the owner, the manager or a staff member, so the control panel stays closed and no data is shown. If you help run StudyHuman, ask the owner to add you to the team (Team section of this panel). Otherwise, please sign out.";
   $("gateCard").hidden = false;
   $("blockedCard").hidden = true;
   $("loaderCard").hidden = true;
@@ -749,27 +768,55 @@ function lockPanel(){
   var pw = $("gatePassword"); if (pw) pw.value = "";
   renderGateConfig();
 }
-/* ---------- team roles (migration 017) ----------
+/* ---------- team roles (migrations 017 + 024) ----------
    Sign-in alone no longer opens this panel: the caller's own
-   profile role decides. 'admin' (the owner) sees everything,
-   including Team, the content editor, prices and Connections.
-   'staff' sees the operations sections only — Team, the
-   publishing steps, the content/pricing/payment editors and
-   the download dock stay hidden (and the database refuses
-   those writes for staff anyway; hiding is not the security).
-   Any other role gets the team-only blocked state, no data. */
+   profile decides. The OWNER (migration 024's pinned is_owner
+   account — one person, not just "an admin") and the MANAGER
+   (the owner's deputy, appointed by the owner alone) run
+   everything: Team, the content editor, prices, Connections
+   and payout release. The manager manages the team below
+   manager level — the Team card's Manager option and any
+   manager row's controls are the owner's alone, and the
+   database + create-staff function enforce the same split
+   (hiding is not the security). Other ADMINS and STAFF see
+   the operations sections only. A member whose account was
+   created with a temporary password (must_change_password)
+   is stopped here too: they set their own password on the
+   website first. Any other role gets the team-only blocked
+   state, no data. */
 function loadOwnRole(){
   if (!GATE.session || !GATE.config || !GATE.session.userId) return Promise.resolve(null);
-  return adminRest("profiles?select=id,role&id=eq." + encodeURIComponent(GATE.session.userId))
-    .then(function(rows){ var p = rows && rows[0]; return p ? String(p.role || "") : null; })
+  return adminRest("profiles?select=id,role,is_owner,must_change_password&id=eq." + encodeURIComponent(GATE.session.userId))
+    .then(function(rows){ return (rows && rows[0]) || null; })
     .catch(function(){ return null; });
 }
+/* Owner or manager: the two levels that run everything. */
+function gateCanManage(){ return !!(GATE.isOwner || GATE.isManager); }
 function applyRoleVisibility(){
-  var admin = GATE.role === "admin";
-  $("teamCard").hidden = !admin;
-  $("publishingCard").hidden = !admin;
-  $("contentLayout").hidden = !admin;
-  if (!admin) { $("dock").hidden = true; $("btnDownload").disabled = true; }
+  var manage = gateCanManage();
+  $("teamCard").hidden = !manage;
+  $("publishingCard").hidden = !manage;
+  $("contentLayout").hidden = !manage;
+  if (!manage) { $("dock").hidden = true; $("btnDownload").disabled = true; }
+  /* Appointing a manager is the owner's alone: the Manager
+     option exists in the add-role picker only for the owner.
+     (The create-staff function refuses it for everyone else
+     anyway; this keeps the panel honest about the rule.) */
+  var picker = $("teamRole");
+  if (picker) {
+    var mgrOpt = null;
+    for (var i = 0; i < picker.options.length; i++) {
+      if (picker.options[i].value === "manager") mgrOpt = picker.options[i];
+    }
+    if (GATE.isOwner && !mgrOpt) {
+      mgrOpt = document.createElement("option");
+      mgrOpt.value = "manager";
+      mgrOpt.textContent = "Manager";
+      picker.appendChild(mgrOpt);
+    } else if (!GATE.isOwner && mgrOpt) {
+      picker.removeChild(mgrOpt);
+    }
+  }
 }
 function showTeamBlocked(){
   $("gateCard").hidden = true;
@@ -782,6 +829,9 @@ function showTeamBlocked(){
 function unlockPanel(session){
   GATE.session = session;
   GATE.role = null;
+  GATE.isOwner = false;
+  GATE.isManager = false;
+  GATE.mustChange = false;
   $("gateCard").hidden = true;
   $("blockedCard").hidden = true;
   $("authBar").hidden = false;
@@ -789,20 +839,35 @@ function unlockPanel(session){
   who.textContent = "";
   who.appendChild(document.createTextNode("Signed in as "));
   who.appendChild(el("b", null, session.email));
-  loadOwnRole().then(function(role){
+  loadOwnRole().then(function(profile){
+    var role = profile ? String(profile.role || "") : null;
     GATE.role = role;
-    if (role !== "admin" && role !== "staff") { showTeamBlocked(); return; }
-    who.appendChild(document.createTextNode(role === "admin" ? " · Owner" : " · Staff"));
+    GATE.isOwner = !!(profile && profile.is_owner);
+    GATE.isManager = role === "manager";
+    GATE.mustChange = !!(profile && profile.must_change_password);
+    if (role !== "admin" && role !== "staff" && role !== "manager") { showTeamBlocked(); return; }
+    if (GATE.mustChange) {
+      /* Created with a temporary password: the
+         member sets their OWN password on the website first
+         (the site forces it before anything else) — until
+         then this panel stays closed, like for non-team. */
+      $("blockedTitle").textContent = "Set your own password first";
+      $("blockedText").textContent = "Your account was created for you with a temporary password. Sign in on the StudyHuman website — you'll be asked to set your own password before anything else — then come back to this panel.";
+      showTeamBlocked();
+      return;
+    }
+    who.appendChild(document.createTextNode(GATE.isOwner ? " · Owner" : (role === "manager" ? " · Manager" : (role === "admin" ? " · Admin" : " · Staff"))));
     applyRoleVisibility();
-    if (role === "admin") {
+    if (gateCanManage()) {
       $("dock").hidden = false;
       if (D) { $("editor").hidden = false; $("btnDownload").disabled = false; }
       else if (GATE.contentData) { startEditing(GATE.contentData, "content.json from the website"); }
       else { $("loaderCard").hidden = false; }
       loadAdminTeam();
     } else {
-      /* Staff: the operations cards live in #editor — show it
-         directly, without loading the content editor at all. */
+      /* Admins and staff who are not the manager: the
+         operations cards live in #editor — show it directly,
+         without loading the content editor at all. */
       $("editor").hidden = false;
       $("loaderCard").hidden = true;
       $("dock").hidden = true;
@@ -1019,22 +1084,24 @@ function loadAdminCancellations(){
 }
 $("btnCxlRefresh").addEventListener("click", loadAdminCancellations);
 
-/* ---------- payouts (owner releases, migration 020) ----------
+/* ---------- payouts (owner or manager releases, migration 020) ----------
    The run sheet is the expert_payable_jobs view: accepted,
    unpaid work with its amounts, gated inside the view (the
    team sees every expert; the view is also what release_payout
    reads, so what is listed here is exactly what a release
    would pay). Releasing is one RPC — the database refuses
-   anyone but the owner (is_admin), so the Release buttons are
-   only RENDERED for the owner; staff see the figures and a
-   note. After a release, the expert is told twice: the
-   database writes their Updates feed inside release_payout,
-   and this panel asks notify-client for the email copy. */
+   anyone below the manager level (is_owner_or_manager,
+   migration 024), so the Release buttons are only RENDERED
+   for the owner and the manager; the rest of the team sees
+   the figures and a note. After a release, the expert is told
+   twice: the database writes their Updates feed inside
+   release_payout, and this panel asks notify-client for the
+   email copy. */
 function loadAdminPayouts(){
   var list = $("payoutsList");
   var hist = $("payoutsHistory");
   if (!list || !GATE.session || !GATE.config) return;
-  var owner = GATE.role === "admin";
+  var canRelease = gateCanManage();
   Promise.all([
     adminRest("expert_payable_jobs?select=helper_id,request_id,change_request_id,kind,subject,amount&order=amount.desc"),
     adminRest("helpers?select=id,profile_id,display_name"),
@@ -1070,7 +1137,7 @@ function loadAdminPayouts(){
       if (agg.jobs) parts.push(agg.jobs + (agg.jobs === 1 ? " accepted job" : " accepted jobs"));
       if (agg.changes) parts.push(agg.changes + (agg.changes === 1 ? " delivered change" : " delivered changes"));
       box.appendChild(el("p", "sub", parts.join(" · ")));
-      if (owner) {
+      if (canRelease) {
         var btn = el("button", "btn btn-grad", "Release payout");
         btn.type = "button";
         btn.setAttribute("data-payout-release", hid);
@@ -1098,8 +1165,8 @@ function loadAdminPayouts(){
       }
       list.appendChild(box);
     });
-    if (!owner) {
-      list.appendChild(el("p", "sub", "Only the owner can release payouts."));
+    if (!canRelease) {
+      list.appendChild(el("p", "sub", "Only the owner or the manager can release payouts."));
     }
     hist.innerHTML = "";
     if (!history.length) {
@@ -1243,20 +1310,54 @@ $("btnScRefresh").addEventListener("click", function(){
   loadAdminWriterChats();
 });
 
-/* ---------- team management (owner only, migration 017) ----------
-   The Team card is only ever shown to the owner admin, and the
-   database enforces the same line: only an admin's session can
-   set role 'staff' or 'student' (the profile guard raises for
-   everyone else; staff can only approve a student as 'helper').
-   Adding is by email: the person must already have a StudyHuman
-   account — profiles are created at sign-up, so a miss here
-   means "no account yet", never a partial creation. */
+/* ---------- team management (owner + manager, migrations 017 + 024) ----------
+   The Team card is shown to the owner and the manager, and
+   every write goes through the create-staff Edge Function —
+   never a direct profile write from this panel. The function
+   re-checks the caller server-side (owner: any role, including
+   appointing a manager; manager: staff/admin only, and never
+   a manager's or the owner's row), then either assigns the
+   role to an existing account or CREATES the account (email +
+   role picked here) and emails the member their instructions
+   with a temporary password. Only when that email cannot be
+   sent does the function return the password here, shown once
+   as the manual hand-over fallback; the member must replace
+   it at first sign-in either way (must_change_password,
+   migration 024). Role changes and removal ride the same
+   function's set-role action (removal = role back to
+   'student'). The owner's row carries no controls for anyone;
+   a manager's row carries controls only for the owner. */
 var TEAM = { members: [] };
 function teamMsg(t){ var m = $("teamMsg"); if (m) m.textContent = t || ""; }
+function teamTempPwShow(email, pw){
+  var box = $("teamTempPw");
+  if (!box) return;
+  $("teamTempPwWho").textContent = email;
+  $("teamTempPwValue").textContent = pw;
+  box.hidden = false;
+}
+function teamTempPwHide(){ var box = $("teamTempPw"); if (box) box.hidden = true; }
+/* One awaited call to an Edge Function with the panel's
+   session (adminNotifyExpert is the fire-and-forget variant,
+   for emails; team management needs the answer). */
+function adminFunction(name, body){
+  return fetch(GATE.config.url + "/functions/v1/" + name, { method: "POST",
+      headers: { "apikey": GATE.config.anonKey, "Content-Type": "application/json",
+        "Authorization": "Bearer " + GATE.session.accessToken },
+      body: JSON.stringify(body) })
+    .then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(d){
+        if (!r.ok || (d && d.status === "error")) {
+          throw new Error((d && d.reason) || ("Request failed (" + r.status + ")"));
+        }
+        return d;
+      });
+    });
+}
 function loadAdminTeam(){
   var list = $("teamList");
-  if (!list || !GATE.session || !GATE.config || GATE.role !== "admin") return;
-  adminRest("profiles?select=id,email,full_name,role&role=in.(admin,staff)&order=role.asc")
+  if (!list || !GATE.session || !GATE.config || !gateCanManage()) return;
+  adminRest("profiles?select=id,email,full_name,role,is_owner&role=in.(admin,staff,manager)&order=role.asc")
     .then(function(rows){
       TEAM.members = Array.isArray(rows) ? rows : [];
       if (!TEAM.members.length) { list.innerHTML = '<p class="sub">No team members yet.</p>'; return; }
@@ -1266,14 +1367,38 @@ function loadAdminTeam(){
         box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between";
         var left = document.createElement("div");
         left.appendChild(el("b", null, m.full_name || m.email || "Team member"));
-        left.appendChild(document.createTextNode(" — " + (m.email || "") + " · " + m.role));
+        left.appendChild(document.createTextNode(" — " + (m.email || "") + " · " + m.role + (m.is_owner ? " · Owner" : "")));
         box.appendChild(left);
-        if (m.role === "staff") {
-          var rm = el("button", "btn btn-outline", "Remove staff");
+        /* Controls: never on the owner's row; on a manager's
+           row only when the viewer is the owner (appointing
+           and removing managers is the owner's alone — the
+           function refuses it for a manager caller too). */
+        var showControls = !m.is_owner && (GATE.isOwner || m.role !== "manager");
+        if (showControls) {
+          var controls = document.createElement("div");
+          controls.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+          var sel = document.createElement("select");
+          sel.setAttribute("data-team-role-select", m.id);
+          sel.style.cssText = "width:auto;min-height:40px";
+          var roleOpts = GATE.isOwner ? ["staff", "admin", "manager"] : ["staff", "admin"];
+          roleOpts.forEach(function(r){
+            var o = document.createElement("option");
+            o.value = r; o.textContent = r === "staff" ? "Staff" : (r === "admin" ? "Admin" : "Manager");
+            if (m.role === r) o.selected = true;
+            sel.appendChild(o);
+          });
+          controls.appendChild(sel);
+          var setBtn = el("button", "btn btn-outline", "Set role");
+          setBtn.type = "button";
+          setBtn.setAttribute("data-team-set-role", m.id);
+          setBtn.addEventListener("click", function(){ teamSetRole(m, sel.value); });
+          controls.appendChild(setBtn);
+          var rm = el("button", "btn btn-outline", "Remove");
           rm.type = "button";
           rm.setAttribute("data-team-remove", m.id);
-          rm.addEventListener("click", function(){ teamRemove(m); });
-          box.appendChild(rm);
+          rm.addEventListener("click", function(){ teamSetRole(m, "student"); });
+          controls.appendChild(rm);
+          box.appendChild(controls);
         }
         list.appendChild(box);
       });
@@ -1282,30 +1407,49 @@ function loadAdminTeam(){
       list.innerHTML = '<p class="sub">The team list couldn\'t load.</p>';
     });
 }
-function teamRemove(m){
-  if (GATE.session && m.id === GATE.session.userId) { teamMsg("You can't remove yourself."); return; }
-  if (m.role === "admin") {
-    var admins = TEAM.members.filter(function(x){ return x.role === "admin"; }).length;
-    if (admins <= 1) { teamMsg("That's the last admin — the last admin can't be removed."); return; }
-    teamMsg("Admins aren't removed from this list — only staff are.");
-    return;
-  }
-  adminRest("profiles?id=eq." + encodeURIComponent(m.id), { method: "PATCH", body: { role: "student" } })
-    .then(function(){ teamMsg((m.email || "That person") + " is no longer staff."); loadAdminTeam(); })
-    .catch(function(){ teamMsg("That didn't save — please try again."); });
+function teamSetRole(m, role){
+  if (m.is_owner) { teamMsg("That's the owner's account — its role can't be changed."); return; }
+  if (!GATE.isOwner && m.role === "manager") { teamMsg("Only the owner can change a manager's role."); return; }
+  if (!GATE.isOwner && role === "manager") { teamMsg("Only the owner can appoint a manager."); return; }
+  teamTempPwHide();
+  adminFunction("create-staff", { action: "set-role", user_id: m.id, role: role })
+    .then(function(){
+      teamMsg(role === "student"
+        ? (m.email || "That person") + " is no longer on the team."
+        : (m.email || "That person") + " is now " + role + ".");
+      loadAdminTeam();
+    })
+    .catch(function(ex){ teamMsg(ex.message || "That didn't save — please try again."); });
 }
 function teamAdd(){
   var email = $("teamEmail").value.trim().toLowerCase();
+  var role = $("teamRole") ? $("teamRole").value : "staff";
   if (!email) { teamMsg("Enter the person's email address."); return; }
-  adminRest("profiles?select=id,email,full_name,role&email=eq." + encodeURIComponent(email))
-    .then(function(rows){
-      var p = rows && rows[0];
-      if (!p) { teamMsg("No account with that email — ask them to sign up first on the StudyHuman website, then add them here."); return undefined; }
-      if (p.role === "admin" || p.role === "staff") { teamMsg((p.email || email) + " is already on the team (" + p.role + ")."); return undefined; }
-      return adminRest("profiles?id=eq." + encodeURIComponent(p.id), { method: "PATCH", body: { role: "staff" } })
-        .then(function(){ teamMsg((p.email || email) + " is now staff."); $("teamEmail").value = ""; loadAdminTeam(); });
+  teamTempPwHide();
+  teamMsg("Working…");
+  adminFunction("create-staff", { action: "add", email: email, role: role })
+    .then(function(d){
+      if (d && d.result === "created") {
+        if (d.email_sent) {
+          /* The main path: the instructions went to the member
+             by email — the password travelled only in that
+             email, so there is nothing to show here. */
+          teamMsg(email + " is now " + role + " — their account was created, and the sign-in instructions were emailed to them.");
+        } else {
+          /* Fallback: the account exists but the instructions
+             email could not be sent — the function returned
+             the temporary password this once, to hand over
+             manually. */
+          teamMsg(email + " is now " + role + " — their account was created, but the instructions email could not be sent. Hand them the temporary password below yourself.");
+          if (d.temporary_password) teamTempPwShow(email, d.temporary_password);
+        }
+      } else {
+        teamMsg(email + " is now " + role + " — they already had an account, so the role was assigned to it. No new password was created.");
+      }
+      $("teamEmail").value = "";
+      loadAdminTeam();
     })
-    .catch(function(){ teamMsg("That didn't save — please try again."); });
+    .catch(function(ex){ teamMsg(ex.message || "That didn't save — please try again."); });
 }
 $("btnTeamAdd").addEventListener("click", teamAdd);
 $("btnTeamRefresh").addEventListener("click", loadAdminTeam);
