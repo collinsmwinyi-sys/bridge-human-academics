@@ -1215,6 +1215,20 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
     </div>
   </div></section>
 </div>
+<!-- ================= VIEW: ACCOUNT PAUSED ================= -->
+<div class="view" id="view-paused" data-view="paused">
+  <section><div class="wrap" style="max-width:520px">
+    <div class="sec-head" style="margin-left:auto;margin-right:auto;text-align:center">
+      <p class="eyebrow">Account paused</p>
+      <h2>Your account is paused</h2>
+    </div>
+    <div class="card">
+      <p><b>Your account is paused — contact the StudyHuman team.</b></p>
+      <p class="note" style="margin-top:8px">While your account is paused you can't open your dashboard, your orders or your jobs. Nothing has been deleted — everything comes back in full when the StudyHuman team resumes your account.</p>
+      <button class="btn btn-grad btn-block auth-signout" type="button" style="margin-top:18px">Sign out</button>
+    </div>
+  </div></section>
+</div>
 <!-- ================= VIEW: SIGN UP ================= -->
 <div class="view" id="view-register" data-view="register">
   <section><div class="wrap" style="max-width:520px">
@@ -1437,7 +1451,7 @@ var ALIAS = { "": "home", "home": "home", "services": "services", "pricing": "se
   "calculator": "services", "helpers": "helpers", "become-helper": "helpers",
   "writing": "writing", "writing-check": "writing", "request": "request",
   "survey": "request", "jobs": "jobs", "faq": "home", "login": "login", "register": "register",
-  "reset": "reset", "set-password": "set-password",
+  "reset": "reset", "set-password": "set-password", "paused": "paused",
   "privacy": "privacy", "terms": "terms" };
 var TITLES = { home: "StudyHuman — Human Academic Support for Every Level of Learning",
   services: "Services & Pricing — StudyHuman", helpers: "Become an Expert — StudyHuman",
@@ -1445,6 +1459,7 @@ var TITLES = { home: "StudyHuman — Human Academic Support for Every Level of L
   jobs: "Jobs for Experts — StudyHuman",
   login: "Log in — StudyHuman", register: "Sign up — StudyHuman",
   reset: "Reset your password — StudyHuman", "set-password": "Set a new password — StudyHuman",
+  paused: "Account paused — StudyHuman",
   privacy: "Privacy Policy — StudyHuman", terms: "Terms of Service — StudyHuman" };
 function routeName(){
   var h = (location.hash || "").replace(/^#/, "");
@@ -2728,7 +2743,7 @@ function init(C){
      signed-out admin see the client home. They keep the sales
      homepage until they sign in again; a client in the same
      state loses nothing, for the same reason. */
-  var CH = { role: null, roleLoaded: false, roleUser: null, blocked: false, mustChange: false };
+  var CH = { role: null, roleLoaded: false, roleUser: null, blocked: false, mustChange: false, paused: false };
   function chFirstName(acct){
     var name = acct && acct.name ? String(acct.name).trim() : "";
     if (name) return name.split(/\s+/)[0];
@@ -2753,6 +2768,7 @@ function init(C){
        session behind it (CH.blocked) still counts as signed
        out. */
     if (!shAccount() || CH.blocked) return false;
+    if (CH.paused) return false;
     if (CH.roleLoaded && (CH.role === "helper" || chIsTeamRole())) return false;
     return true;
   }
@@ -2779,6 +2795,7 @@ function init(C){
       chRenderActions();
       chRenderStats();
     }
+    if (typeof shEnforcePaused === "function") shEnforcePaused();
     if (typeof shPlatformRedirect === "function") shPlatformRedirect();
     if (typeof shEnforcePasswordChange === "function") shEnforcePasswordChange();
     if (typeof shTeamBackendRedirect === "function") shTeamBackendRedirect();
@@ -2791,11 +2808,11 @@ function init(C){
          section comment). The no-backend local edition has no
          sessions at all, so its accounts are never blocked. */
       CH.blocked = !!SB;
-      CH.role = null; CH.roleLoaded = true; CH.roleUser = null; CH.mustChange = false;
+      CH.role = null; CH.roleLoaded = true; CH.roleUser = null; CH.mustChange = false; CH.paused = false;
       chApply(); return;
     }
     if (CH.roleLoaded && CH.roleUser === session.userId) { chApply(); return; }
-    jbFetch("profiles?select=role,must_change_password&id=eq." + encodeURIComponent(session.userId), session)
+    jbFetch("profiles?select=role,must_change_password,paused&id=eq." + encodeURIComponent(session.userId), session)
       .then(function(rows){
         var r = rows && rows[0] && rows[0].role;
         CH.blocked = false;
@@ -2805,10 +2822,15 @@ function init(C){
            forces a password change before anything else (see
            shEnforcePasswordChange). */
         CH.mustChange = !!(rows && rows[0] && rows[0].must_change_password);
+        /* A paused account (migration 026) is suspended: the
+           paused gate (shEnforcePaused) owns it until the team
+           resumes it — before the client home, the jobs
+           platform and the backend redirect all get a say. */
+        CH.paused = !!(rows && rows[0] && rows[0].paused);
         CH.roleLoaded = true; CH.roleUser = session.userId;
         chApply();
       })
-      .catch(function(){ CH.blocked = false; CH.role = null; CH.mustChange = false; CH.roleLoaded = true; CH.roleUser = session.userId; chApply(); });
+      .catch(function(){ CH.blocked = false; CH.role = null; CH.mustChange = false; CH.paused = false; CH.roleLoaded = true; CH.roleUser = session.userId; chApply(); });
   }
   /* The "Needs your action" strip: orders awaiting the client.
      Delivered work waiting for review (effective status
@@ -4464,10 +4486,22 @@ function init(C){
     var session = sbStoredSession();
     if (!session) { jbShowMain(false); return; }
     Promise.all([
-      jbFetch("profiles?select=role&id=eq." + encodeURIComponent(session.userId), session).catch(function(){ return []; }),
+      jbFetch("profiles?select=role,paused&id=eq." + encodeURIComponent(session.userId), session).catch(function(){ return []; }),
       jbFetch("helpers?select=id,display_name,is_verified&profile_id=eq." + encodeURIComponent(session.userId), session).catch(function(){ return []; })
     ]).then(function(res){
       var profile = res[0] && res[0][0], helper = res[1] && res[1][0];
+      if (profile && profile.paused) {
+        /* Paused expert (or team member): the board stays
+           shut — the site-wide paused gate sends the account
+           to the paused notice; this keeps the board itself
+           closed even if the account arrives here directly.
+           The database refuses them the rows and any claim
+           anyway (migration 026: is_helper() and
+           current_helper_id() exclude the paused). */
+        JB.helperId = null; JB.staffView = false; jbShowMain(false);
+        if (window.StudyHumanRouter && window.StudyHumanRouter.current() === "jobs") location.hash = "#paused";
+        return;
+      }
       if (profile && profile.role === "student") {
         /* A client never sees the jobs area: sent home instead of
            landing on the notice (Thomas, 2026-12-10: "clients
@@ -4679,7 +4713,7 @@ function init(C){
     if (!SB) show = !!shAccount();
     else {
       var session = sbStoredSession();
-      show = !!(shAccount() && session && CH.roleLoaded &&
+      show = !!(shAccount() && session && CH.roleLoaded && !CH.paused &&
         (CH.role === "helper" || CH.role === "admin" || CH.role === "staff" || CH.role === "manager"));
     }
     Array.prototype.forEach.call(document.querySelectorAll(".jobs-link"), function(el){ el.hidden = !show; });
@@ -4706,7 +4740,7 @@ function init(C){
   /* Is the signed-in account a working expert? Needs the live
      session and the loaded profile role, like the jobs link. */
   function shIsExpert(){
-    if (!SB || CH.blocked || !CH.roleLoaded || CH.role !== "helper") return false;
+    if (!SB || CH.blocked || CH.paused || !CH.roleLoaded || CH.role !== "helper") return false;
     return !!(shAccount() && sbStoredSession());
   }
   /* Expert chrome: while an expert is signed in, the client
@@ -4720,6 +4754,30 @@ function init(C){
     Array.prototype.forEach.call(document.querySelectorAll(".client-link"), function(el){ el.hidden = expert; });
     var hrb = $("hdrRequestBtn");
     if (hrb) hrb.hidden = expert || (window.StudyHumanRouter && window.StudyHumanRouter.current() === "request");
+  }
+  /* Paused accounts (migration 026): the owner or the manager
+     can suspend any account — expert, team member or client —
+     without deleting anything. While the profile's paused
+     flag stands, the ONLY page is this notice: the account
+     can't open its dashboard, orders or jobs, and a paused
+     team account is NOT sent to the backend either. Every
+     other gate below yields to this one (their checks all
+     test CH.paused), and the database enforces the same
+     suspension server-side: is_helper(), is_staff(),
+     is_manager() and is_admin() all return false for a
+     paused caller, so the jobs board serves them nothing
+     and no claim or team action can go through. Resuming
+     restores the account in full. The recovery landing is
+     exempt, like the password gate: those visitors are
+     setting a password, after which this gate applies. */
+  function shPausedAccount(){
+    return !!(SB && !window.__shRecovery && CH.paused &&
+      shAccount() && sbStoredSession());
+  }
+  function shEnforcePaused(){
+    if (!shPausedAccount()) return;
+    var cur = window.StudyHumanRouter ? window.StudyHumanRouter.current() : "home";
+    if (cur !== "paused") location.hash = "#paused";
   }
   /* Platform routing: experts live on the jobs dashboard —
      any visit to #home (or the bare hash) or to the application
@@ -4739,6 +4797,7 @@ function init(C){
       return;
     }
     if (!shAccount() || CH.blocked || !CH.roleLoaded) return;
+    if (CH.paused) return; /* the paused gate owns the account */
     if (CH.role === "helper") {
       if (cur === "home" || cur === "helpers") location.hash = "#jobs";
     } else if (cur === "helpers") {
@@ -4756,7 +4815,7 @@ function init(C){
      those visitors are setting a password already, and they
      have no account record or profile flag in play. */
   function shPasswordChangeRequired(){
-    return !!(SB && !window.__shRecovery && CH.mustChange &&
+    return !!(SB && !window.__shRecovery && !CH.paused && CH.mustChange &&
       shAccount() && sbStoredSession());
   }
   function shEnforcePasswordChange(){
@@ -4782,7 +4841,7 @@ function init(C){
      separate page, so the redirect cannot loop. The path is
      relative, matching the footer Admin link. */
   function shIsTeamAccount(){
-    return !!(SB && !window.__shRecovery && !CH.blocked && CH.roleLoaded &&
+    return !!(SB && !window.__shRecovery && !CH.blocked && !CH.paused && CH.roleLoaded &&
       (CH.role === "manager" || CH.role === "admin" || CH.role === "staff") &&
       shAccount() && sbStoredSession());
   }
@@ -4791,7 +4850,7 @@ function init(C){
     if (shPasswordChangeRequired()) return; /* the password gate stays first */
     location.replace("admin.html");
   }
-  window.addEventListener("hashchange", function(){ shPlatformRedirect(); shEnforcePasswordChange(); shTeamBackendRedirect(); });
+  window.addEventListener("hashchange", function(){ shEnforcePaused(); shPlatformRedirect(); shEnforcePasswordChange(); shTeamBackendRedirect(); });
   function shRenderAuth(){
     var acct = shAccount();
     Array.prototype.forEach.call(document.querySelectorAll(".auth-out"), function(el){ el.hidden = !!acct; });
@@ -4894,10 +4953,18 @@ function init(C){
          including before the backend redirect. */
       var session = SB ? sbStoredSession() : null;
       if (!session) { location.hash = "#request"; return; }
-      jbFetch("profiles?select=role,must_change_password&id=eq." + encodeURIComponent(session.userId), session)
+      jbFetch("profiles?select=role,must_change_password,paused&id=eq." + encodeURIComponent(session.userId), session)
         .then(function(rows){
           var lr = rows && rows[0] && rows[0].role;
           CH.role = (lr === "helper" || lr === "admin" || lr === "staff" || lr === "manager" || lr === "student") ? lr : null;
+          if (rows && rows[0] && rows[0].paused) {
+            /* Paused (migration 026): the notice is the only
+               landing — before the password gate, the backend
+               redirect and the jobs platform alike. */
+            CH.paused = true; CH.roleLoaded = true; CH.roleUser = session.userId;
+            location.hash = "#paused";
+            return;
+          }
           if (rows && rows[0] && rows[0].must_change_password) {
             CH.mustChange = true; CH.roleLoaded = true; CH.roleUser = session.userId;
             var intro = $("sp-intro");
