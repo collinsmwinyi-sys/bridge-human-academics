@@ -2033,6 +2033,8 @@ export async function listMyPayments(): Promise<{ mode: DataMode; payments: Paym
 
 export interface MyRequestRecord {
   id?: string;
+  /** The human order number (migration 021) — SH-1001, ... */
+  orderNo?: number;
   title: string;
   /** Service category name (also the fallback title). */
   service?: string;
@@ -2159,7 +2161,7 @@ export async function listMyRequests(): Promise<{ mode: DataMode; requests: MyRe
   if (!user) return { mode: "supabase", requests: [] };
   const { data, error } = await supabase
     .from("requests")
-    .select("id, subject, academic_level, deadline, status, created_at, claimed_by, final_price, estimated_min_price, description, delivered_at, accepted_at, service_categories(name)")
+    .select("id, order_no, subject, academic_level, deadline, status, created_at, claimed_by, final_price, estimated_min_price, description, delivered_at, accepted_at, service_categories(name)")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
   if (error || !data) return { mode: "supabase", requests: [] };
@@ -2183,6 +2185,7 @@ export async function listMyRequests(): Promise<{ mode: DataMode; requests: MyRe
     const category = (r as { service_categories?: { name?: string } | null }).service_categories;
     return {
       id: r.id,
+      orderNo: r.order_no != null ? Number(r.order_no) : undefined,
       title: r.subject || category?.name || "Request",
       service: category?.name ?? undefined,
       academicLevel: r.academic_level ?? undefined,

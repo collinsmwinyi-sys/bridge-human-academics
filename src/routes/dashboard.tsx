@@ -1330,9 +1330,9 @@ function MyRequests() {
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      document
-                        .getElementById(`order-${r.id}`)
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      const el = document.getElementById(`order-${r.id}`);
+                      if (el instanceof HTMLDetailsElement) el.open = true;
+                      el?.scrollIntoView({ behavior: "smooth", block: "start" });
                     }}
                   >
                     {eff === "delivered" ? "Review order" : "View order"}
@@ -1363,10 +1363,10 @@ function MyRequests() {
             const cancelled = r.status === "cancelled";
             const effStatus = effectiveRequestStatus(r);
             return (
-              <div key={r.id ?? i} id={r.id ? `order-${r.id}` : undefined} className="py-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              <details key={r.id ?? i} id={r.id ? `order-${r.id}` : undefined} className="py-4">
+                <summary className="flex cursor-pointer flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="font-medium">{r.title}</p>
+                    <p className="font-medium">{r.orderNo ? `SH-${r.orderNo} — ` : ""}{r.title}</p>
                     <p className="text-xs text-muted-foreground">
                       {[r.service, r.academicLevel,
                         r.createdAt ? `Placed ${new Date(r.createdAt).toLocaleDateString()}` : "",
@@ -1376,7 +1376,7 @@ function MyRequests() {
                     </p>
                   </div>
                   <p className="font-medium">{amount(r)}</p>
-                </div>
+                </summary>
                 {cancelled ? (
                   <div className="mt-3">
                     <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-semibold">
@@ -1473,7 +1473,7 @@ function MyRequests() {
                     cancelled={cancelled}
                   />
                 ) : null}
-              </div>
+              </details>
             );
           })}
         </div>

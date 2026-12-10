@@ -854,7 +854,7 @@ function chgMoney(n){ return n == null ? "—" : "$" + Number(n).toFixed(2); }
 function loadAdminChanges(){
   var list = $("changeRequestsList");
   if (!list || !GATE.session || !GATE.config) return;
-  adminRest("change_requests?select=id,request_id,note,status,writer_quote,writer_pay,final_price,created_at,requests(subject)&order=created_at.desc")
+  adminRest("change_requests?select=id,request_id,note,status,writer_quote,writer_pay,final_price,created_at,requests(subject,order_no)&order=created_at.desc")
     .then(function(rows){
       rows = Array.isArray(rows) ? rows : [];
       if (!rows.length) { list.innerHTML = '<p class="sub">No change requests yet.</p>'; return; }
@@ -864,7 +864,7 @@ function loadAdminChanges(){
         box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
         var title = document.createElement("div");
         title.innerHTML = "";
-        title.appendChild(el("b", null, (c.requests && c.requests.subject) || "Order"));
+        title.appendChild(el("b", null, (c.requests && c.requests.order_no ? "SH-" + c.requests.order_no + " — " : "") + ((c.requests && c.requests.subject) || "Order")));
         title.appendChild(document.createTextNode(" — " + c.status.replace(/_/g, " ")));
         var note = el("p", null, c.note || "");
         note.style.cssText = "white-space:pre-line;margin-top:4px";
@@ -934,7 +934,7 @@ function loadAdminCancellations(){
   var list = $("cancellationsList");
   var paidList = $("cancelledPaidList");
   if (!list || !GATE.session || !GATE.config) return;
-  adminRest("cancellation_requests?select=id,request_id,note,status,created_at,requests(subject)&status=eq.pending&order=created_at.asc")
+  adminRest("cancellation_requests?select=id,request_id,note,status,created_at,requests(subject,order_no)&status=eq.pending&order=created_at.asc")
     .then(function(rows){
       rows = Array.isArray(rows) ? rows : [];
       if (!rows.length) { list.innerHTML = '<p class="sub">No cancellation requests waiting.</p>'; return; }
@@ -943,7 +943,7 @@ function loadAdminCancellations(){
         var box = document.createElement("div");
         box.style.cssText = "border-top:1px solid #e5e7eb;padding:10px 0";
         var title = document.createElement("div");
-        title.appendChild(el("b", null, (c.requests && c.requests.subject) || "Order"));
+        title.appendChild(el("b", null, (c.requests && c.requests.order_no ? "SH-" + c.requests.order_no + " — " : "") + ((c.requests && c.requests.subject) || "Order")));
         title.appendChild(document.createTextNode(" — cancellation requested"));
         box.appendChild(title);
         var ref = el("p", "sub", "Order reference: " + c.request_id +

@@ -440,6 +440,26 @@ pre.enquiry{white-space:pre-wrap;word-break:break-word;background:var(--muted);b
 details.more-opts{margin-top:18px;border-top:1px dashed var(--border);padding-top:14px}
 details.more-opts summary{cursor:pointer;font-weight:600;font-size:14.5px;color:var(--primary);list-style:none}
 details.more-opts summary::-webkit-details-marker{display:none}
+/* My orders as rows (Thomas, 2026-12-10): one compact row per
+   order — number, subject, status — and the full detail opens
+   only when the row is clicked. */
+button.order-row{display:flex;width:100%;align-items:center;gap:12px;background:none;border:0;border-top:1px solid var(--border);padding:14px 2px;font:inherit;text-align:left;cursor:pointer;color:var(--fg)}
+button.order-row:hover{background:var(--tint-bg)}
+.order-row .or-no{font-weight:700;white-space:nowrap}
+.order-row .or-main{flex:1;min-width:0}
+.order-row .or-subj{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order-row .or-meta{font-size:13px;color:var(--muted-fg)}
+.order-row .or-status{font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--border);white-space:nowrap}
+.order-row .or-amt{font-weight:700;white-space:nowrap}
+.order-row .or-chev{color:var(--muted-fg);transition:transform .2s ease}
+button.order-row[aria-expanded="true"] .or-chev{transform:rotate(90deg)}
+/* Client-home dashboard numbers (Thomas, 2026-12-10). */
+.ch-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:26px}
+.ch-stat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow-sm);font:inherit;text-align:left;color:var(--fg)}
+button.ch-stat{cursor:pointer}
+button.ch-stat:hover{border-color:var(--accent)}
+.ch-stat-n{display:block;font-family:'Instrument Serif',Georgia,serif;font-size:32px;line-height:1.1}
+.ch-stat-l{display:block;font-size:13.5px;color:var(--muted-fg);margin-top:2px}
 /* Compact page head for the working views (form, dashboard):
    the big marketing heading + tall section padding pushed the
    actual content far down the page (Thomas, 2026-12-10). */
@@ -650,6 +670,24 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
         <a class="btn btn-outline" href="#services">Browse services</a>
       </div>
 
+      <!-- Dashboard numbers: the counts a returning client looks
+           for first (Thomas, 2026-12-10 — orders felt hidden on
+           the page). The orders tile jumps to the list below. -->
+      <div class="ch-stats" id="ch-stats" hidden>
+        <button class="ch-stat" type="button" id="ch-stat-orders">
+          <span class="ch-stat-n" id="ch-stat-orders-n">0</span>
+          <span class="ch-stat-l">My orders</span>
+        </button>
+        <div class="ch-stat">
+          <span class="ch-stat-n" id="ch-stat-action-n">0</span>
+          <span class="ch-stat-l">Need your action</span>
+        </div>
+        <div class="ch-stat">
+          <span class="ch-stat-n" id="ch-stat-progress-n">0</span>
+          <span class="ch-stat-l">In progress</span>
+        </div>
+      </div>
+
       <!-- Needs your action: only orders awaiting the client —
            delivered work to review, or an order still awaiting
            payment. Hidden when nothing needs the client. Each
@@ -662,9 +700,9 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
 
       <!-- My orders: the same renderer as the request view,
            promoted here so a returning client lands on it. -->
-      <div class="card" style="margin-bottom:26px">
+      <div class="card" id="ch-orders-card" style="margin-bottom:26px">
         <h3 style="font-size:24px">My orders</h3>
-        <p class="note" style="margin:6px 0 12px">Your requests and how each one is progressing. Work begins once payment is confirmed; when an expert picks your order up, it shows as in progress here.</p>
+        <p class="note" style="margin:6px 0 12px">Your requests and how each one is progressing. Work begins once payment is confirmed; when an expert picks your order up, it shows as in progress here. Click an order to see its details.</p>
         <div id="ch-orders-list"></div>
         <p class="note" id="ch-orders-empty">No orders yet</p>
         <p class="note" id="ch-orders-msg" data-orders-msg aria-live="polite" style="margin-top:6px"></p>
@@ -1066,7 +1104,7 @@ figure.shot figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 16
          completed status (see renderMyOrders). -->
     <div class="card" style="margin-top:26px">
       <h3 style="font-size:24px">My orders</h3>
-      <p class="note" style="margin:6px 0 12px">Your requests and how each one is progressing. Work begins once payment is confirmed; when an expert picks your order up, it shows as in progress here.</p>
+      <p class="note" style="margin:6px 0 12px">Your requests and how each one is progressing. Work begins once payment is confirmed; when an expert picks your order up, it shows as in progress here. Click an order to see its details.</p>
       <div id="my-orders-list"></div>
       <p class="note" id="my-orders-empty">No orders yet</p>
       <p class="note" id="my-orders-msg" data-orders-msg aria-live="polite" style="margin-top:6px"></p>
@@ -1923,7 +1961,7 @@ function init(C){
           deadline: input.deadline || "Not specified",
           description: description || null,
           status: "submitted", ethical_support_confirmed: true
-        }).then(function(rows){ return rows[0] && rows[0].id; });
+        }).then(function(rows){ return { id: rows[0] && rows[0].id, orderNo: rows[0] && rows[0].order_no }; });
       });
     });
   }
@@ -1947,6 +1985,7 @@ function init(C){
           status: "submitted", ethical_support_confirmed: true
         }).then(function(rows){
           var requestId = rows[0] && rows[0].id;
+          var orderNo = rows[0] && rows[0].order_no;
           return sbInsert(session, "survey_requests", {
             request_id: requestId,
             participant_count: input.participantCount > 0 ? input.participantCount : 1,
@@ -1954,7 +1993,7 @@ function init(C){
             participant_type: input.targetParticipants || null,
             survey_link: input.surveyLink || null,
             screening_requirements: input.notes || null
-          }).then(function(){ return requestId; });
+          }).then(function(){ return { id: requestId, orderNo: orderNo }; });
         });
       });
     });
@@ -2196,7 +2235,32 @@ function init(C){
      else the minimum estimate — always a single figure. RLS
      restricts both reads to the client's own rows, so nobody
      else's orders can appear here. */
-  var MO = { rows: [], paid: {}, payRows: [], flipped: {} };
+  var MO = { rows: [], paid: {}, payRows: [], flipped: {}, openId: null };
+  /* The human order number (migration 021): every order carries
+     one, assigned by the database. Shown everywhere an order is
+     referenced so a client can quote it. */
+  function ordNo(row){ return row && row.order_no ? "SH-" + row.order_no : ""; }
+  function moStatusLabel(row, paid){
+    var eff = moEffectiveStatus(row);
+    if (eff === "cancelled") return "Cancelled";
+    if (eff === "completed") return "Completed";
+    if (eff === "delivered") return "Delivered — review";
+    if (row.claimed_by || row.status === "in_progress") return "In progress";
+    if (paid != null) return "Received";
+    return "Awaiting payment";
+  }
+  /* Expand/collapse one order's detail in every list that shows
+     it (request view + client home render the same orders). */
+  function moSetOpen(id, open){
+    MO.openId = open ? id : null;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-order-detail]"), function(d){
+      var on = d.getAttribute("data-order-detail") === MO.openId;
+      d.hidden = !on;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-order-toggle]"), function(b){
+      b.setAttribute("aria-expanded", b.getAttribute("data-order-toggle") === MO.openId ? "true" : "false");
+    });
+  }
   /* The owner's free-vs-paid line, shown wherever a client
      chooses between a revision and a change request. */
   var REV_LINE = "Revisions fix work against your original instructions — free. Changing the instructions themselves is a change request.";
@@ -2392,10 +2456,16 @@ function init(C){
     var progress = cancelled
       ? '<div style="margin-top:10px"><span class="note" style="padding:3px 10px;border-radius:999px;border:1px solid var(--border);font-weight:600">Cancelled</span></div>'
       : moStepsHtml(row, paid);
-    return '<div data-order-card="' + esc(row.id) + '" style="padding:12px 0;border-top:1px solid var(--border)">' +
-      '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">' +
-      '<div><b>' + esc(row.subject || cat || "Request") + '</b><div class="note">' + esc(meta) + "</div></div>" +
-      '<div><b>' + esc(moAmount(row, paid)) + "</b></div></div>" +
+    var open = MO.openId === row.id;
+    return '<div data-order-card="' + esc(row.id) + '">' +
+      '<button class="order-row" type="button" data-order-toggle="' + esc(row.id) + '" aria-expanded="' + (open ? "true" : "false") + '">' +
+      '<span class="or-no">' + esc(ordNo(row) || "Order") + '</span>' +
+      '<span class="or-main"><span class="or-subj">' + esc(row.subject || cat || "Request") + '</span>' +
+      '<span class="or-meta" style="display:block">' + esc(meta) + '</span></span>' +
+      '<span class="or-status">' + esc(moStatusLabel(row, paid)) + '</span>' +
+      '<span class="or-amt">' + esc(moAmount(row, paid)) + '</span>' +
+      '<span class="or-chev" aria-hidden="true">›</span></button>' +
+      '<div data-order-detail="' + esc(row.id) + '"' + (open ? "" : " hidden") + ' style="padding:2px 0 14px">' +
       progress +
       instructions +
       '<div style="margin-top:10px"><div class="note" style="font-weight:600">Files for this order</div>' +
@@ -2406,7 +2476,7 @@ function init(C){
       revisionBlock +
       cancelBlock +
       (row.claimed_by ? chatBlockHtml("client", row.id, null, locked, cancelled) : "") +
-      "</div>";
+      "</div></div>";
   }
   /* The orders list lives in two places — under the request
      form and on the signed-in client home — and both show the
@@ -2464,10 +2534,11 @@ function init(C){
         t.empty.style.display = "";
       });
       chRenderActions();
+      chRenderStats();
       return;
     }
     Promise.all([
-      jbFetch("requests?select=id,subject,academic_level,deadline,status,created_at,claimed_by,final_price,estimated_min_price,description,delivered_at,accepted_at,service_categories(name)" +
+      jbFetch("requests?select=id,order_no,subject,academic_level,deadline,status,created_at,claimed_by,final_price,estimated_min_price,description,delivered_at,accepted_at,service_categories(name)" +
         "&user_id=eq." + encodeURIComponent(session.userId) + "&order=created_at.desc", session)
         .catch(function(){ return []; }),
       jbFetch("payments?select=id,amount,status,request_id,created_at" +
@@ -2486,6 +2557,7 @@ function init(C){
         moWireRows(t.list, session, rows);
       });
       chRenderActions();
+      chRenderStats();
     });
   }
   function revRenderClient(container, revisions){
@@ -2601,6 +2673,7 @@ function init(C){
       var g = $("ch-greeting");
       if (g) g.textContent = first ? "Welcome back, " + first : "Welcome back";
       chRenderActions();
+      chRenderStats();
     }
   }
   function chLoadRole(){
@@ -2633,6 +2706,34 @@ function init(C){
      come straight from the loaded orders — nothing invented.
      Each item links into its order card below, where the Accept
      work / Request a revision buttons live. */
+  /* Dashboard numbers on the client home: total orders, how
+     many need the client, how many are with an expert. Fed by
+     the same MO.rows the orders list renders. */
+  function chRenderStats(){
+    var box = $("ch-stats");
+    if (!box) return;
+    var rows = MO.rows || [];
+    if (!rows.length) { box.hidden = true; return; }
+    var action = 0, progress = 0;
+    rows.forEach(function(r){
+      var eff = moEffectiveStatus(r);
+      var paid = MO.paid[r.id];
+      if (eff === "delivered" || (eff !== "cancelled" && eff !== "completed" && moStage(r, paid) === 1)) action++;
+      if (eff === "in_progress" || (r.claimed_by && eff !== "completed" && eff !== "cancelled" && eff !== "delivered")) progress++;
+    });
+    $("ch-stat-orders-n").textContent = rows.length;
+    $("ch-stat-action-n").textContent = action;
+    $("ch-stat-progress-n").textContent = progress;
+    box.hidden = false;
+  }
+  (function(){
+    var tile = $("ch-stat-orders");
+    if (!tile) return;
+    tile.addEventListener("click", function(){
+      var card = $("ch-orders-card");
+      if (card && card.scrollIntoView) card.scrollIntoView({ block: "start" });
+    });
+  })();
   function chRenderActions(){
     var box = $("ch-actions"), list = $("ch-actions-list");
     if (!box || !list) return;
@@ -2667,6 +2768,7 @@ function init(C){
       var homeList = $("ch-orders-list");
       var card = homeList && homeList.querySelector('[data-order-card="' + btn.getAttribute("data-ch-goto") + '"]');
       if (!card) return;
+      moSetOpen(btn.getAttribute("data-ch-goto"), true);
       if (card.scrollIntoView) card.scrollIntoView({ block: "start" });
       card.style.outline = "2px solid var(--accent)";
       setTimeout(function(){ card.style.outline = ""; }, 2500);
@@ -2913,6 +3015,14 @@ function init(C){
     var msgEl = card ? card.querySelector("[data-orders-msg]") : null;
     var moMsg = function(text){ if (msgEl) msgEl.textContent = text; };
     fxWireDownloads(listEl);
+    /* Row expand/collapse: the orders list is rows now — the
+       detail opens only for the order the client clicks. */
+    listEl.addEventListener("click", function(e){
+      var tgl = e.target.closest ? e.target.closest("[data-order-toggle]") : null;
+      if (!tgl) return;
+      var id = tgl.getAttribute("data-order-toggle");
+      moSetOpen(id, MO.openId !== id);
+    });
     chatWire(listEl, function(orderId){
       var row = MO.rows.filter(function(r){ return r.id === orderId; })[0];
       if (!row) return null;
@@ -3827,7 +3937,7 @@ function init(C){
     return (job.quantity || 1) + " " + (job.quantity_type || "pages");
   }
   function jbCard(job){
-    var meta = [job.service, job.academic_level, jbQtyLine(job), job.deadline ? "Deadline: " + job.deadline : ""]
+    var meta = [ordNo(job) ? "Order " + ordNo(job) : "", job.service, job.academic_level, jbQtyLine(job), job.deadline ? "Deadline: " + job.deadline : ""]
       .filter(Boolean).join(" · ");
     var pay = jbPayLine(job);
     return '<div style="padding:14px 0;border-top:1px solid var(--border)">' +
@@ -4001,7 +4111,7 @@ function init(C){
       $("jobsList").innerHTML = list.map(jbCard).join("");
       $("jobsEmpty").style.display = list.length ? "none" : "";
     }).catch(function(){ /* leave the last render in place */ });
-    jbFetch("requests?select=id,user_id,subject,academic_level,deadline,status,claimed_at,final_price,estimated_min_price,estimated_max_price,description,delivered_at,accepted_at,service_categories(name)" +
+    jbFetch("requests?select=id,order_no,user_id,subject,academic_level,deadline,status,claimed_at,final_price,estimated_min_price,estimated_max_price,description,delivered_at,accepted_at,service_categories(name)" +
         "&claimed_by=eq." + encodeURIComponent(JB.helperId) + "&order=claimed_at.desc", session)
       .then(function(rows){
         var list = Array.isArray(rows) ? rows : [];
@@ -4742,7 +4852,7 @@ function init(C){
      honest message plus a retry button, never an email fallback),
      and "closed" (no backend configured — online requests are not
      open yet, and nothing was sent). */
-  function rqShowConfirm(state, refId, amount){
+  function rqShowConfirm(state, refId, amount, orderNo){
     lastRqBackendId = refId || null;
     $("rq-text").textContent = lastRqText;
     $("rq-text").style.display = state === "closed" ? "none" : "";
@@ -4750,7 +4860,7 @@ function init(C){
     if (state === "sent") {
       $("rq-confirmTitle").textContent = "✅ Your request has been submitted";
       $("rq-confirmText").textContent = "Your request went straight to the StudyHuman team — an expert will reply to the email address you gave. Here's what you sent:";
-      $("rq-done").textContent = refId ? "Reference: " + refId : "";
+      $("rq-done").textContent = orderNo ? "Your order number is SH-" + orderNo + " — quote it any time you contact us about this order." : "";
     } else if (state === "error") {
       $("rq-confirmTitle").textContent = "⚠️ We couldn't submit your request";
       $("rq-confirmText").textContent = "Something went wrong and your request did not reach us — nothing was sent. Please check your connection and try again. Your details are still here:";
@@ -4776,7 +4886,7 @@ function init(C){
     var label = btn.textContent;
     btn.disabled = true; btn.textContent = "Sending…";
     var send = (mode === "survey") ? sbSubmitSurvey(input) : sbSubmitHelp(input);
-    send.then(function(id){ sbNotifyRequestReceived(id); rqShowConfirm("sent", id, amount); })
+    send.then(function(res){ sbNotifyRequestReceived(res.id); rqShowConfirm("sent", res.id, amount, res.orderNo); })
       .catch(function(){ rqShowConfirm("error", null, amount); })
       .then(function(){ btn.disabled = false; btn.textContent = label; });
   }
